@@ -1,9 +1,31 @@
 # Insights Room — Architecture One-Pager
 
-**Status:** draft 3 · **Date:** 2026-11-22
-*Draft 3 recasts configurability as an economic goal, not an absolute one. See §13.*
+**Status:** draft 4 · **Date:** 2026-11-22
+*Draft 4 is written against the stated platform goals (§1.1). Two of them — row-level
+provenance and drill-down — were not in draft 3 and they constrain the cache design.
+See §13.*
 
-## 1. What it is
+## 1. Goals and shape
+
+### 1.1 Platform goals
+
+The design is accountable to these. Each is traced to where it's addressed.
+
+| # | Goal | Where |
+|---|---|---|
+| **G1** | Everything configurable; eventually no dev needed to onboard — or at least no **core** dev | §1.3, §2.1, §5 |
+| **G2** | All metrics time-based, each with a defined minimum applicable time scope | §3 (hard invariant) |
+| **G3** | All metrics trackable to where the data came from | §8.2, §8.3 |
+| **G4** | Import is native — its results, health, and dashboards included | §8.4 |
+| **G5** | AI-assisted configuration of all aspects | §10 |
+| **G6** | UI supports comprehensive drill-down and filtering by that row data | §8.3, §11 |
+
+G2 and G3 are *invariants*, not features: they're properties every metric must have,
+so they're enforced in the schema and the engine rather than added per metric. G3 and
+G6 are the same architectural thread, and together they put a hard constraint on
+aggregate caching (§7.1) — which is why draft 4 exists.
+
+### 1.2 The three sides
 
 A configuration-driven analytics platform with three sides:
 
@@ -13,19 +35,34 @@ METRICS         →  what it means
 PRESENTATION    →  how humans want to see it
 ```
 
-Each layer knows as little as possible about the implementation of the one below,
-and each is driven by configuration rather than code *to the extent that pays*.
+Each layer knows as little as possible about the implementation of the one below.
 
-**Configurability here is an economic goal, not an absolute constraint.** This
-platform exists to deliver a service engagement, so we own the code and can change
-it. Early on that is often the right move. What degrades over time is the *cost* of
-doing so — as customer count grows, as the operator stops being the only person who
-touches the system, and as a code change starts meaning a deploy across several
-customers. So the objective to optimise is not "zero code changes" but:
+### 1.3 What "no dev needed to onboard" means
 
-> **the marginal cost of onboarding customer N+1.**
+The important distinction is **not** code vs. configuration. It is:
 
-That reframing decides what gets a real config surface first (§2.1).
+```
+CORE ENGINE CHANGE          per-deployment CONFIGURATION WORK
+shared codebase              one customer's config
+needs a release              needs no release
+blocks every customer        blocks nobody else
+← the thing to eliminate     ← fine, and can stay skilled work
+```
+
+G1 says onboarding should need no **core** dev. It does not say onboarding needs no
+skilled human. Someone mapping a new client's twelve-column CSV onto the canonical
+model is doing real work — that's fine, as long as it lands in that customer's config
+and not in the shared engine. This is why a raw-SQL escape-hatch metric (§3.4) is
+*not* a violation of G1: it lives in configuration, ships without a release, and
+affects one deployment.
+
+So the number to optimise is the marginal cost of onboarding customer N+1, and the
+number to drive to zero is **core engine changes per onboarding**. Those are
+different targets and only the second one is absolute.
+
+What this buys us: it decides *what* gets a real config surface *first* (§2.1), and
+it makes "eventually" concrete — the config surface grows to cover whatever keeps
+forcing core changes.
 
 Two things are the actual product:
 
@@ -69,6 +106,16 @@ that is where the per-customer work actually is.
 ## 3. The temporal metric model
 
 This is the heart. Get it right before building anything else.
+
+**G2 is a hard invariant, not a default.** Every metric is temporal and declares a
+minimum applicable time scope. There is no non-temporal metric type and no escape
+category: `time_semantics` and `minimum_grain` are non-nullable in the schema, and a
+metric that cannot supply them does not validate. "Customers by state" is not a
+metric until it says *when* — as a stock metric with coverage `[T, T + minimum_grain)`.
+
+That is a simplification, deliberately chosen over generality: it means the query
+language, the cache key, the rollup ladder and the invalidation tree all have exactly
+one shape instead of two.
 
 ### 3.1 A metric is five things, not one
 
@@ -201,11 +248,23 @@ Nine config types. Each versioned, each referencing the ones above it.
    assertions (`not_null`, `unique`, `accepted_values`, `relationship`). Assertions
    fail loudly and block downstream.
 
+   **Models are row-preserving: they do not aggregate.** Aggregation lives in
+   Metrics, where the mergeable-state machinery is. This falls out of G3 — an
+   aggregating Model destroys the row lineage that metric-to-source traceability
+   depends on (§8.2) — and it is the cleaner split anyway: Models conform, Metrics
+   aggregate. A customer need that looks like "I want a pre-aggregated table" is
+   almost always a Metric plus a materialization decision, not a Model.
+
 **Semantic layer**
 5. **Dimension** — defined **once** (Agent, State, Carrier, Campaign) with its key,
-   label and how it resolves against Datasets/Models. Metrics declare which
-   Dimensions they support. This is what powers "configure once" and lets the UI
-   *prevent* an invalid filter instead of generating a broken query.
+   label and a **bidirectional** mapping to the row columns beneath it. Metrics
+   declare which Dimensions they support. This is what powers "configure once" and
+   lets the UI *prevent* an invalid filter instead of generating a broken query.
+
+   The mapping must work both ways: *down*, so a dimension filter becomes a row
+   predicate, and *up*, so a value found during drill-down can be lifted into a
+   dimension filter. That second direction is what closes G6's filter loop (§8.3),
+   and it's the reason Dimension is a real object rather than a label on a column.
 6. **Metric** — per §3.
 
 **Presentation**
@@ -322,7 +381,55 @@ dies. Don't precompute `agent × carrier × state × campaign × product`; that'
 combinatorial. Defer automatic promotion until the fixed ladder is correct and
 boring.
 
-## 8. Lineage and freshness
+### 7.1 The cache vs. drill-down conflict
+
+G3 and G6 collide head-on with everything above: **a merged aggregate state has
+thrown the rows away.** A day bucket holding `{sales: 315, leads: 821}` cannot tell
+you which 315 sales. This is the sharpest constraint in the design and it needs an
+explicit answer, not a hope.
+
+The answer is two separate paths, and one invariant joining them:
+
+```
+AGGREGATE PATH (fast, default)       DRILL-THROUGH PATH (on demand)
+planner composes cached buckets      re-derives rows from the clean/raw layer
+→ value                              → row set
+serves every chart and KPI           serves every drill-down and export
+```
+
+**Invariant: every bucket must be exactly re-derivable.** A bucket is identified by
+`(metric, coverage_start, coverage_end, grain, dimension values, source_version)`.
+Drill-through takes those same coordinates and runs the metric's *row* query — same
+source, same filters, same interval — against the clean layer. Nothing is served
+from a bucket on the drill path.
+
+That invariant is testable, which is the point: for any additive metric,
+`aggregate(drill_rows) == bucket.finalize()`. Make that a property test over
+generated configs and random intervals, and run it in CI. If it ever fails, the cache
+is lying to someone.
+
+Three places it gets uncomfortable, with honest answers:
+
+- **Stale buckets.** If a bucket was computed at `source_version` N and the raw data
+  has since moved to N+1, the number and the rows legitimately disagree. Drill-through
+  compares versions and says so explicitly — "this figure was computed at 09:14; the
+  underlying data has changed since" — with a recompute action. Silent disagreement is
+  the one unacceptable outcome.
+- **Approximate states.** HLL and t-digest sketches cannot be drilled back to exact
+  rows, so a distinct-count served from a sketch won't exactly match
+  `count(distinct)` over the drill rows. Each metric declares a precision mode;
+  metrics where drill-down matters use exact counting and pay for it. Don't paper
+  over this — a 0.3% discrepancy that nobody warned them about destroys trust in the
+  whole platform.
+- **Dimension granularity.** You can only serve a filtered *aggregate* from a bucket
+  keyed by that dimension. But drill-through always goes to the row layer, so
+  drill-down is **always available, sometimes slow** — never "not supported for this
+  metric". That's the right guarantee to make, and latency is acceptable for an
+  on-demand action in a way that wrong numbers are not.
+
+## 8. Lineage, provenance, and self-observation
+
+### 8.1 Object lineage and freshness
 
 The graph already knows `Connection → Dataset → Model → Metric → View → Dashboard`.
 Per Delivery we record: last successful / last attempted, rows imported, rows
@@ -335,6 +442,65 @@ So instead of `ETL job #382 failed`, the platform says:
 
 and every dashboard can state *Revenue data is current through 8:45 PM*, because the
 metric engine knows the freshness of every dependency beneath it.
+
+### 8.2 Row-level provenance (G3)
+
+Object lineage says *Revenue depends on Orders*. G3 needs more: *this $125,000 came
+from these rows, which arrived in this file, on this date*.
+
+Every raw fact row carries `(delivery_id, source_row_ref)` — the delivery that
+brought it and its identity within that delivery (line number, or the source primary
+key). Because Models are row-preserving (§5), those columns survive the clean layer:
+
+| Transform | Lineage carried |
+|---|---|
+| select / rename / cast / derive / filter | `(delivery_id, source_row_ref)` unchanged |
+| dedupe | surviving row keeps its own ref; suppressed refs recorded so "why is this row missing?" is answerable |
+| join | the driving side's ref, plus the matched side's ref per joined column group |
+
+So any metric value resolves to a row set, each row of which resolves to a delivery,
+which resolves to a file, a transport, a timestamp and a checksum. That is the full
+chain G3 asks for, and it's also what makes a disputed number settleable in minutes
+instead of a day.
+
+### 8.3 Drill-through and the filter loop (G3 + G6)
+
+Drill-down is not a dead-end table. G6 asks to **filter by the row data**, which
+means the drill-through result has to be able to flow back up into the semantic layer:
+
+```
+metric value  →  contributing rows  →  pick a value in a row (carrier = Aetna)
+     ↑                                              ↓
+     └──────────  re-query metric with that filter ─┘
+```
+
+For that loop to close, **Dimensions must map bidirectionally to the row columns
+beneath them** — a value discovered during drill-down has to be liftable into a
+dimension filter, and a dimension filter has to be pushable down into a row
+predicate. That is an extra requirement on the Dimension object (§5) that object
+lineage alone wouldn't have surfaced, and it's cheap only if designed in now.
+
+Row columns that aren't modelled as Dimensions stay filterable within the drill-through
+view, but can't be lifted into a metric filter. The UI should make that boundary
+visible rather than silently offering half a loop.
+
+### 8.4 The platform observes itself (G4)
+
+G4 says import is native, "with its results and health and dashboards". The clean way
+to get that is not a separate monitoring stack:
+
+> **Delivery records are a Dataset. Import health metrics are ordinary Metrics. The
+> import health dashboard is an ordinary Dashboard.**
+
+Rows imported during `[T1,T2)` is a flow metric. Freshness lag at `T` is a stock
+metric. Failure rate is a ratio with `{failed, total}` mergeable state. They go
+through the same engine, the same rollups, the same access control, and the same
+drill-down — click the failure-rate spike, get the actual failed deliveries.
+
+Two things make this more than elegance. It gives the metric engine a **real
+workload with both flow and stock semantics before any customer data exists**, which
+is the best possible phase-1 test. And it means import health is never a second-class
+feature that lags the rest of the UI, because it *is* the rest of the UI.
 
 ## 9. Access control
 
@@ -354,7 +520,10 @@ that a row-filtered user can never be served a bucket computed without their fil
 
 ## 10. AI integration
 
-The AI is a **config author**, not a chat sidebar.
+The AI is a **config author**, not a chat sidebar. G5 is "all aspects", and the
+design supports that uniformly for one reason: every config object type has a JSON
+Schema, so there is no object type the AI structurally cannot author. What varies is
+only *when* each becomes worth wiring up (§12).
 
 - It receives the **JSON Schema of every config type**, generated from the same
   definitions the server validates with, plus the live catalog.
@@ -384,6 +553,13 @@ design pays for itself.
 - **Dashboard builder** — place Views, bind global parameters. Dimension
   compatibility is enforced here: if Revenue has no Campaign dimension, the filter
   isn't offered.
+- **Drill-down (G6)** — the surface the other goals converge on. From any number:
+  the contributing rows, each row's delivery and source file, filtering within the
+  row set, and lifting any row value back into a dimension filter that re-queries the
+  metric (§8.3). It also shows the figure's `source_version` and warns when the
+  underlying data has moved since. This is the screen that makes the platform
+  *trusted* rather than merely correct, and the one most likely to be
+  under-specified if it's treated as a detail of the chart component.
 - **Admin** — users, groups, policies, with "explain access" (*why can this person
   see this row?*).
 - **AI panel** — in every surface, context-aware, always outputs a reviewable diff.
@@ -395,25 +571,50 @@ engine architecture has to lead because it cannot be retrofitted.
 
 | Phase | Ships |
 |---|---|
-| **0 — Spine** | Canonical config schema, Postgres metadata, ClickHouse wiring. One vertical slice: CSV → Dataset → Model → Metric (flow, SUM) → View. YAML only, no cache, no UI. |
-| **1 — Metric engine** | Flow/stock/interval semantics, minimum grain, `MetricState` Add/Merge/Finalize, coverage-interval execution, `NON_AGGREGATABLE` refusal. **Engine, not authoring** — metrics can be defined in typed code at this stage, as long as they sit on the right abstractions. |
-| **2 — Ingest as configuration** | Connections, Feeds (SFTP/S3/upload/HTTP), Datasets, Models, Delivery tracking, watermarks, retries, quarantine, quality assertions, schema-change detection. Deliveries UI. Freshness propagation. **The first real config surface, because this is where per-customer variance lives.** |
-| **3 — Rollup & cache** | MetricBucket store, fixed rollup ladder, cheapest-coverage planner, temporal-subtree invalidation queue, lazy rebuild. |
-| **4 — Presentation** | Dimensions as shared objects, Views, Dashboards, global parameters, compare, dashboard builder, compatibility validation. |
-| **5 — Packs & onboarding** | Pack definition, instantiation, provenance and override/upgrade semantics. Metric authoring surface (DSL + UI). Narrow AI: infer a Dataset from a sample file and propose the Model that conforms it to the canonical shape. **The phase that actually bends the onboarding-cost curve.** |
+| **0 — Spine** | Canonical config schema (with `time_semantics`, `minimum_grain` and lineage columns non-nullable from the first migration), Postgres metadata, ClickHouse wiring. One vertical slice: CSV → Dataset → Model → Metric (flow, SUM) → View. YAML only, no cache, no UI. |
+| **1 — Metric engine** | Flow/stock/interval semantics, minimum grain, `MetricState` Add/Merge/Finalize, coverage-interval execution, `NON_AGGREGATABLE` refusal. **Engine, not authoring** — metrics can be defined in typed code here, as long as they sit on the right abstractions. **Exercised against delivery-health data (§8.4)**, which gives real flow *and* stock metrics before any customer data exists. |
+| **2 — Ingest as configuration** | Connections, Feeds (SFTP/S3/upload/HTTP), Datasets, Models, Delivery tracking, watermarks, retries, quarantine, quality assertions, schema-change detection. Row-level lineage carried through the clean layer (G3). Deliveries UI. Freshness propagation. **The first real config surface, because this is where per-customer variance lives.** |
+| **3 — Rollup & cache** | MetricBucket store, fixed rollup ladder, cheapest-coverage planner, temporal-subtree invalidation queue, lazy rebuild. **Plus the drill-through path and the re-derivability property test (§7.1) — shipped together with the cache, not after it.** |
+| **4 — Presentation & drill-down** | Dimensions as shared objects with bidirectional column mapping, Views, Dashboards, global parameters, compare, dashboard builder, compatibility validation. Drill-down UI and the filter loop (G6). Import-health dashboards fall out of this for free (§8.4). |
+| **5 — Packs & onboarding** | Pack definition, instantiation, provenance and override/upgrade semantics. Metric authoring surface (DSL + UI). AI: infer a Dataset from a sample file and propose the Model that conforms it. **The phase that actually bends the onboarding-cost curve.** |
 | **6 — Access** | Three-axis policy, cache keying under row filters, explain-access, audit log. Moves earlier if dashboards are client-facing. |
-| **7 — Broad AI** | Schema export for all object types, full tool surface, diff-proposal loop, AI panel everywhere. |
+| **7 — AI across all object types** | Schema export for every type, full tool surface, diff-proposal loop, AI panel everywhere. |
 | **8 — Hardening** | Git-backed config sync, selective dimensional materialization, multi-tenant switch-on. |
 
-**On AI timing.** Broad config authoring stays late: it is only as good as the
-schema and catalog it's given, and both churn heavily in year one. But the *narrow*
-case — hand it a new client's messy CSV, get back a proposed Dataset plus the Model
-that maps their columns onto the canonical shape — is a much smaller, much more
-stable problem, and it attacks onboarding cost directly. That piece can be pulled
-forward into phase 2 cheaply, and probably should be if onboarding is the bottleneck
-in practice.
+**Two things are deliberately not deferrable.** The schema decisions G2 and G3 imply
+— non-nullable time semantics and grain, lineage columns on every fact row — go in
+**phase 0**, because they are nearly free in the first migration and expensive once
+there's data in six deployments. And the drill-through path ships **with** the cache
+in phase 3, not after it: a cache whose numbers can't be traced back to rows is
+exactly the thing G3 forbids, and shipping it alone creates a window where the
+platform is fast and untrustworthy.
+
+**On AI sequencing.** G5 is all aspects, and nothing structurally prevents that —
+every object type has a schema. But the AI is only as good as the catalog it's given,
+and the catalog churns heavily in year one, so coverage grows with schema stability
+rather than arriving at once. The case to do early is narrow and high-value: hand it
+a new client's messy CSV, get back a proposed Dataset plus the Model that conforms
+their columns. That one can be pulled into phase 2 cheaply, and should be if
+onboarding is the practical bottleneck.
 
 ## 13. Revision history
+
+### Draft 3 → draft 4
+
+Written against the stated goals (§1.1). G3 (metric-to-source traceability) and G6
+(drill-down and filter by row data) were absent from draft 3, and they are not
+additive features — they constrain the cache.
+
+| Draft 3 | Draft 4 | Why |
+|---|---|---|
+| Configurability axis was "code vs. config" | **"Core engine change vs. per-deployment configuration"** (§1.3) | G1's own parenthetical: *no **core** dev*. Onboarding can stay skilled work; it just must not need a release |
+| Temporal model hedged — flow/stock/interval as declared options | **G2 as a hard invariant**: `time_semantics` and `minimum_grain` non-nullable, no non-temporal metric type (§3) | Simpler, and chosen over generality: one shape for the query language, cache key, ladder and invalidation tree |
+| Object-level lineage only | **Row-level provenance** — `(delivery_id, source_row_ref)` on every fact row, carried through the clean layer (§8.2) | G3. Object lineage says *Revenue depends on Orders*; G3 needs *these rows, this file, this date* |
+| Models could aggregate | **Models are row-preserving; aggregation lives in Metrics** (§5) | Falls out of G3 — an aggregating Model destroys row lineage. Cleaner split anyway |
+| Cache design had no drill-down story | **§7.1: two paths + the re-derivability invariant**, with explicit answers for stale buckets, approximate states and dimension granularity | G3 + G6 vs. mergeable state is the sharpest conflict in the design; a merged state has thrown the rows away |
+| Drill-through unaddressed; Dimension mapped one way | **Dimension maps bidirectionally**, closing the drill-down → filter → re-query loop (§8.3) | G6 asks to filter *by* row data, so row values must lift into dimension filters |
+| Import health as Deliveries UI + freshness | **Delivery records are a Dataset; import health are ordinary Metrics on ordinary Dashboards** (§8.4) | G4's "and dashboards". Also gives phase 1 a real flow+stock workload before customer data |
+| Cache in phase 3, drill-down implicit later | **Drill-through ships with the cache**; lineage + grain columns move to phase 0 | A traceable-number guarantee can't trail the cache that breaks it |
 
 ### Draft 2 → draft 3
 
@@ -476,15 +677,30 @@ with a CI check that fails when generated artifacts drift from source.
    per-customer onboarding hours are the two numbers that tell you when you've
    crossed over; neither is worth guessing at in advance, but both are worth
    instrumenting from the first engagement.
-3. **Dimensional cache explosion.** Deferred per §7, but needs a real answer before
+3. **The cache is the main threat to G3, permanently.** §7.1 answers it for the
+   fixed ladder, but every future performance optimisation will be a fresh attempt to
+   serve a number that can't be traced to rows. Treat the re-derivability property
+   test as a release gate, not a test — it's the thing standing between "fast and
+   trusted" and "fast".
+4. **Exact vs. approximate, per metric, decided deliberately.** Distinct-counts and
+   percentiles are where G3 and performance genuinely cannot both win. Each such
+   metric needs an explicit precision mode, and the UI needs to show which it is. A
+   small unexplained discrepancy between a headline number and its own drill-down
+   costs more trust than a slow query ever will.
+5. **Dimensional cache explosion.** Deferred per §7, but needs a real answer before
    phase 8. Study Pinot's Star-Tree.
-4. Config storage: DB-only, or Git-backed with a DB cache? (Leaning DB-first, Git in phase 8.)
-5. Stock-metric sourcing: do we get true snapshots from sources, or derive
-   as-of state from change history? Changes what Feeds must capture.
-6. Expected data volume and correction frequency — both drive how aggressive the
+6. Config storage: DB-only, or Git-backed with a DB cache? (Leaning DB-first, Git in phase 8.)
+7. **Stock-metric sourcing — now load-bearing, given G2 + G3.** Do sources give true
+   snapshots, or must as-of state be derived from change history? G2 makes stock
+   metrics unavoidable rather than optional, and G3 means their row lineage has to
+   work too — which is materially harder when the "rows" behind a point-in-time value
+   are reconstructed from a change log rather than delivered as a snapshot. This
+   changes what Feeds must capture, so it wants answering before phase 2.
+8. Expected data volume and correction frequency — both drive how aggressive the
    rollup ladder should be.
-7. **Who actually reads the dashboards** — your analysts, or the customer's staff
+9. **Who actually reads the dashboards** — your analysts, or the customer's staff
    logging in? Client-facing moves access control (§9) and per-customer branding
-   much earlier and raises the UI polish bar; internal-only lets both wait. This is
-   the open question with the largest effect on ordering.
-8. Chart rendering library.
+   much earlier and raises the UI polish bar; internal-only lets both wait. G6's
+   drill-down depth hints at analysts, but it doesn't settle it, and this remains the
+   open question with the largest effect on ordering.
+10. Chart rendering library.
