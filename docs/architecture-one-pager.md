@@ -1,7 +1,7 @@
 # Insights Room — Architecture One-Pager
 
-**Status:** draft 2 · **Date:** 2026-11-22
-*Draft 2 reverses two of draft 1's decisions. See §13.*
+**Status:** draft 3 · **Date:** 2026-11-22
+*Draft 3 recasts configurability as an economic goal, not an absolute one. See §13.*
 
 ## 1. What it is
 
@@ -13,11 +13,19 @@ METRICS         →  what it means
 PRESENTATION    →  how humans want to see it
 ```
 
-Each layer knows as little as possible about the implementation of the one below.
-All three are driven by **configuration, not code**: adding a source, defining a
-business concept, or building a dashboard are config operations, not software
-projects. The only thing that requires engine development is a genuinely new
-**primitive** (§3.4).
+Each layer knows as little as possible about the implementation of the one below,
+and each is driven by configuration rather than code *to the extent that pays*.
+
+**Configurability here is an economic goal, not an absolute constraint.** This
+platform exists to deliver a service engagement, so we own the code and can change
+it. Early on that is often the right move. What degrades over time is the *cost* of
+doing so — as customer count grows, as the operator stops being the only person who
+touches the system, and as a code change starts meaning a deploy across several
+customers. So the objective to optimise is not "zero code changes" but:
+
+> **the marginal cost of onboarding customer N+1.**
+
+That reframing decides what gets a real config surface first (§2.1).
 
 Two things are the actual product:
 
@@ -31,6 +39,32 @@ Two things are the actual product:
 - **Single-tenant, self-hosted per customer**, operated by us.
 - `workspace_id` on every config object and fact table from day one, even with one
   workspace. Multi-tenant later = enable isolation + a router, not a migration.
+
+### 2.1 What must be configurable, and when
+
+Two things get conflated and shouldn't: the **engine architecture** and the
+**authoring surface**. They have opposite urgency.
+
+- **Engine architecture is expensive to retrofit.** The temporal model, mergeable
+  state, and the bucket/invalidation design (§3, §7) have to be right early —
+  changing the state model later means rebuilding every cached bucket and every
+  metric built on it. Non-negotiable up front.
+- **Authoring surfaces are cheap to add later.** A DSL and UI for a given object
+  type can arrive whenever that object's per-customer variance justifies it. Until
+  then, defining it in typed code against the right engine abstractions is fine.
+
+Which gets a surface first follows from per-customer variance:
+
+| Layer | Variance across customers | Config surface |
+|---|---|---|
+| Connections, Feeds, Datasets | **Highest** — every client sends files differently: different transports, layouts, column names, encodings | First. This is the onboarding cost. |
+| Models (clean/conform) | **High** — mapping each client's shape onto the canonical model | First, with Datasets |
+| Metrics | **Low** — "conversion rate", "revenue per qualified lead", "agent utilisation" are largely the same across similar customers. This is product IP, not per-customer config | Engine early, authoring surface later |
+| Dashboards | **Medium** — a standard set plus a few bespoke asks | After Presentation exists |
+
+So: get the metric *engine* right immediately, but don't gold-plate metric
+*authoring* early. Put the first real config surface on ingest and mapping, because
+that is where the per-customer work actually is.
 
 ## 3. The temporal metric model
 
@@ -96,11 +130,27 @@ Declared aggregation semantics: `SUM`, `COUNT`, `DISTINCT`, `WEIGHTED_AVERAGE`,
 `NON_AGGREGATABLE` is a feature: the engine **refuses** a query that would roll it
 up, rather than silently returning a wrong number.
 
-**The primitive set** (the closed list; adding to it is the rare code change):
-`sum`, `count`, `conditional count`, `distinct-count`, `average`, `weighted average`,
-`min`, `max`, `percentile`, `first`, `last`, `duration`, `ratio`.
+**The primitive set** — governed, not frozen. Adding a primitive is a code change,
+and that is allowed; it should just be a deliberate, reviewed one rather than a
+reflex. Starting set: `sum`, `count`, `conditional count`, `distinct-count`,
+`average`, `weighted average`, `min`, `max`, `percentile`, `first`, `last`,
+`duration`, `ratio`.
 
-Once these exist, essentially every business metric is configuration:
+Don't try to get this list right up front — it converges empirically from real
+engagements. Which means the **escape hatch is a design feature, not a leak**: let a
+metric be defined as raw SQL against a Dataset, but make it a *first-class, labelled,
+tracked* object rather than an informal bypass. Then it earns its keep twice over:
+
+1. It unblocks a customer commitment today without waiting on a release.
+2. It tells you which primitives to build. Fourteen raw-SQL metrics where nine are
+   the same shape is a specification for the next primitive. Track the ratio of
+   raw-SQL to declarative metrics as a product health metric — rising means the
+   primitive set is falling behind; falling means configuration is winning.
+
+An escape-hatch metric declares its own aggregation semantics, or defaults to
+`NON_AGGREGATABLE` so it can never be silently rolled up wrongly.
+
+Once the primitives exist, essentially every business metric is configuration:
 
 ```
 Qualified Leads = COUNT(Leads) where Age >= 65 AND State IN (...) AND Status != Duplicate
@@ -166,6 +216,18 @@ Nine config types. Each versioned, each referencing the ones above it.
 
 **Cross-cutting**
 9. **Policy** — access control (§9).
+10. **Pack** — a versioned, instantiable bundle of Datasets, Models, Dimensions,
+    Metrics and Dashboards: the standard analytics offering, shipped as a unit and
+    instantiated per customer. The direct answer to "marginal cost of customer N+1".
+
+    This has one consequence worth designing in now rather than retrofitting:
+    **every config object carries provenance** — which Pack and which Pack version
+    it came from, and whether it has been locally overridden. That is what makes a
+    Pack *upgradeable*: when the standard metric set improves, existing customers
+    can take the new version without clobbering their bespoke changes, and you can
+    answer "which customers are still on Pack v2, and what did they override?"
+    Retrofitting provenance onto objects that already exist in six customer
+    deployments is miserable; adding the field now is nearly free.
 
 > *Deviation worth flagging:* the source conversation listed Widget as its own layer
 > between View and Dashboard. Keeping it as a structure *inside* Dashboard layout
@@ -328,21 +390,47 @@ design pays for itself.
 
 ## 12. Phasing
 
+Ordered by what makes the *next* customer cheaper, with the one exception that
+engine architecture has to lead because it cannot be retrofitted.
+
 | Phase | Ships |
 |---|---|
 | **0 — Spine** | Canonical config schema, Postgres metadata, ClickHouse wiring. One vertical slice: CSV → Dataset → Model → Metric (flow, SUM) → View. YAML only, no cache, no UI. |
-| **1 — Temporal core** | Flow/stock/interval semantics, minimum grain, `MetricState` Add/Merge/Finalize for the full primitive set, coverage-interval execution, `NON_AGGREGATABLE` refusal. The heart — get it right before anything else. |
-| **2 — Ingest for real** | Connections, Feeds (SFTP/S3/upload/HTTP), Delivery tracking, watermarks, retries, quarantine, quality assertions, schema-change detection. Deliveries UI. Freshness propagation. |
+| **1 — Metric engine** | Flow/stock/interval semantics, minimum grain, `MetricState` Add/Merge/Finalize, coverage-interval execution, `NON_AGGREGATABLE` refusal. **Engine, not authoring** — metrics can be defined in typed code at this stage, as long as they sit on the right abstractions. |
+| **2 — Ingest as configuration** | Connections, Feeds (SFTP/S3/upload/HTTP), Datasets, Models, Delivery tracking, watermarks, retries, quarantine, quality assertions, schema-change detection. Deliveries UI. Freshness propagation. **The first real config surface, because this is where per-customer variance lives.** |
 | **3 — Rollup & cache** | MetricBucket store, fixed rollup ladder, cheapest-coverage planner, temporal-subtree invalidation queue, lazy rebuild. |
 | **4 — Presentation** | Dimensions as shared objects, Views, Dashboards, global parameters, compare, dashboard builder, compatibility validation. |
-| **5 — Access** | Three-axis policy, cache keying under row filters, explain-access, audit log. |
-| **6 — AI** | Schema export, tool surface, diff-proposal loop, AI panel. |
-| **7 — Hardening** | Git-backed config sync, selective dimensional materialization, multi-tenant switch-on. |
+| **5 — Packs & onboarding** | Pack definition, instantiation, provenance and override/upgrade semantics. Metric authoring surface (DSL + UI). Narrow AI: infer a Dataset from a sample file and propose the Model that conforms it to the canonical shape. **The phase that actually bends the onboarding-cost curve.** |
+| **6 — Access** | Three-axis policy, cache keying under row filters, explain-access, audit log. Moves earlier if dashboards are client-facing. |
+| **7 — Broad AI** | Schema export for all object types, full tool surface, diff-proposal loop, AI panel everywhere. |
+| **8 — Hardening** | Git-backed config sync, selective dimensional materialization, multi-tenant switch-on. |
 
-AI stays late deliberately: it is only as good as the schema and catalog it's given,
-and both churn heavily in year one. Building it early means building it twice.
+**On AI timing.** Broad config authoring stays late: it is only as good as the
+schema and catalog it's given, and both churn heavily in year one. But the *narrow*
+case — hand it a new client's messy CSV, get back a proposed Dataset plus the Model
+that maps their columns onto the canonical shape — is a much smaller, much more
+stable problem, and it attacks onboarding cost directly. That piece can be pulled
+forward into phase 2 cheaply, and probably should be if onboarding is the bottleneck
+in practice.
 
-## 13. What changed from draft 1
+## 13. Revision history
+
+### Draft 2 → draft 3
+
+The platform supports a **service engagement**, so code changes are available and
+merely increasingly undesirable — not forbidden. Draft 2 had treated "no code
+changes" as a hard constraint and over-rotated on it. Consequences:
+
+| Draft 2 | Draft 3 | Why |
+|---|---|---|
+| Configurability as an absolute goal | **An economic goal: minimise marginal cost of customer N+1** (§1) | Decides *what* to make configurable *when*, instead of making everything configurable at once |
+| Primitive set **closed**; raw-SQL escape hatch treated as a wedge to resist | **Governed, not frozen**; escape hatch is a tracked first-class object (§3.4) | The list converges empirically; escape-hatch usage is the specification for the next primitive |
+| Engine and authoring surface implicitly built together | **Split by urgency** (§2.1) — engine early because it can't be retrofitted, authoring surfaces when variance justifies them | Metrics are low-variance product IP; ingest is high-variance per-customer work |
+| Phase 1 = temporal core as "the heart, get it right before anything else" | Phase 1 = metric **engine**; first real config surface goes on **ingest** (phase 2) | Per-customer variance lives in ingest, not metric definitions |
+| 9 config types | **10** — adds **Pack**, plus provenance on every object (§5) | The actual lever on onboarding cost; provenance is cheap now, miserable to retrofit |
+| AI as one late phase | **Split**: narrow schema-mapping AI early, broad config authoring late | Mapping a client's CSV onto the canonical model is a small stable problem with immediate payoff |
+
+### Draft 1 → draft 2
 
 | Draft 1 | Draft 2 | Why |
 |---|---|---|
@@ -374,17 +462,29 @@ with a CI check that fails when generated artifacts drift from source.
 
 ## 14. Open decisions and risks
 
-1. **Inner-platform risk.** "No code changes needed" is the stated goal, and the
-   known failure mode is the config language slowly growing into a bad programming
-   language. The defense is already in the design — a *closed* primitive set and a
-   DSL that describes business meaning — but it needs enforcing as a rule, not a
-   preference. Every request to "just add an escape hatch for raw SQL" is the thin
-   end of this wedge.
-2. **Dimensional cache explosion.** Deferred per §7, but needs a real answer before
-   phase 7. Study Pinot's Star-Tree.
-3. Config storage: DB-only, or Git-backed with a DB cache? (Leaning DB-first, Git in phase 7.)
-4. Stock-metric sourcing: do we get true snapshots from sources, or derive
+1. **Inner-platform risk, in its real form.** The failure mode is not "someone adds
+   an escape hatch" — escape hatches are sanctioned here (§3.4). It's the config
+   language accreting conditionals, variables and control flow until it is a bad
+   programming language that only you can read. The defence is the *shape* of the
+   DSL, not its completeness: it describes business meaning, never how to query.
+   When a request genuinely needs branching logic, that is a signal for a new
+   primitive or a code change — both legitimate — not for a `when/then/else` block
+   in the config schema.
+2. **The opposite risk, now live.** With code changes sanctioned, the pull is toward
+   solving each customer in code because it's faster this week. That is correct
+   early and corrosive by customer four. The raw-SQL-to-declarative ratio and the
+   per-customer onboarding hours are the two numbers that tell you when you've
+   crossed over; neither is worth guessing at in advance, but both are worth
+   instrumenting from the first engagement.
+3. **Dimensional cache explosion.** Deferred per §7, but needs a real answer before
+   phase 8. Study Pinot's Star-Tree.
+4. Config storage: DB-only, or Git-backed with a DB cache? (Leaning DB-first, Git in phase 8.)
+5. Stock-metric sourcing: do we get true snapshots from sources, or derive
    as-of state from change history? Changes what Feeds must capture.
-5. Expected data volume and correction frequency — both drive how aggressive the
+6. Expected data volume and correction frequency — both drive how aggressive the
    rollup ladder should be.
-6. Chart rendering library.
+7. **Who actually reads the dashboards** — your analysts, or the customer's staff
+   logging in? Client-facing moves access control (§9) and per-customer branding
+   much earlier and raises the UI polish bar; internal-only lets both wait. This is
+   the open question with the largest effect on ordering.
+8. Chart rendering library.
