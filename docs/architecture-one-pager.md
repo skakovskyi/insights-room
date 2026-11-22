@@ -1,9 +1,8 @@
 # Insights Room — Architecture One-Pager
 
-**Status:** draft 4 · **Date:** 2026-11-22
-*Draft 4 is written against the stated platform goals (§1.1). Two of them — row-level
-provenance and drill-down — were not in draft 3 and they constrain the cache design.
-See §13.*
+**Status:** draft 5 · **Date:** 2026-11-22
+*Draft 5 fixes the access model to the actual operating topology (§2.2): customer
+staff read dashboards and upload files; we configure and maintain. See §13.*
 
 ## 1. Goals and shape
 
@@ -102,6 +101,40 @@ Which gets a surface first follows from per-customer variance:
 So: get the metric *engine* right immediately, but don't gold-plate metric
 *authoring* early. Put the first real config surface on ingest and mapping, because
 that is where the per-customer work actually is.
+
+### 2.2 Who touches what
+
+| | **Operator** (us) | **Member** (customer staff) |
+|---|---|---|
+| How many | 1–5 skilled people, across all deployments | N business users, one deployment |
+| Configures everything | ✅ | ❌ |
+| Reads dashboards | occasionally | **primary activity** |
+| Drills into rows | for diagnosis | **yes — their own data** |
+| Manual file import | during setup | **yes, when needed** |
+| Needs the config DSL | yes | never sees it |
+
+Three things follow, and they're the reason draft 5 exists.
+
+**The platform is client-facing, so authentication and scoping are not a late
+phase.** The moment a customer logs in you need real auth, dashboard scoping and row
+filters. Draft 4 had access control at phase 6; that was wrong.
+
+**But single-tenancy makes it much simpler than draft 4 assumed.** Every member in a
+deployment belongs to the same customer, so there is no cross-tenant isolation
+problem inside the app — only role separation between operator and member, plus row
+filters among members. Draft 4's rich "operational grants on object types" matrix was
+built for a self-service product that doesn't exist here (§9).
+
+**Manual import is the one operational capability that crosses the line.** Members
+don't operate the platform — except they upload files, which is the single most
+consequential action anyone can take against a warehouse. It needs its own scoped
+grant and a genuinely careful UX (§11), not a reused operator screen.
+
+And one reframing worth stating: **row provenance (G3) is a customer-facing trust
+feature, not an internal debugging tool.** "Why doesn't this match my spreadsheet?"
+is the most common question in this kind of service, and drill-to-source lets a
+member answer it themselves — which is operator time not spent, so G3 serves G1
+directly.
 
 ## 3. The temporal metric model
 
@@ -504,19 +537,44 @@ feature that lags the rest of the UI, because it *is* the rest of the UI.
 
 ## 9. Access control
 
-Three independent axes, all expressed as Policy config:
+Shaped by the topology in §2.2, which makes this both smaller and sharper than draft
+4's three-axis matrix.
 
-- **Operational grants** — verbs on object *types*: `dataset:create`, `feed:run`,
-  `model:edit`, `metric:publish`, `delivery:requeue`. "Who may operate the platform."
-- **Resource grants** — verbs on object *instances*: `dashboard:sales_weekly → read`.
-  Groups and inheritance (a dashboard grant implies read on its Views/Metrics unless
-  explicitly denied).
-- **Data grants** — row filters and column masks bound to user attributes
-  (`rows where region = :user.region`, `mask salary`). Enforced by the **compiler
-  injecting predicates into generated SQL** — never by the UI, never optional.
+**Two principal types.**
 
-Deny beats allow. Every resolution is logged. Note: cached buckets must be keyed so
-that a row-filtered user can never be served a bucket computed without their filter.
+- **Operator** — us. Full configuration authority. Not a role inside the customer's
+  org; a vendor with privileged access. Which means operator access to customer data
+  must be **audited and ideally visible to the customer**, not merely permitted.
+- **Member** — customer staff. Never configures. Gets exactly three things:
+
+**1. Resource grants** — which Dashboards and Views they may read. Groups and
+inheritance (a dashboard grant implies read on its Views and Metrics unless
+explicitly denied). This is most members' entire permission set.
+
+**2. Data grants** — row filters and column masks bound to user attributes
+(`rows where agent_id = :user.agent_id`, `mask ssn`). Enforced by the **compiler
+injecting predicates into generated SQL** — never by the UI, never optional. This
+axis stays fully as designed; in this business it's likely load-bearing, since an
+agent seeing only their own book and a manager seeing the team is a normal
+requirement.
+
+**3. One scoped operational grant: `feed:upload`** — per Feed, not global. This is
+the exception that the §2.2 table forces and that draft 4 missed entirely. A member
+with it may deliver a file to *that* Feed and nothing else: no schema change, no
+re-run of someone else's Feed, no requeue of an arbitrary Delivery.
+
+**What's gone from draft 4.** The `dataset:create` / `model:edit` /
+`metric:publish` / `delivery:requeue` grant matrix. Nobody but the operator ever
+holds those, so expressing them as configurable per-principal policy was modelling a
+self-service product we aren't building. They collapse to "operator". If the product
+ever grows customer-admins who edit their own metrics, the axis comes back — but
+building it now would be designing for a user who doesn't exist.
+
+**Invariants.** Deny beats allow. Every resolution is logged, operator access
+included. And the one that interacts with §7: **cached buckets are keyed by the
+effective data grant**, so a row-filtered member can never be served a bucket
+computed without their filter — and the same applies to the drill-through path,
+which must re-derive rows under the member's filters, not the operator's.
 
 ## 10. AI integration
 
@@ -543,7 +601,40 @@ Because config is declarative and validated, a wrong AI suggestion is a **reject
 diff, not a corrupted warehouse**. That property is the main reason the config-first
 design pays for itself.
 
+**The AI is an operator tool.** Per §2.2, members never see config, so there is no
+member-facing AI surface to design and no need to reason about what an untrusted
+prompt could author. That removes a whole class of problem — and it means the AI
+panel lives only in the operator console (§11).
+
+**One decision to make deliberately: what data the model may see.** The tool list
+above includes `query.sample`, which profiles *real customer rows* — and that is
+what makes schema inference and column mapping actually work, since column names
+alone rarely tell you whether a field is a date or a carrier code. If this data is
+regulated (the domain suggests it may be — see §14.1), that call is a disclosure to a
+subprocessor and needs an explicit answer, not a default. Design for two modes from
+the start:
+
+- **Schema-only** — names, types, cardinalities, null rates, and synthetic or
+  redacted example values. Weaker inference, no data leaves the deployment.
+- **Sampled** — real rows, under whatever agreement covers it, logged per call.
+
+Making this a per-deployment setting is cheap now. Retrofitting it after a customer
+asks what their data has been sent to is not.
+
 ## 11. UI surfaces
+
+**Two applications, not one app with role-based hiding.** The operator console and
+the customer app have opposite design requirements: the console can be dense and
+ugly as long as it's powerful, for five skilled people who use it daily; the customer
+app must be simple and polished, for business users who open it weekly and will never
+read documentation. Building one surface and hiding parts of it optimises for neither
+— and leaks config concepts into a member's mental model, which §2.2 says they should
+never need.
+
+They also differ in scope: the customer app is per-deployment, while the operator
+console eventually wants to span deployments (§12, phase 8).
+
+### Operator console
 
 - **Catalog** — Datasets/Models/Metrics/Dimensions with the lineage graph and freshness.
 - **Deliveries** — what arrived, what failed, why, requeue, schema-change alerts.
@@ -553,6 +644,25 @@ design pays for itself.
 - **Dashboard builder** — place Views, bind global parameters. Dimension
   compatibility is enforced here: if Revenue has no Campaign dimension, the filter
   isn't offered.
+- **Packs** — what this deployment is running, what's been overridden, what upgrades
+  are available.
+- **Admin** — members, groups, policies, with "explain access" (*why can this person
+  see this row?*).
+- **AI panel** — context-aware in every surface, always outputs a reviewable diff.
+
+### Customer app
+
+- **Dashboards** — the primary surface. Global filters, comparisons, freshness
+  stated plainly (*current through 8:45 PM*).
+- **Drill-down** — per §8.3, and legible to a non-technical user: real column names,
+  the source file and date, no SQL and no internal identifiers.
+- **Manual import** — the careful one (§2.2). Scoped to the Feeds they hold
+  `feed:upload` for, and it needs more than a file picker: validate against the
+  Dataset schema *before* committing, preview row counts and rejected rows with
+  plain-language reasons, detect a re-upload of a file already imported, and report
+  errors without a stack trace or the word "watermark". A member who uploads a
+  wrong-format CSV at 6pm should understand why unaided — otherwise every bad upload
+  becomes an operator ticket, which is exactly the cost G1 is trying to remove.
 - **Drill-down (G6)** — the surface the other goals converge on. From any number:
   the contributing rows, each row's delivery and source file, filtering within the
   row set, and lifting any row value back into a dimension filter that re-queries the
@@ -575,11 +685,16 @@ engine architecture has to lead because it cannot be retrofitted.
 | **1 — Metric engine** | Flow/stock/interval semantics, minimum grain, `MetricState` Add/Merge/Finalize, coverage-interval execution, `NON_AGGREGATABLE` refusal. **Engine, not authoring** — metrics can be defined in typed code here, as long as they sit on the right abstractions. **Exercised against delivery-health data (§8.4)**, which gives real flow *and* stock metrics before any customer data exists. |
 | **2 — Ingest as configuration** | Connections, Feeds (SFTP/S3/upload/HTTP), Datasets, Models, Delivery tracking, watermarks, retries, quarantine, quality assertions, schema-change detection. Row-level lineage carried through the clean layer (G3). Deliveries UI. Freshness propagation. **The first real config surface, because this is where per-customer variance lives.** |
 | **3 — Rollup & cache** | MetricBucket store, fixed rollup ladder, cheapest-coverage planner, temporal-subtree invalidation queue, lazy rebuild. **Plus the drill-through path and the re-derivability property test (§7.1) — shipped together with the cache, not after it.** |
-| **4 — Presentation & drill-down** | Dimensions as shared objects with bidirectional column mapping, Views, Dashboards, global parameters, compare, dashboard builder, compatibility validation. Drill-down UI and the filter loop (G6). Import-health dashboards fall out of this for free (§8.4). |
-| **5 — Packs & onboarding** | Pack definition, instantiation, provenance and override/upgrade semantics. Metric authoring surface (DSL + UI). AI: infer a Dataset from a sample file and propose the Model that conforms it. **The phase that actually bends the onboarding-cost curve.** |
-| **6 — Access** | Three-axis policy, cache keying under row filters, explain-access, audit log. Moves earlier if dashboards are client-facing. |
-| **7 — AI across all object types** | Schema export for every type, full tool surface, diff-proposal loop, AI panel everywhere. |
-| **8 — Hardening** | Git-backed config sync, selective dimensional materialization, multi-tenant switch-on. |
+| **4 — Presentation & drill-down** | Dimensions as shared objects with bidirectional column mapping, Views, Dashboards, global parameters, compare, dashboard builder, compatibility validation. Drill-down and the filter loop (G6). Operator-facing first, validated internally. Import-health dashboards fall out of this for free (§8.4). |
+| **5 — Customer surface** | Auth, the operator/member split, resource grants, data grants with cache keying under row filters, `feed:upload`, explain-access, audit log. Member manual-import flow with pre-commit validation and preview. Per-deployment branding. **The first customer-deliverable phase** — everything before it is infrastructure. |
+| **6 — Packs & onboarding** | Pack definition, instantiation, provenance and override/upgrade semantics. Metric authoring surface (DSL + UI). AI: infer a Dataset from a sample file and propose the Model that conforms it. **The phase that bends the onboarding-cost curve.** |
+| **7 — AI across all object types** | Schema export for every type, full tool surface, diff-proposal loop, AI panel throughout the operator console. |
+| **8 — Hardening & fleet** | Git-backed config sync, selective dimensional materialization, and the cross-deployment operator console: which customers are on which Pack version, whose imports are failing, all from one place. A multi-tenant control plane over single-tenant data planes — which is also where the `workspace_id` groundwork from §2 pays off. |
+
+Access control sat at phase 6 in draft 4. Since the platform is client-facing
+(§2.2), it moves to phase 5 and becomes the gate on first delivery: dashboards cannot
+reach a customer without auth and row filters, so there is no shipping order in which
+it comes later.
 
 **Two things are deliberately not deferrable.** The schema decisions G2 and G3 imply
 — non-nullable time semantics and grain, lineage columns on every fact row — go in
@@ -598,6 +713,23 @@ their columns. That one can be pulled into phase 2 cheaply, and should be if
 onboarding is the practical bottleneck.
 
 ## 13. Revision history
+
+### Draft 4 → draft 5
+
+Operating topology established: **customer staff read dashboards and do manual
+imports; we configure and maintain** (§2.2). This made the access model both smaller
+and sharper, and surfaced one capability draft 4 had no slot for.
+
+| Draft 4 | Draft 5 | Why |
+|---|---|---|
+| Three-axis access control, including a configurable `dataset:create` / `model:edit` / `metric:publish` grant matrix | **Two principal types** (operator, member); the operational-grant matrix collapses to "operator" (§9) | Nobody but us ever holds those verbs. Draft 4 modelled a self-service product we aren't building |
+| No notion of a member performing any operation | **`feed:upload`, scoped per Feed** — the one operational grant members hold | They do manual imports. It's also the most consequential action anyone can take against a warehouse, so it needs its own grant and its own UX |
+| Access control at phase 6 | **Phase 5, and the gate on first delivery** | Client-facing: dashboards can't reach a customer without auth and row filters |
+| One UI surface with role-based hiding implied | **Two applications** — dense operator console, simple customer app (§11) | Opposite design requirements; one surface optimises for neither and leaks config concepts into a member's mental model |
+| G3 framed as internal correctness/debugging | **G3 is a customer-facing trust feature** (§2.2) | "Why doesn't this match my spreadsheet?" is the common question; self-serve drill-to-source is operator time not spent, so G3 serves G1 |
+| AI audience unstated; `query.sample` unexamined | **AI is operator-only**; explicit schema-only vs. sampled data modes (§10) | No member-facing AI removes a threat class. But sampling real rows is a subprocessor disclosure and needs a deliberate per-deployment answer |
+| Manual import implied as an operator action | **First-class member flow**: pre-commit validation, preview, re-upload detection, plain-language errors (§11) | Every bad upload that becomes an operator ticket is exactly the cost G1 exists to remove |
+| Multi-tenancy as a far-future switch | **Fleet console in phase 8**: multi-tenant control plane over single-tenant data planes | We operate every deployment, so cross-deployment visibility is an operator need well before customer data is ever pooled |
 
 ### Draft 3 → draft 4
 
@@ -663,6 +795,29 @@ with a CI check that fails when generated artifacts drift from source.
 
 ## 14. Open decisions and risks
 
+### 14.1 The one worth settling first: is this regulated data?
+
+Everything about the domain — carriers, agents, leads, `Age >= 65` — suggests
+health or insurance data that may be PHI or regulated PII. I don't know that it is,
+and the answer changes real architecture rather than just paperwork:
+
+- **Operator access becomes a controlled event**, not a convenience. We hold
+  privileged access to every deployment's data; that needs audit logging that the
+  customer can see, and a reason recorded per access.
+- **The AI data path needs the two modes in §10** decided per deployment, because
+  `query.sample` is a disclosure to a subprocessor.
+- **Encryption at rest, backup handling, and retention** become design inputs rather
+  than ops details — including for the ClickHouse rollup buckets and any Parquet
+  landing zone, which are easy to forget because they're "just derived data".
+- **Any subprocessor needs an agreement** — hosting, the model provider, error
+  tracking, anything that could see a row.
+
+None of this is expensive if decided now. All of it is expensive once six
+deployments exist. If the answer is "yes, regulated", the drill-down and audit work
+in phases 4–5 should be scoped with it in mind rather than retrofitted.
+
+### 14.2 Everything else
+
 1. **Inner-platform risk, in its real form.** The failure mode is not "someone adds
    an escape hatch" — escape hatches are sanctioned here (§3.4). It's the config
    language accreting conditionals, variables and control flow until it is a bad
@@ -698,9 +853,15 @@ with a CI check that fails when generated artifacts drift from source.
    changes what Feeds must capture, so it wants answering before phase 2.
 8. Expected data volume and correction frequency — both drive how aggressive the
    rollup ladder should be.
-9. **Who actually reads the dashboards** — your analysts, or the customer's staff
-   logging in? Client-facing moves access control (§9) and per-customer branding
-   much earlier and raises the UI polish bar; internal-only lets both wait. G6's
-   drill-down depth hints at analysts, but it doesn't settle it, and this remains the
-   open question with the largest effect on ordering.
-10. Chart rendering library.
+9. **Member self-service boundary.** Members upload files today. The predictable
+   next asks are "let me add a filter and save it", then "let me build my own
+   dashboard", then "let me define a metric". The first two are safe and probably
+   worth planning for; the third reintroduces draft 4's operational-grant matrix and
+   a customer-facing AI surface. Worth deciding where the line sits *before* a
+   customer pushes on it, because each step changes the access model.
+10. **Upload is the soft spot in an otherwise tight data path.** Everything else
+    arrives through a configured Feed with a known schema. A member uploading an
+    arbitrary file at 6pm is the one place where human error reaches the warehouse
+    directly. Quarantine-by-default and pre-commit preview (§11) are the mitigation;
+    worth treating as a security surface, not just a UX problem.
+11. Chart rendering library.
