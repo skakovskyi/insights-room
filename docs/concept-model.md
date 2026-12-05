@@ -126,6 +126,34 @@ These must hold everywhere, or the goals fail.
 | **I7** | Rollup across time uses `aggregation_semantics`, never a default sum | G2 |
 | **I8** | Buckets are keyed by the effective row filter | G3 + Policy |
 
+### 4.1 Recorded temporal decisions
+
+Settled, and written down here because each was previously implicit.
+
+**D1 — A derived metric's `minimum_grain` is the coarsest of its inputs.** Not
+declared independently; derived. `ConversionRate` over a minute-grain `Sales` and an
+hour-grain `Leads` has hour grain. Nothing finer is meaningful.
+
+**D2 — Grains are calendar grains, in a deployment-configured timezone.** A day is a
+local day, a month is a month. Variable length is fine and needs no special
+handling: the ladder nests by calendar containment, not by fixed duration. The one
+consequence worth knowing is that calendar-grain buckets belong to the configured
+timezone, so changing it invalidates them — which is ordinary invalidation, not a
+new mechanism.
+
+**D3 — There are two time axes, and they do different jobs.**
+
+| | Defines |
+|---|---|
+| **Event time** | a value's coverage interval — when the thing happened |
+| **Processing time** | freshness, and when a bucket was computed |
+
+Coverage is always event time. Freshness is always processing time. Late-arriving
+data is where they diverge: a bucket's event-time coverage is only complete up to
+the Delivery watermark, and processing time says how far behind we are. Both are
+already carried in the model (`source_version`, `computed_at`, Delivery watermark);
+this just names which is which.
+
 ## 5. Consistency analysis
 
 Where concepts pull against each other, and whether the model survives.
