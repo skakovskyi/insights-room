@@ -48,15 +48,31 @@ Output is a table; it can itself be the input to further Models or to Metrics.
 **Dimension** — a named axis (Agent, State, Carrier), defined once, with a mapping
 to the columns that carry it. Metrics declare which Dimensions they support.
 
-**Metric** — a time-scoped measurement. Five parts:
+**Metric** — a time-scoped measurement. Six parts:
 
 ```
 expression            what to compute
+time_field            which time expression places it in time   (mandatory)
 time_semantics        flow | stock | interval
 minimum_grain         the finest meaningful time scope
 aggregation_semantics how values combine across time and dimensions
 dimensions            which axes it can be sliced by
 ```
+
+`time_field` is always present and is an expression, not merely a column — e.g.
+`coalesce(closed_at, created_at)`. It is what makes "booked revenue" and "closed
+revenue" **different metrics** over the same table rather than one metric queried
+differently: the same `sum(Total)` over `created_at` vs. `closed_at` places a sale
+in different periods, so the choice belongs to the metric's definition, never to the
+query.
+
+Its arity follows from `time_semantics`:
+
+| semantics | `time_field` |
+|---|---|
+| flow | one — when the event happened |
+| stock | one — the as-of instant |
+| interval | two — start and end |
 
 A Metric reads from a Dataset or Model (**base metric**) or from other Metrics
 (**derived metric**).
@@ -117,7 +133,7 @@ These must hold everywhere, or the goals fail.
 
 | # | Invariant | Serves |
 |---|---|---|
-| **I1** | Every Metric has non-null `time_semantics` and `minimum_grain` | G2 |
+| **I1** | Every Metric has non-null `time_field`, `time_semantics` and `minimum_grain`, with `time_field` arity matching the semantics | G2 |
 | **I2** | Every fact row carries `(delivery_id, source_row_ref)` | G3 |
 | **I3** | A Model's every output row derives from identifiable input row(s) | G3 |
 | **I4** | Every Bucket is exactly re-derivable from its coordinate | G3, G6 |
