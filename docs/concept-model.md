@@ -29,6 +29,23 @@ bucket, one API.
 **Dataset** — a named table with a declared schema: columns, types, keys,
 nullability. The contract that arriving data is checked against.
 
+> **All data is timed.** Every Dataset declares how its rows are bound to time:
+>
+> ```
+> time_binding   event | state      what a row asserts
+> time_field     which column carries it
+> time_grain     the precision the source actually knows
+> ```
+>
+> An **event** row says *this happened at T*. A **state** row says *this was true
+> as of T*. `time_grain` exists because sources differ in precision: one sale feed
+> gives hour and minute, another only knows the date. It is a property of the data,
+> not of any metric over it.
+>
+> **There is no interval data.** An interval is already an aggregation result — a
+> span over which something was accumulated. Intervals belong to metrics (§5.9),
+> never to rows.
+
 > A Dataset has one of two **origins**: *delivered* (data arrives via a Feed) or
 > *internal* (produced by the platform itself). The second exists because of G4 —
 > see §5.2.
@@ -53,11 +70,23 @@ to the columns that carry it. Metrics declare which Dimensions they support.
 ```
 expression            what to compute
 time_field            which time expression places it in time   (mandatory)
-time_semantics        flow | stock | interval
+time_semantics        flow | stock
 minimum_grain         the finest meaningful time scope
 aggregation_semantics how values combine across time and dimensions
 dimensions            which axes it can be sliced by
 ```
+
+**Every metric is evaluated over a requested interval.** `time_semantics` says how
+it reads time within that interval: **flow** aggregates rows whose time falls inside
+it; **stock** evaluates state as of its end. An expression may reference the
+evaluation interval's bounds (`as_of`, `from`, `to`), which is what lets a metric
+compute *with* time rather than merely be placed in it (§5.9).
+
+Event data supports both — revenue during a period is a flow over sales events;
+cumulative revenue as of T is a stock over the same rows. State data likewise:
+policies in force at T is a stock, policies added during a period is a flow derived
+by diffing snapshots. So `time_binding` constrains what is natural, not what is
+possible.
 
 `time_field` is always present and is an expression, not merely a column — e.g.
 `coalesce(closed_at, created_at)`. It is what makes "booked revenue" and "closed
@@ -65,14 +94,6 @@ revenue" **different metrics** over the same table rather than one metric querie
 differently: the same `sum(Total)` over `created_at` vs. `closed_at` places a sale
 in different periods, so the choice belongs to the metric's definition, never to the
 query.
-
-Its arity follows from `time_semantics`:
-
-| semantics | `time_field` |
-|---|---|
-| flow | one — when the event happened |
-| stock | one — the as-of instant |
-| interval | two — start and end |
 
 A Metric reads from a Dataset or Model (**base metric**) or from other Metrics
 (**derived metric**).
@@ -133,7 +154,9 @@ These must hold everywhere, or the goals fail.
 
 | # | Invariant | Serves |
 |---|---|---|
-| **I1** | Every Metric has non-null `time_field`, `time_semantics` and `minimum_grain`, with `time_field` arity matching the semantics | G2 |
+| **I1** | Every Metric has non-null `time_field`, `time_semantics` and `minimum_grain` | G2 |
+| **I1b** | Every Dataset declares `time_binding`, `time_field` and `time_grain` | G2 |
+| **I1c** | A Metric's `minimum_grain` is no finer than the `time_grain` of its sources | G2 |
 | **I2** | Every fact row carries `(delivery_id, source_row_ref)` | G3 |
 | **I3** | A Model's every output row derives from identifiable input row(s) | G3 |
 | **I4** | Every Bucket is exactly re-derivable from its coordinate | G3, G6 |
@@ -281,83 +304,115 @@ still apply to its rows.
 The escape hatch is therefore the pressure valve that makes a finite primitive set
 compatible with G1, and its usage is the signal for which primitive to add next.
 
-### 5.9 Interval semantics — mostly avoidable by expansion (open)
+### 5.9 Metrics that compute with time
 
-Worked through on member months. Two configs for the same measure.
+Earlier drafts had `interval` as a third `time_semantics` value, for things that
+"span time" — a policy in force, an agent logged in. That was wrong, and the
+correction simplifies the model rather than complicating it.
 
-**Without interval — expand the span into daily rows, then it's flow.**
+**There is no interval data.** A policy with effective dates is ordinary **state**
+data; the span is not in the row, it is something a *metric* derives from two
+fields. An interval is already an aggregation result — the thing a metric is
+evaluated over — so intervals belong to metrics and never to rows.
+
+So a measure like member months is not a special temporal kind. It is an ordinary
+stock metric whose **expression computes with time** instead of with an amount
+column, clipped to the evaluation interval. `sum(Total)` reads the Total field;
+member months reads the time fields. Same machinery.
+
+Two things follow. **Rollup still merges additively** — clip at `minimum_grain`,
+then merge, exactly as for any other metric. And **the expansion-vs-engine question
+dissolves**: materialising one row per covered day in a Model and letting the engine
+evaluate per base-grain bucket are the same operation, differing only in where it is
+materialised. There is no architectural fork, and one evaluation model, not two.
+
+#### The same measure over three source shapes
+
+Which definition applies depends entirely on what the customer's data gives us.
+
+**(a) Policy lifecycle events**
 
 ```
-model policy_day {
-    source  policy
-    expand  by_day from EffectiveFrom to EffectiveTo as CoverageDate
-    carry   policy_id, member_id, carrier, state, plan
+dataset policy_event {
+    time_binding  event
+    time_field    OccurredAt
+    time_grain    day
+    columns       { policy_id, member_id, event_type, OccurredAt }
 }
 
 metric MemberMonths {
-    source       policy_day
-    time_field   CoverageDate
-    semantics    flow
+    source       policy_event
+    time_field   OccurredAt
+    semantics    stock
     grain        day
-    value        sum(1.0 / days_in_month(CoverageDate))
+    value        months_between(
+                     first(OccurredAt where event_type = 'Effective'),
+                     coalesce(first(OccurredAt where event_type = 'Terminated'), as_of)
+                 ) per policy_id
     aggregation  SUM
     dimensions   { Member, Carrier, State, Plan }
 }
 ```
 
-Pushing the division down to the day makes the metric purely additive: a day
-contributes `1/31` in March, `1/30` in April, and summing any set of days over any
-range gives the right answer. No overlap arithmetic anywhere.
-
-**With interval — keep one row per policy, let the engine do overlap.**
+**(b) Policy state carrying both dates**
 
 ```
+dataset policy {
+    time_binding  state
+    time_field    AsOfDate
+    time_grain    day
+    columns       { policy_id, member_id, EffectiveFrom, EffectiveTo, ... }
+}
+
 metric MemberMonths {
     source       policy
-    time_field   { start EffectiveFrom, end EffectiveTo }
-    semantics    interval
-    grain        month
-    value        overlap_fraction(bucket)
+    time_field   AsOfDate
+    semantics    stock
+    grain        day
+    value        months_between(EffectiveFrom, coalesce(EffectiveTo, as_of))
     aggregation  SUM
     dimensions   { Member, Carrier, State, Plan }
 }
 ```
 
-**Two findings, independent of which is chosen.**
+**(c) Effective date plus status history**
 
-*Models may expand, and expansion is lineage-safe.* §5.3 ruled on reduce vs.
-combine but never addressed one row becoming many. Expansion preserves I3 trivially —
-each output row has exactly one parent — so the full rule is: **Models may expand
-and reduce, but not combine.**
+```
+metric MemberMonths {
+    source       policy_status
+    time_field   ChangedAt
+    semantics    stock
+    grain        day
+    value        months_between(
+                     EffectiveDate,
+                     coalesce(first(ChangedAt where Status != 'Active'), as_of)
+                 ) per policy_id
+    aggregation  SUM
+    dimensions   { Member, Carrier, State, Plan }
+}
+```
 
-*Interval semantics changes the shape of expression evaluation.* Note that
-`value` above references `bucket`. Flow and stock expressions are **row-local** —
-a row determines its own contribution, so it can be bucketed once at ingest.
-An interval expression is **row × bucket**: the same row yields different values in
-different buckets, so it cannot be pre-bucketed and must be evaluated against every
-candidate bucket. Interval is therefore not just another enum value; it is a second
-evaluation model. (Merging is unaffected — once bucket-relative values exist they are
-additive. The bucketing step is the expensive part, not the rollup.)
+`as_of` comes from the evaluation interval, which is why the same config gives a
+smaller value a month ago with no special handling: the metric is as-of by
+construction.
 
-**Trade.** Expansion converts an engine problem into a Model-layer transform — i.e.
-into configuration, which serves G1 — and keeps every metric additive, which
-preserves the whole mergeable-state story. Drill-down also improves: the rows behind
-"6.55 member months" are the covered days themselves, each tracing to its policy.
-Costs: row multiplication (cheap for a columnar engine at these cardinalities), an
-expansion grain that must be chosen per case, and re-expansion when a span changes —
-which fits the existing delete-by-delivery correction model.
+#### What this demonstrates, and one structural consequence
 
-**Where expansion stops working**, and interval would be needed after all:
+All three carry the same name, semantics, grain, aggregation and dimensions, and
+differ only in `expression` and `source`. That is G1 made concrete: variance in a
+customer's data model is absorbed by metric configuration, not by core code.
 
-| Condition | Why |
-|---|---|
-| Spans much finer than any useful expansion grain | per-second expansion is infeasible |
-| Open-ended spans (no end date) | expansion needs a moving horizon, refreshed on a schedule |
-| Very high span × grain cardinality | multiplication stops being cheap |
+The consequence worth recording: **a Pack's Views and Dashboards depend on a
+metric's name, dimensions, semantics and aggregation — not on its expression.** So a
+Metric is effectively an *interface* with a per-deployment implementation, and the
+same standard dashboard works across customers whose source data is shaped
+differently. This is what makes Packs viable at all; without it, every customer's
+data shape would fork the dashboards too.
 
-**Open:** whether to support interval at all, or to require expansion and treat it
-as the sanctioned pattern. Expansion looks like the better default; the open-ended-span
-horizon is the strongest argument for keeping interval.
+What this requires of the expression language: time arithmetic, access to the
+evaluation interval's bounds (`as_of`, `from`, `to`), and first/last-within-group.
+A real cost, but confined to the expression language rather than becoming a second
+path through the engine.
 
 ## 6. Feasibility checks
 
@@ -396,10 +451,11 @@ configuration.
    be reconstructed from change history? Reconstruction makes row provenance (I2, I3)
    materially harder, since the "rows" behind a point-in-time value are derived
    rather than delivered. This affects what Feeds must capture.
-2. **Interval semantics.** Partly worked through in §5.9: expansion in the Model
-   layer avoids it for the common cases, and the open question is now whether to
-   support interval at all or sanction expansion as the pattern. Dimension behaviour
-   under interval is still unchecked.
+2. **Expression language scope.** §5.9 settles the temporal model but pushes a
+   requirement onto expressions: time arithmetic, evaluation-interval bounds, and
+   first/last-within-group. How far that language goes before it stops being
+   configuration and becomes a programming language is undecided, and it is the same
+   pressure §5.8 describes from the other direction.
 3. **Where the primitive set starts.** The escape hatch (§5.8) makes this
    non-blocking, so it can be decided from real cases rather than up front.
 4. **Pack upgrade semantics.** Provenance is in the model; what happens when an
