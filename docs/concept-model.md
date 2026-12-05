@@ -281,6 +281,84 @@ still apply to its rows.
 The escape hatch is therefore the pressure valve that makes a finite primitive set
 compatible with G1, and its usage is the signal for which primitive to add next.
 
+### 5.9 Interval semantics — mostly avoidable by expansion (open)
+
+Worked through on member months. Two configs for the same measure.
+
+**Without interval — expand the span into daily rows, then it's flow.**
+
+```
+model policy_day {
+    source  policy
+    expand  by_day from EffectiveFrom to EffectiveTo as CoverageDate
+    carry   policy_id, member_id, carrier, state, plan
+}
+
+metric MemberMonths {
+    source       policy_day
+    time_field   CoverageDate
+    semantics    flow
+    grain        day
+    value        sum(1.0 / days_in_month(CoverageDate))
+    aggregation  SUM
+    dimensions   { Member, Carrier, State, Plan }
+}
+```
+
+Pushing the division down to the day makes the metric purely additive: a day
+contributes `1/31` in March, `1/30` in April, and summing any set of days over any
+range gives the right answer. No overlap arithmetic anywhere.
+
+**With interval — keep one row per policy, let the engine do overlap.**
+
+```
+metric MemberMonths {
+    source       policy
+    time_field   { start EffectiveFrom, end EffectiveTo }
+    semantics    interval
+    grain        month
+    value        overlap_fraction(bucket)
+    aggregation  SUM
+    dimensions   { Member, Carrier, State, Plan }
+}
+```
+
+**Two findings, independent of which is chosen.**
+
+*Models may expand, and expansion is lineage-safe.* §5.3 ruled on reduce vs.
+combine but never addressed one row becoming many. Expansion preserves I3 trivially —
+each output row has exactly one parent — so the full rule is: **Models may expand
+and reduce, but not combine.**
+
+*Interval semantics changes the shape of expression evaluation.* Note that
+`value` above references `bucket`. Flow and stock expressions are **row-local** —
+a row determines its own contribution, so it can be bucketed once at ingest.
+An interval expression is **row × bucket**: the same row yields different values in
+different buckets, so it cannot be pre-bucketed and must be evaluated against every
+candidate bucket. Interval is therefore not just another enum value; it is a second
+evaluation model. (Merging is unaffected — once bucket-relative values exist they are
+additive. The bucketing step is the expensive part, not the rollup.)
+
+**Trade.** Expansion converts an engine problem into a Model-layer transform — i.e.
+into configuration, which serves G1 — and keeps every metric additive, which
+preserves the whole mergeable-state story. Drill-down also improves: the rows behind
+"6.55 member months" are the covered days themselves, each tracing to its policy.
+Costs: row multiplication (cheap for a columnar engine at these cardinalities), an
+expansion grain that must be chosen per case, and re-expansion when a span changes —
+which fits the existing delete-by-delivery correction model.
+
+**Where expansion stops working**, and interval would be needed after all:
+
+| Condition | Why |
+|---|---|
+| Spans much finer than any useful expansion grain | per-second expansion is infeasible |
+| Open-ended spans (no end date) | expansion needs a moving horizon, refreshed on a schedule |
+| Very high span × grain cardinality | multiplication stops being cheap |
+
+**Open:** whether to support interval at all, or to require expansion and treat it
+as the sanctioned pattern. Expansion looks like the better default; the open-ended-span
+horizon is the strongest argument for keeping interval.
+
 ## 6. Feasibility checks
 
 Points where the concept model could have been technically impossible, and isn't.
@@ -318,10 +396,10 @@ configuration.
    be reconstructed from change history? Reconstruction makes row provenance (I2, I3)
    materially harder, since the "rows" behind a point-in-time value are derived
    rather than delivered. This affects what Feeds must capture.
-2. **Interval semantics mechanics.** Flow and stock are worked through above;
-   interval metrics (a thing existing over `[t1, t2)`, contributing by overlap) are
-   declared in the model but their rollup and dimension behaviour isn't yet checked
-   for consistency.
+2. **Interval semantics.** Partly worked through in §5.9: expansion in the Model
+   layer avoids it for the common cases, and the open question is now whether to
+   support interval at all or sanction expansion as the pattern. Dimension behaviour
+   under interval is still unchecked.
 3. **Where the primitive set starts.** The escape hatch (§5.8) makes this
    non-blocking, so it can be decided from real cases rather than up front.
 4. **Pack upgrade semantics.** Provenance is in the model; what happens when an
