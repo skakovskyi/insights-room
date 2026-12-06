@@ -642,7 +642,8 @@ class World:
             "job_id": jid, "customer_id": cust["customer_id"],
             "location_id": loc["location_id"] if loc else None,
             "business_unit": loc["business_unit"] if loc else "Main",
-            "job_type": self.rng.choice(types[trade]), "trade": trade, "line": line,
+            "job_type_id": C.job_type_id(self.rng.choice(types[trade])),
+            "trade": trade, "line": line,
             "created_on": call_day, "scheduled_date": sched,
             "call_id": call["call_id"], "channel": call["_channel"]})
 
@@ -664,11 +665,13 @@ class World:
 
             job = {"job_id": j["job_id"], "job_number": 100000 + j["job_id"],
                    "customer_id": j["customer_id"], "location_id": j["location_id"],
-                   "business_unit": j["business_unit"], "job_type": j["job_type"],
+                   "business_unit": j["business_unit"],
+                   "job_type_id": j["job_type_id"],
                    "status": status, "created_on": j["created_on"],
                    "scheduled_date": d, "completed_on": None if cancelled else d,
-                   "technician_id": tech["technician_id"], "campaign": j["channel"],
-                   "trade": j["trade"], "line": j["line"]}
+                   "technician_id": tech["technician_id"],
+                   "campaign": j["channel"] or C.CATCHALL_CAMPAIGN,
+                   "trade": j["trade"], "line": j["line"], "active": True}
             self.out["jobs"].append(job)
             appt_id = self.nid("appt")
             self.out["appointments"].append({
@@ -677,7 +680,7 @@ class World:
                                                   self.rng.choice([0, 30]))),
                 "duration_minutes": (self.rng.choice([480, 600]) if j["line"] == "install"
                                      else self.rng.choice([60, 90, 120, 180])),
-                "status": status})
+                "status": "Canceled" if cancelled else "Done"})
             # Technician assignment lives in the dispatch module, not on the
             # appointment. An install is a two-man crew, so one appointment can carry
             # several assignments -- which is why revenue-per-technician computed from
@@ -695,6 +698,15 @@ class World:
                     "assigned_on": datetime.combine(d, time(7, 46)),
                     "status": "Done" if status == "Completed" else "Scheduled"})
             if cancelled:
+                # jobs.invoiceId is required in ServiceTitan, so a cancelled job
+                # already has a zero-dollar invoice attached.
+                zid = self.nid("invoice")
+                self.out["invoices"].append({
+                    "invoice_id": zid, "job_id": j["job_id"],
+                    "customer_id": j["customer_id"], "invoice_date": d,
+                    "subtotal": 0.0, "tax": 0.0, "total": 0.0,
+                    "status": "Canceled", "business_unit": j["business_unit"],
+                    "line": j["line"]})
                 continue
 
             ramp = self._ramp(tech, d)
@@ -710,7 +722,11 @@ class World:
                         self.rng.uniform(0.6, 1.7), 2),
                     "status": "Sold" if won else "Dismissed",
                     "sold_by_id": tech["technician_id"],
-                    "financed": won and self.rng.random() < 0.41})
+                    # no financing flag exists on a ServiceTitan estimate; only
+                    # deposit fields. Financing shows up as a payment type.
+                    "deposit_amount": (round(phase.avg_ticket_install * 0.10, 2)
+                                       if self.rng.random() < 0.3 else None),
+                    "require_deposit_on_signature": self.rng.random() < 0.3})
                 if not won:
                     continue
 
@@ -760,6 +776,11 @@ class World:
             # legitimate and they differ -- a modelling choice the demo should raise.
             line_tech = (None if code.endswith(("-PRM", "-MAT"))
                          else tech["technician_id"])
+            # Many tenants never load labour cost into the price book, so a share of
+            # labour lines carry cost 0. Price-book margin then overstates reality --
+            # a discoverable defect rather than random noise.
+            if code.endswith("-LBR") and self.rng.random() < 0.22:
+                cost = 0.0
             items.append({"invoice_item_id": self.nid("invitem"), "invoice_id": inv_id,
                           "task_code": code, "description": desc, "quantity": qty,
                           "unit_price": round(price, 2), "unit_cost": round(cost, 2),
@@ -782,10 +803,20 @@ class World:
             self.out["invoice_items"].append(it)
         pay_day = d + timedelta(days=self.rng.choice([0, 0, 0, 1, 2, 7, 14]))
         if pay_day <= self.end:
+            method = self.rng.choice(["Credit Card", "Check", "Cash", "Financing"])
+            if job["line"] == "install" and self.rng.random() < 0.41:
+                method = "Financing"        # this is how "financed" is derivable
+            unapplied = (round(abs(self.rng.gauss(0, 40)), 2)
+                         if self.rng.random() < 0.04 else 0.0)
+            pid = self.nid("payment")
             self.out["payments"].append({
-                "payment_id": self.nid("payment"), "invoice_id": inv_id,
-                "paid_on": pay_day, "amount": inv["total"],
-                "method": self.rng.choice(["Credit Card", "Check", "Cash", "Financing"])})
+                "payment_id": pid, "paid_on": pay_day,
+                "total": round(inv["total"] + unapplied, 2),
+                "unapplied_amount": unapplied, "method": method,
+                "customer_id": job["customer_id"]})
+            self.out["payment_applications"].append({
+                "payment_id": pid, "invoice_id": inv_id,
+                "amount": inv["total"], "applied_on": pay_day})
         self.out["gl"].append({"date": pay_day, "account": "4000 Service Revenue"
                                if job["line"] == "service" else "4100 Installation Revenue",
                                "amount": round(sign * subtotal, 2),
@@ -843,9 +874,14 @@ class World:
             "task_code": "MEM-AGR", "description": f"{plan['name']} service agreement",
             "quantity": 1, "unit_price": plan["price"],
             "unit_cost": round(plan["price"] * 0.15, 2), "total": plan["price"]})
+        pid = self.nid("payment")
         self.out["payments"].append({
-            "payment_id": self.nid("payment"), "invoice_id": inv_id, "paid_on": d,
-            "amount": plan["price"], "method": self.rng.choice(["Credit Card", "Check"])})
+            "payment_id": pid, "paid_on": d, "total": plan["price"],
+            "unapplied_amount": 0.0, "customer_id": job["customer_id"],
+            "method": self.rng.choice(["Credit Card", "Check"])})
+        self.out["payment_applications"].append({
+            "payment_id": pid, "invoice_id": inv_id, "amount": plan["price"],
+            "applied_on": d})
         # ...while QuickBooks parks it in deferred revenue and amortises monthly.
         self.out["gl"].append({"date": d, "account": "2300 Deferred Membership Revenue",
                                "amount": plan["price"], "memo": f"Agreement {aid}",
@@ -867,9 +903,10 @@ class World:
         self.out["jobs"].append({
             "job_id": jid, "job_number": 100000 + jid, "customer_id": job["customer_id"],
             "location_id": job["location_id"], "business_unit": job["business_unit"],
-            "job_type": "Warranty Callback", "status": "Completed", "created_on": d,
+            "job_type_id": C.job_type_id("Warranty Callback"),
+            "status": "Completed", "created_on": d, "active": True,
             "scheduled_date": back, "completed_on": back,
-            "technician_id": tech["technician_id"], "campaign": "warranty",
+            "technician_id": tech["technician_id"], "campaign": C.CATCHALL_CAMPAIGN,
             "trade": job["trade"], "line": "service", "original_job_id": job["job_id"]})
 
     # ------------------------------------------------------ renewals / close

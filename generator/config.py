@@ -190,6 +190,22 @@ EVENTS = {
 }
 
 # ------------------------------------------------------------- reference data
+# ServiceTitan jobs carry only jobTypeId -- there is no type NAME on a job. So the
+# P5 "renaming" (E6) is really a second job type record coming into use, and the old
+# id keeps its old name on historical rows. Ids are allocated per (version, name).
+JOB_TYPE_IDS: dict[str, int] = {}
+
+
+def job_type_id(name: str) -> int:
+    if name not in JOB_TYPE_IDS:
+        JOB_TYPE_IDS[name] = 20100 + len(JOB_TYPE_IDS)
+    return JOB_TYPE_IDS[name]
+
+
+# A campaign is never null in ServiceTitan: unattributed work lands on a named
+# catch-all, not on a NULL.
+CATCHALL_CAMPAIGN = "Unknown / Not Set"
+
 JOB_TYPES = {
     "v1": {
         "hvac_service":  ["AC Repair", "Furnace Repair", "Heat Pump Service",

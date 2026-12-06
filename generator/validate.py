@@ -1,5 +1,5 @@
 """Integrity checks over the generated dataset."""
-import csv, json, sys
+import csv, json, sys, re
 from pathlib import Path
 from collections import defaultdict, Counter
 
@@ -30,50 +30,81 @@ calls= load("callrail/calls.csv")
 ads  = load("google-ads/google_ads_daily.csv")
 lsa  = load("google-lsa/lsa_leads.csv")
 
-cids = {c["customer_id"] for c in cust}
-lids = {l["location_id"] for l in locs}
-jids = {j["job_id"] for j in jobs}
-iids = {i["invoice_id"] for i in inv}
+cids = {c["id"] for c in cust}
+lids = {l["id"] for l in locs}
+jids = {j["id"] for j in jobs}
+iids = {i["id"] for i in inv}
 
 print("referential integrity")
-check(all(l["customer_id"] in cids for l in locs), "every location -> a customer")
-check(sum(1 for j in jobs if j["location_id"] and j["location_id"] not in lids) == 0,
+check(all(l["customerId"] in cids for l in locs), "every location -> a customer")
+check(sum(1 for j in jobs if j["locationId"] and j["locationId"] not in lids) == 0,
       "every job -> a location")
 # One jobs.csv row is deliberately column-shifted (see mock-data/_MESS.md), which
 # destroys its job_id -- so invoices referencing it legitimately orphan. The check
 # is therefore "no orphans beyond the injected damage", and we assert the damage
 # exists rather than quietly tolerating a threshold.
-orphans = [i for i in inv if i["job_id"] not in jids]
+orphans = [i for i in inv if i["job.id"] not in jids]
 check(len(orphans) <= 3,
       f"no orphan invoices beyond the injected malformed row ({len(orphans)} found)")
 check(len(orphans) >= 1,
       "the deliberately malformed jobs row is present and does break a join")
-check(sum(1 for it in items if it["invoice_id"] not in iids) == 0,
+check(sum(1 for it in items if it["invoiceId"] not in iids) == 0,
       "every invoice item -> an invoice")
 
 print("\nServiceTitan semantics")
-st = {m["to_status"] for m in msc}
+st = {m["toStatus"] for m in msc}
 check(st <= {"Active", "Suspended", "Expired", "Canceled", "Deleted"},
       f"membership to_status uses the real enum only: {sorted(st)}")
 check("Sold" not in st and "Renewed" not in st,
       "no 'Sold'/'Renewed' in the status column (they are event_type)")
-ren = [m for m in msc if m["renewed_from_membership_id"]]
+ren = [m for m in msc if m["renewedFromMembershipId"]]
 check(len(ren) > 0, f"renewals open a NEW linked membership ({len(ren):,} rows)")
-check(any(not j["location_id"] == "" for j in jobs), "jobs hang off location_id")
+check(any(not j["locationId"] == "" for j in jobs), "jobs hang off locationId")
 appt = load("servicetitan/appointments.csv")
 asg  = load("servicetitan/appointment_assignments.csv")
-check("technician_id" not in appt[0],
+check("technicianId" not in appt[0],
       "appointments carry NO technician column (it is a dispatch entity)")
-aids = {a["appointment_id"] for a in appt}
-check(all(a["appointment_id"] in aids for a in asg),
+aids = {a["id"] for a in appt}
+check(all(a["appointmentId"] in aids for a in asg),
       f"every assignment -> an appointment ({len(asg):,} assignments)")
-multi = sum(1 for k, v in Counter(a["appointment_id"] for a in asg).items() if v > 1)
+multi = sum(1 for k, v in Counter(a["appointmentId"] for a in asg).items() if v > 1)
 check(multi > 0, f"install crews produce multi-assignment appointments ({multi:,})")
-by_item = sum(float(i["total"]) for i in items if i["technician_id"])
+by_item = sum(float(i["total"]) for i in items if i["technicianId"])
 all_item = sum(float(i["total"]) for i in items)
 check(by_item < all_item,
       f"per-line technician is partial: {by_item/all_item*100:.0f}% of line revenue "
       "is attributable, so revenue-by-tech from items cannot tie to invoice totals")
+
+pay = load("servicetitan/payments.csv")
+pap = load("servicetitan/payment_applications.csv")
+est = load("servicetitan/estimates.csv")
+jt  = load("servicetitan/job_types.csv")
+check("invoiceId" not in pay[0] and len(pap) > 0,
+      f"payments are many-to-many via applications ({len(pap):,} rows), not an invoiceId column")
+check(any(p["unappliedAmount"] not in ("", "0.00") for p in pay),
+      "some payments carry a real unappliedAmount")
+check("financed" not in est[0], "no financing flag on an estimate (it is a payment type)")
+check(any(p["typeId"] == "Financing" for p in pay),
+      "financing is derivable from payment type instead")
+# NB: CSV cannot carry the JSON string-vs-number asymmetry that ServiceTitan
+# actually has between its accounting and salestech modules -- every CSV cell is
+# text. What IS checkable here is the formatting that asymmetry implies: accounting
+# money is always 2dp (including quantity), salestech money is not padded.
+check(all(re.fullmatch(r"-?\d+\.\d{2}", i["total"]) for i in inv[:200]),
+      "accounting money is fixed 2dp, as its string representation implies")
+check(all(re.fullmatch(r"-?\d+\.\d{2}", it["quantity"]) for it in items[:200]),
+      "even invoice-item quantity is money-formatted (a real ServiceTitan quirk)")
+check(len(jt) > 10 and all(j["id"] for j in jt),
+      f"job types are their own id table ({len(jt)} types), not names on the job")
+check(all(j["campaignId"] for j in jobs),
+      "campaignId is never null -- unattributed work uses a named catch-all")
+check(all(j["invoiceId"] for j in jobs if j["jobStatus"] == "Canceled"),
+      "cancelled jobs still carry an invoice (invoiceId is non-nullable)")
+zc = sum(1 for i in items if i["skuName"].endswith("-LBR") and i["cost"] == "0.00")
+check(zc > 0, f"a share of labour lines carry zero cost ({zc:,}) -- price-book margin "
+      "overstates P&L margin")
+check(all(j["createdOn"].endswith("Z") and "T0" in j["createdOn"] for j in jobs[:50]),
+      "date-only fields are UTC instants at local midnight (off-by-one-day trap)")
 
 print("\nCallRail semantics")
 src = Counter(c["source"] for c in calls)

@@ -22,6 +22,32 @@ def _d(v):
     return v
 
 
+def _utc_midnight(v):
+    """ServiceTitan date-only fields are UTC instants at LOCAL midnight, e.g.
+    2026-06-02T05:00:00Z for a Central-time tenant. Naive UTC-date truncation then
+    moves the day backwards -- the classic off-by-one-day trap."""
+    if v is None:
+        return ""
+    if isinstance(v, datetime):
+        v = v.date()
+    from world import local_offset
+    off = local_offset(v)                       # "-05:00" / "-06:00"
+    hours = -int(off[:3])
+    return f"{v.isoformat()}T{hours:02d}:00:00Z"
+
+
+def _money(v):
+    """Accounting-module money is a JSON STRING in ServiceTitan (even `quantity`);
+    jpm/salestech money is a number.
+
+    CSV cannot express that asymmetry -- every cell is text -- so what carries over
+    here is the formatting it implies: accounting fields are always fixed 2dp while
+    salestech fields are left unpadded. The type distinction itself survives only in
+    the JSON sample under samples/servicetitan/.
+    """
+    return "" if v is None else f"{v:.2f}"
+
+
 def write_csv(path: Path, rows: list[dict], cols: list[str], preamble: list[str] | None = None):
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="", encoding="utf-8") as f:
@@ -37,68 +63,180 @@ def write_csv(path: Path, rows: list[dict], cols: list[str], preamble: list[str]
 
 
 # ----------------------------------------------------------------- ServiceTitan
+# Headers are the export API's own camelCase field names, with nested objects
+# flattened to dotted columns. There is no published standard ServiceTitan CSV --
+# the UI exports PDF/XLSX and the SFTP feed is provisioned per tenant -- so
+# inventing snake_case headers would be inventing a format.
 def servicetitan(out: dict, root: Path):
+    import config as C
     d = root / "servicetitan"
-    write_csv(d / "customers.csv", out["customers"],
-              ["customer_id", "name", "type", "created_on", "street", "city",
-               "state", "zip"])
-    # Phone/email live on a separate contacts resource in ServiceTitan, not on the
-    # customer. Flattening them onto the customer is exactly why phone matching
-    # against CallRail is lossy, so the split is modelled.
+
+    write_csv(d / "customers.csv",
+              [{"id": c["customer_id"], "name": c["name"], "type": c["type"],
+                "createdOn": _utc_midnight(c["created_on"]),
+                "address.street": c["street"], "address.city": c["city"],
+                "address.state": c["state"], "address.zip": c["zip"],
+                "active": True} for c in out["customers"]],
+              ["id", "name", "type", "createdOn", "address.street", "address.city",
+               "address.state", "address.zip", "active"])
+
+    # Phone and email are a separate contacts resource, not customer fields.
+    # Flattening them onto the customer is exactly why phone matching against
+    # CallRail is lossy.
     contacts = []
     for c in out["customers"]:
-        contacts.append({"customer_contact_id": c["customer_id"] * 10 + 1,
-                         "customer_id": c["customer_id"], "type": "MobilePhone",
-                         "value": c["phone"], "memo": ""})
+        contacts.append({"id": c["customer_id"] * 10 + 1, "customerId": c["customer_id"],
+                         "type": "MobilePhone", "value": c["phone"], "memo": ""})
         if c.get("email"):
-            contacts.append({"customer_contact_id": c["customer_id"] * 10 + 2,
-                             "customer_id": c["customer_id"], "type": "Email",
-                             "value": c["email"], "memo": ""})
+            contacts.append({"id": c["customer_id"] * 10 + 2, "customerId": c["customer_id"],
+                             "type": "Email", "value": c["email"], "memo": ""})
     write_csv(d / "customer_contacts.csv", contacts,
-              ["customer_contact_id", "customer_id", "type", "value", "memo"])
-    write_csv(d / "locations.csv", out["locations"],
-              ["location_id", "customer_id", "name", "street", "city", "state",
-               "zip", "business_unit"])
-    # `active` is the only termination signal ServiceTitan carries -- there is no
-    # terminated_on field anywhere in the API.
-    write_csv(d / "technicians.csv", out["techs"],
-              ["technician_id", "name", "role", "hire_date", "active"])
-    write_csv(d / "jobs.csv", out["jobs"],
-              ["job_id", "job_number", "location_id", "customer_id", "business_unit",
-               "job_type", "status", "created_on", "scheduled_date", "completed_on",
-               "technician_id", "campaign", "original_job_id"])
-    # NB: no technician column. ServiceTitan has no technicianId on an appointment;
-    # assignment is a separate dispatch entity, below.
-    write_csv(d / "appointments.csv", out["appointments"],
-              ["appointment_id", "job_id", "start", "duration_minutes", "status"])
-    write_csv(d / "appointment_assignments.csv", out["appointment_assignments"],
-              ["assignment_id", "appointment_id", "technician_id",
-               "technician_name", "assigned_on", "status"])
-    write_csv(d / "estimates.csv", out["estimates"],
-              ["estimate_id", "job_id", "presented_on", "amount", "status",
-               "sold_by_id", "financed"])
-    write_csv(d / "invoices.csv", out["invoices"],
-              ["invoice_id", "job_id", "customer_id", "invoice_date", "subtotal",
-               "tax", "total", "status", "business_unit"])
-    write_csv(d / "invoice_items.csv", out["invoice_items"],
-              ["invoice_item_id", "invoice_id", "task_code", "description",
-               "quantity", "unit_price", "unit_cost", "technician_id", "total"])
-    write_csv(d / "payments.csv", out["payments"],
-              ["payment_id", "invoice_id", "paid_on", "amount", "method"])
-    write_csv(d / "timesheets.csv", out["timesheets"],
-              ["timesheet_id", "technician_id", "job_id", "date", "hours"])
-    # Status history, matching ServiceTitan's export_membership_status_changes feed.
-    # Real enum is Active|Suspended|Expired|Canceled|Deleted -- "Sold"/"Renewed" are
-    # transition classifications, carried as event_type / activation_method.
-    write_csv(d / "membership_status_changes.csv", out["membership_status_changes"],
-              ["id", "membership_id", "customer_id", "plan", "event_type",
-               "activation_method", "from_status", "to_status",
-               "status_change_as_of", "duration_months", "billing_frequency",
-               "renewed_from_membership_id", "price"])
-    write_csv(d / "equipment.csv", out["equipment"],
-              ["equipment_id", "location_id", "equipment_type", "manufacturer",
-               "model", "serial_number", "install_date", "warranty_expiration",
-               "cost"])
+              ["id", "customerId", "type", "value", "memo"])
+
+    write_csv(d / "locations.csv",
+              [{"id": l["location_id"], "customerId": l["customer_id"],
+                "name": l["name"], "address.street": l["street"],
+                "address.city": l["city"], "address.state": l["state"],
+                "address.zip": l["zip"], "businessUnit": l["business_unit"],
+                "active": True} for l in out["locations"]],
+              ["id", "customerId", "name", "address.street", "address.city",
+               "address.state", "address.zip", "businessUnit", "active"])
+
+    # `active` is the only termination signal; there is no terminated_on anywhere.
+    write_csv(d / "technicians.csv",
+              [{"id": x["technician_id"], "name": x["name"], "role": x["role"],
+                "hireDate": _utc_midnight(x["hire_date"]), "active": x["active"]}
+               for x in out["techs"]],
+              ["id", "name", "role", "hireDate", "active"])
+
+    # Job types are their own table. The P5 rename is a NEW id coming into use --
+    # historical rows keep pointing at the old one.
+    write_csv(d / "job_types.csv",
+              [{"id": i, "name": n, "active": True}
+               for n, i in sorted(C.JOB_TYPE_IDS.items(), key=lambda kv: kv[1])],
+              ["id", "name", "active"])
+
+    inv_of_job = {}
+    for i in out["invoices"]:
+        inv_of_job.setdefault(i["job_id"], i["invoice_id"])
+    write_csv(d / "jobs.csv",
+              [{"id": j["job_id"], "jobNumber": str(j["job_number"]),
+                "locationId": j["location_id"], "customerId": j["customer_id"],
+                "jobTypeId": j["job_type_id"], "businessUnit": j["business_unit"],
+                "jobStatus": j["status"], "createdOn": _utc_midnight(j["created_on"]),
+                "scheduledDate": _utc_midnight(j["scheduled_date"]),
+                "completedOn": _utc_midnight(j["completed_on"]),
+                # non-nullable: a cancelled job already has a $0.00 invoice
+                "invoiceId": inv_of_job.get(j["job_id"], ""),
+                # never null: unattributed work lands on a named catch-all
+                "campaignId": j["campaign"],
+                "active": j.get("active", True)} for j in out["jobs"]],
+              ["id", "jobNumber", "locationId", "customerId", "jobTypeId",
+               "businessUnit", "jobStatus", "createdOn", "scheduledDate",
+               "completedOn", "invoiceId", "campaignId", "active"])
+
+    # No technician column: assignment is a separate dispatch entity.
+    write_csv(d / "appointments.csv",
+              [{"id": a["appointment_id"], "jobId": a["job_id"],
+                "start": a["start"].isoformat() + "Z",
+                "durationMinutes": a["duration_minutes"],
+                "status": a["status"], "active": True} for a in out["appointments"]],
+              ["id", "jobId", "start", "durationMinutes", "status", "active"])
+    write_csv(d / "appointment_assignments.csv",
+              [{"id": a["assignment_id"], "appointmentId": a["appointment_id"],
+                "technicianId": a["technician_id"],
+                "technicianName": a["technician_name"],
+                "assignedOn": a["assigned_on"].isoformat() + "Z",
+                "status": a["status"]} for a in out["appointment_assignments"]],
+              ["id", "appointmentId", "technicianId", "technicianName",
+               "assignedOn", "status"])
+
+    # salestech money is a NUMBER, not a string
+    write_csv(d / "estimates.csv",
+              [{"id": e["estimate_id"], "jobId": e["job_id"],
+                "createdOn": _utc_midnight(e["presented_on"]),
+                "subtotal": round(e["amount"], 2), "status.name": e["status"],
+                "soldBy": e["sold_by_id"],
+                "depositAmount": (e["deposit_amount"] if e["deposit_amount"] else ""),
+                "requireDepositOnSignature": e["require_deposit_on_signature"],
+                "active": True} for e in out["estimates"]],
+              ["id", "jobId", "createdOn", "subtotal", "status.name", "soldBy",
+               "depositAmount", "requireDepositOnSignature", "active"])
+
+    # accounting money is a STRING -- including quantity
+    write_csv(d / "invoices.csv",
+              [{"id": i["invoice_id"], "job.id": i["job_id"],
+                "customer.id": i["customer_id"],
+                "referenceNumber": str(100000 + i["job_id"]),
+                "invoiceDate": _utc_midnight(i["invoice_date"]),
+                "subTotal": _money(i["subtotal"]), "salesTax": _money(i["tax"]),
+                "total": _money(i["total"]), "balance": _money(0.0),
+                "businessUnit": i["business_unit"], "active": True}
+               for i in out["invoices"]],
+              ["id", "job.id", "customer.id", "referenceNumber", "invoiceDate",
+               "subTotal", "salesTax", "total", "balance", "businessUnit", "active"])
+    write_csv(d / "invoice_items.csv",
+              [{"id": it["invoice_item_id"], "invoiceId": it["invoice_id"],
+                "skuName": it["task_code"], "description": it["description"],
+                "quantity": _money(it["quantity"]),
+                "price": _money(it["unit_price"]), "cost": _money(it["unit_cost"]),
+                "total": _money(it["total"]),
+                "totalCost": _money(it["unit_cost"] * it["quantity"]),
+                "technicianId": it.get("technician_id") or "", "active": True}
+               for it in out["invoice_items"]],
+              ["id", "invoiceId", "skuName", "description", "quantity", "price",
+               "cost", "total", "totalCost", "technicianId", "active"])
+
+    # Payments are many-to-many against invoices, with a real unappliedAmount.
+    # A single invoiceId column on a payment would be wrong.
+    write_csv(d / "payments.csv",
+              [{"id": p["payment_id"], "customerId": p["customer_id"],
+                "paidOn": _utc_midnight(p["paid_on"]), "total": _money(p["total"]),
+                "unappliedAmount": _money(p["unapplied_amount"]),
+                "typeId": str(p["method"]), "active": True} for p in out["payments"]],
+              ["id", "customerId", "paidOn", "total", "unappliedAmount", "typeId",
+               "active"])
+    write_csv(d / "payment_applications.csv",
+              [{"paymentId": a["payment_id"], "invoiceId": a["invoice_id"],
+                "amount": _money(a["amount"]),
+                "appliedOn": _utc_midnight(a["applied_on"])}
+               for a in out["payment_applications"]],
+              ["paymentId", "invoiceId", "amount", "appliedOn"])
+
+    write_csv(d / "timesheets.csv",
+              [{"id": x["timesheet_id"], "technicianId": x["technician_id"],
+                "jobId": x["job_id"], "date": _utc_midnight(x["date"]),
+                "hours": x["hours"]} for x in out["timesheets"]],
+              ["id", "technicianId", "jobId", "date", "hours"])
+
+    write_csv(d / "membership_status_changes.csv",
+              [{"id": m["id"], "membershipId": m["membership_id"],
+                "customerId": m["customer_id"], "plan": m["plan"],
+                "eventType": m["event_type"],
+                "activationMethod": m["activation_method"] or "",
+                "fromStatus": m["from_status"] or "", "toStatus": m["to_status"],
+                "statusChangeAsOf": m["status_change_as_of"].isoformat(),
+                "durationMonths": m["duration_months"],
+                "billingFrequency": m["billing_frequency"],
+                "renewedFromMembershipId": m["renewed_from_membership_id"] or "",
+                "price": round(m["price"], 2)} for m in out["membership_status_changes"]],
+              ["id", "membershipId", "customerId", "plan", "eventType",
+               "activationMethod", "fromStatus", "toStatus", "statusChangeAsOf",
+               "durationMonths", "billingFrequency", "renewedFromMembershipId",
+               "price"])
+
+    write_csv(d / "equipment.csv",
+              [{"id": e["equipment_id"], "locationId": e["location_id"],
+                "equipmentType": e["equipment_type"],
+                "manufacturer": e["manufacturer"] or "", "model": e["model"] or "",
+                "serialNumber": e["serial_number"] or "",
+                "installedOn": _utc_midnight(e["install_date"]),
+                "manufacturerWarrantyEnd": _utc_midnight(e["warranty_expiration"]),
+                "cost": (round(e["cost"], 2) if e["cost"] else ""), "active": True}
+               for e in out["equipment"]],
+              ["id", "locationId", "equipmentType", "manufacturer", "model",
+               "serialNumber", "installedOn", "manufacturerWarrantyEnd", "cost",
+               "active"])
 
 
 # --------------------------------------------------------------------- CallRail

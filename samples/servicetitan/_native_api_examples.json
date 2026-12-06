@@ -122,7 +122,7 @@
         "soldById": null,
         "customerPo": "",
         "invoiceId": 1118019,
-        "membershipId": 9400127,
+        "membershipId": 9118,
         "total": "0.00",
         "summary": "Comfort Club spring cooling tune-up, 1 of 2 visits.",
         "customFields": [],
@@ -666,7 +666,7 @@
         "summary": "Member. Main line slow, requested camera inspection.",
         "items": [
           {
-            "id": 8502039,
+            "id": 8502038,
             "description": "Main Line Drain Clearing, Exterior Cleanout",
             "quantity": "1.00",
             "cost": "99.00",
@@ -712,7 +712,7 @@
             "active": true
           },
           {
-            "id": 8502040,
+            "id": 8502039,
             "description": "Sewer Camera Inspection with Report",
             "quantity": "1.00",
             "cost": "58.00",
@@ -755,7 +755,7 @@
             "active": true
           },
           {
-            "id": 8502041,
+            "id": 8502040,
             "description": "Comfort Club member discount - 10% on plumbing service",
             "quantity": "1.00",
             "cost": "0.00",
@@ -804,7 +804,7 @@
         "importId": null,
         "exportId": "QB-1118067",
         "materialSkuId": null,
-        "membershipId": 9400127,
+        "membershipId": 9118,
         "paidOn": "2026-06-26T04:00:00Z"
       }
     ]
