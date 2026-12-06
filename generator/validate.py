@@ -39,7 +39,15 @@ print("referential integrity")
 check(all(l["customer_id"] in cids for l in locs), "every location -> a customer")
 check(sum(1 for j in jobs if j["location_id"] and j["location_id"] not in lids) == 0,
       "every job -> a location")
-check(sum(1 for i in inv if i["job_id"] not in jids) == 0, "every invoice -> a job")
+# One jobs.csv row is deliberately column-shifted (see mock-data/_MESS.md), which
+# destroys its job_id -- so invoices referencing it legitimately orphan. The check
+# is therefore "no orphans beyond the injected damage", and we assert the damage
+# exists rather than quietly tolerating a threshold.
+orphans = [i for i in inv if i["job_id"] not in jids]
+check(len(orphans) <= 3,
+      f"no orphan invoices beyond the injected malformed row ({len(orphans)} found)")
+check(len(orphans) >= 1,
+      "the deliberately malformed jobs row is present and does break a join")
 check(sum(1 for it in items if it["invoice_id"] not in iids) == 0,
       "every invoice item -> an invoice")
 
@@ -52,6 +60,20 @@ check("Sold" not in st and "Renewed" not in st,
 ren = [m for m in msc if m["renewed_from_membership_id"]]
 check(len(ren) > 0, f"renewals open a NEW linked membership ({len(ren):,} rows)")
 check(any(not j["location_id"] == "" for j in jobs), "jobs hang off location_id")
+appt = load("servicetitan/appointments.csv")
+asg  = load("servicetitan/appointment_assignments.csv")
+check("technician_id" not in appt[0],
+      "appointments carry NO technician column (it is a dispatch entity)")
+aids = {a["appointment_id"] for a in appt}
+check(all(a["appointment_id"] in aids for a in asg),
+      f"every assignment -> an appointment ({len(asg):,} assignments)")
+multi = sum(1 for k, v in Counter(a["appointment_id"] for a in asg).items() if v > 1)
+check(multi > 0, f"install crews produce multi-assignment appointments ({multi:,})")
+by_item = sum(float(i["total"]) for i in items if i["technician_id"])
+all_item = sum(float(i["total"]) for i in items)
+check(by_item < all_item,
+      f"per-line technician is partial: {by_item/all_item*100:.0f}% of line revenue "
+      "is attributable, so revenue-by-tech from items cannot tie to invoice totals")
 
 print("\nCallRail semantics")
 src = Counter(c["source"] for c in calls)

@@ -108,7 +108,7 @@ whatever that tenant's integration was configured to emit.
 So the sample files are **CSV whose headers are the export API's own camelCase field
 names**, with nested objects flattened to dotted columns. `_native_api_examples.json`
 in the samples directory shows the same records in their true API shape so the mapping
-is auditable. Flattening rules are in [§9](#9-sample-files).
+is auditable. Flattening rules are in [§12](#12-sample-files).
 
 ### Frequency
 
@@ -738,3 +738,346 @@ becomes visible. Payments are applied to invoices, **many-to-many**.
 - A payment's `date` can precede the invoice's `invoiceDate` (deposit taken at signing,
   invoiced at completion). Sample `4204154` is dated 19 June against an invoice dated
   26 June. **Cash can legitimately arrive before the revenue.**
+
+---
+
+## 10. Relationships
+
+```
+customers ──1:N──> locations
+    │                  │
+    │                  │        (both from servicetitan-entities.md)
+    ▼                  ▼
+  jobs.customerId   jobs.locationId
+        │
+        │ 1:N
+        ├──────────> appointments.jobId
+        │                  │ 1:N
+        │                  └──> appointment_assignments.appointmentId
+        │                              └── .technicianId ──> technicians
+        │ 1:N (weak)
+        ├──────────> estimates.jobId          (nullable; sold option may point
+        │                 └── .soldBy ──> technicians     at a different job)
+        │ 1:1 (jobs.invoiceId, never null)
+        └──────────> invoices.job.id          (nullable the other way)
+                           │ 1:N
+                           ├──> invoice_items.invoiceId
+                           │          ├── .skuId ──────────> price book
+                           │          ├── .technicianId ───> technicians
+                           │          └── .installedEquipmentId ──> equipment
+                           │ N:M via payments.appliedTo[]
+                           └──> payments
+                           │
+                           └── .adjustmentToId ──> invoices  (self-reference)
+
+jobs.recallForId ──> jobs        jobs.warrantyId ──> jobs    (self-references)
+jobs.leadCallId  ──> telecom calls           jobs.bookingId ──> CRM bookings
+jobs.membershipId, invoices.membershipId ──> memberships
+jobs.campaignId ──> campaigns (never null)
+jobs.businessUnitId, invoices.businessUnit.id, invoice_items.businessUnit.id ──> business units
+jobs.createdById, appointments.createdById, assignments.assignedById ──> employees (office users)
+```
+
+**Foreign keys to other workers' entities**
+
+| From | Field | To |
+|---|---|---|
+| jobs | `customerId` | `customers.id` |
+| jobs | `locationId` | `locations.id` |
+| jobs | `soldById` | `technicians.id` |
+| jobs | `membershipId` | `memberships` |
+| appointments | `customerId` | `customers.id` |
+| appointment_assignments | `technicianId` | `technicians.id` |
+| estimates | `customerId`, `locationId`, `soldBy` | customers, locations, technicians |
+| invoices | `customer.id`, `location.id`, `employeeInfo.id` | customers, locations, technicians |
+| invoice_items | `technicianId` | `technicians.id` |
+| payments | `customer.id` | `customers.id` |
+
+**Note the two different employee ID spaces.** `createdById` / `assignedById` /
+`invoices.createdBy` are *office users* (CSRs, dispatchers, admins); `soldById`,
+`technicianId`, `employeeInfo.id` are *technicians*. ServiceTitan has separate
+`/employees` and `/technicians` endpoints [V — dispatch spec], so an id that resolves in
+one does not necessarily resolve in the other. Our samples use `8041`/`8052`/`8067` for
+office users and the `14xxx` range for technicians, matching
+`servicetitan-entities.md`.
+
+**The non-key join the demo depends on.** `jobs.leadCallId` points at a ServiceTitan
+*telecom* call, not at a CallRail call. CallRail → ServiceTitan has **no key at all**;
+attribution has to be joined on customer phone number within a time window. That is
+confirmed as a genuine problem, not a shortcut — see `mock-data-plan.md`.
+
+---
+
+## 11. Enum reference
+
+All [V], quoted from the specs. Members are **PascalCase strings** in JSON.
+
+| Enum | Schema | Members |
+|---|---|---|
+| Job status | `Jpm.V2.JobStatus` | `Scheduled`, `Dispatched`, `InProgress`, `Hold`, `Completed`, `Canceled` |
+| Appointment status | `Jpm.V2.Base.AppointmentStatus` | `Scheduled`, `Dispatched`, `Working`, `Hold`, `Done`, `Canceled` |
+| Assignment status | `Dispatch.V2.JobAppointmentAssignmentStatus` | `Scheduled`, `Dispatched`, `Working`, `Done` |
+| Job priority | (string on the job) | `Low`, `Normal`, `High`, `Urgent` |
+| Estimate status | `Estimates.Types.EstimateStatus` | `Open`, `Sold`, `Dismissed` |
+| Estimate review | `Estimates.Types.EstimateReviewStatus` | `None`, `NeedsApproval`, `Approved`, `NotApproved` |
+| Invoice review | `Accounting.V2.InvoiceReviewStatus` | `NeedsReview`, `OnHold`, `Reviewed` |
+| Invoice sent | `Accounting.V2.InvoiceSentStatus` | `NotSent`, `Sent`, `Opened` |
+| Invoice item type | `Accounting.V2.InvoiceItemType` | `Service`, `Material`, `Equipment`, `PriceModifier`, `Unspecified` |
+| SKU type | `Pricebook.Types.SkuType` | `Service`, `Material`, `Equipment`, `PriceModifier` |
+| Transaction status | `Accounting.V2.TransactionStatus` | `Pending`, `Posted`, `Exported` |
+| Payment status | `Accounting.V2.PaymentStatus` | `Pending`, `Posted`, `Exported` |
+| Payment processing | `Accounting.V2.TransactionProcessingStatus` | `Success`, `Fail`, `Pending`, `Rejected` |
+| Settlement | `Accounting.V2.SettlementStatus` | `NotSettled`, `Settled` |
+| Payment txn type | `Accounting.V2.PaymentTransactionType` | `Undefined`, `JournalEntry`, `ReceivePayment` |
+| Royalty status | `Accounting.V2.RoyaltyStatus` | `Pending`, `Sent`, `Failed` |
+| Membership billing freq (estimate items) | `Estimates.V2.EstimateMembershipBillingFrequency` | `OneTime`, `Monthly`, `EveryOtherMonth`, `Quarterly`, `BiAnnual`, `Annual` |
+
+**Three important notes.**
+
+1. `jobStatus` and appointment `status` differ: a job goes to **`Completed`**, an
+   appointment goes to **`Done`**. Using `Completed` for an appointment, or `Done` for a
+   job, is an instant tell. Both spell it **`Canceled`** with one `l`.
+2. `jobStatus` and `priority` are typed as plain `string` on the response, not as `$ref`
+   to the enum [V]. The enum exists in the spec but the field is loose, so unexpected
+   values are possible in a real tenant.
+3. **These are the only real enums.** Job type, business unit, campaign, invoice type,
+   payment type, payment terms and tags are all **tenant configuration** returning
+   `{id, name}`. Any list of those in our mock is invented, and the spec says so.
+
+---
+
+## 12. Sample files
+
+`samples/servicetitan/` — a hand-built slice of **June 2026** (plus one December
+appointment so the DST shift is visible), 17 jobs across both trades and both service and
+install work. Everything is internally consistent and every foreign key resolves,
+including into `customers.csv`, `locations.csv` and `technicians.csv`.
+
+| File | Rows | Entity |
+|---|---|---|
+| `jobs.csv` | 17 | `Jpm.V2.ExportJobsResponse` |
+| `appointments.csv` | 24 | `Jpm.V2.ExportAppointmentsResponse` |
+| `appointment_assignments.csv` | 29 | `Dispatch.V2.ExportAppointmentAssignmentsResponse` — **the technician link** |
+| `estimates.csv` | 14 | `Estimates.V2.ExportEstimatesResponse` |
+| `invoices.csv` | 18 | `Accounting.V2.ExportInvoiceResponse` |
+| `invoice_items.csv` | 43 | `Accounting.V2.ExportInvoiceItemResponse` |
+| `payments.csv` | 13 | `Accounting.V2.ExportPaymentResponse` |
+| `_native_api_examples.json` | 8 blocks | The same records in their true API shape |
+
+### CSV flattening rules
+
+1. **Headers are the API's own camelCase field names.** No renaming.
+2. **Nested objects become dotted columns**: `customer` → `customer.id`,
+   `customer.name`; `batch` → `batch.id`, `batch.number`, `batch.name`.
+3. **`null` becomes an empty cell.** The column is always present.
+4. **Booleans are lowercase `true`/`false`**, as in JSON.
+5. **Scalar arrays are semicolon-joined**: `tagTypeIds` → `1203;1219`.
+6. **Object arrays are dropped** where they are a child entity in its own file
+   (`items`, `customFields`, `externalData` — emitted as empty), with one exception:
+   `payments.appliedTo` is packed as `invoiceId|amount|appliedOn` triples joined by
+   `;`, because dropping it would destroy the payment→invoice link. The `|`
+   sub-separator matters — the timestamps contain colons.
+7. **Money keeps its API type**: quoted decimal strings for invoice/item/payment fields,
+   bare numbers for estimate and job fields.
+
+### What the slice deliberately contains
+
+| Shape | Where |
+|---|---|
+| Multi-visit job (parts return) | job `1043014`, appointments `1092014`/`1092015` |
+| Three-appointment install incl. advisor walkthrough | job `1043027` |
+| Two technicians on one appointment | appointments `1092027`, `1092028`, `1092052`, `1092053`, `1092061` (5 of 24) |
+| Canceled job with a `0.00` invoice | job `1043056`, invoice `1118056` |
+| Future scheduled job with a `0.00` invoice | job `1043059`, invoice `1118059` |
+| Job in progress, diagnostic billed, repair pending | job `1043064`, invoice `1118064` |
+| Warranty callback (`recallForId` + `warrantyId`, `noCharge`) | job `1043041` |
+| Member tune-up netting to `0.00` via a discount line | job `1043019`, invoice `1118019` |
+| Good/Better/Best option set, one sold two dismissed | estimates `690101`–`690103` |
+| Sold estimate pointing at the install job, siblings at the consult job | `690101` vs `690102`/`690103` |
+| Estimate with no job at all | estimate `690136` |
+| Open estimates on an in-progress repair | `690121`, `690122` |
+| Adjustment/refund invoice: `adjustmentToId`, negative lines, no job, negative payment | invoice `1118071`, payment `4204175` |
+| One payment settling two invoices (landlord, two properties) | payment `4204128` |
+| Two payments settling one invoice (deposit + financing) | `4204154` + `4204161` |
+| Financing as a payment type | `4204121`, `4204161` |
+| Overpayment with `unappliedAmount` | payment `4204182` |
+| Partial payment leaving genuine open AR | payment `4204140`, invoice `1118045` → `323.94` |
+| Unsettled payment, `syncStatus: Pending`, no batch | payment `4204196` |
+| Job-type spelling drift as two distinct `jobTypeId`s | `20101 "AC Repair"`, `20118 "A/C Repair"` |
+| Catch-all campaign instead of null attribution | `campaignId 30009 "Unknown - Not Set"` |
+| Per-line technician and per-line business unit | invoices `1118027`, `1118052`, `1118061` |
+| EDT and EST timestamps in one dataset | June rows vs appointment `1092059` |
+| Date-only fields as local-midnight UTC instants | every `invoiceDate` / payment `date` → `…T04:00:00Z` |
+
+Price book: a 36-SKU price book (28 of them used) with HVAC/plumbing task codes (`HV-DIAG`, `HV-CAP-45`,
+`HV-SYS-3T-143`, `PL-DRAIN-MAIN`, `PL-WH-TANKLESS`, `DISC-MEMBER`…), GL and COGS
+accounts per line. Service invoices run $106–$1,775. Installs run $3,279–$17,558: the two HVAC system
+replacements are $13,682 and $17,558, the tankless conversion $6,809, and the 40-gallon
+water-heater swap $3,279 — a plumbing install legitimately sits below the HVAC band.
+Blended gross margin 46.0% (service 65.1%, install 43.5%).
+
+### Known deviations in the samples — read before copying them
+
+- **The trade mix is not representative.** 4 of 17 jobs are installs, but they are 88% of
+  the revenue. A real $5M residential shop is nearer 55–60% install revenue. The slice is
+  built to exercise every *shape*, not to model the mix. **The generator must set the mix
+  from the phase config, not from these files.**
+- **`summary` and `description` are plain text.** Real values are `format: html` and
+  contain markup and newlines. Deliberate simplification for readability.
+- **`invoiceType`, `payment type`, job types, campaigns, business units, GL accounts and
+  SKUs are invented** (in ServiceTitan's idiom). They are tenant configuration, not a
+  published enum.
+- Sales tax follows North Carolina: repair/maintenance labour is taxable, and the
+  install business units (11, 13) charge no customer tax because a system replacement is
+  a capital improvement. The *rule* is a real NC pattern; the per-SKU `taxable` flags and
+  the BU-level suppression are our configuration **[I]**.
+- `appointmentNumber` as `"{jobNumber}-{n}"` is **[I]**.
+- Estimate `status.value` integers (`1/2/3`) are **[I]**.
+
+### Cross-worker divergence to resolve in Wave 2
+
+`customers.csv`, `locations.csv` and `technicians.csv` (written by the people-and-assets
+worker) use **snake_case** headers — `customer_id`, `created_on`, `business_unit_id`.
+These six files use **camelCase**, because that is literally what the API returns and
+these files are defined as a flattening of it.
+
+Both conventions are defensible: camelCase is API-faithful, snake_case is what a
+Fivetran/Airbyte warehouse landing table looks like. **They must not both ship.**
+Recommendation: **camelCase**, for API fidelity and because the conforming layer is the
+right place to rename. The transform is mechanical either way. Entity ids, geography
+(Raleigh NC), timezone and the business-unit and technician tables are already aligned
+across both sets, so only the header casing is open.
+
+---
+
+## CONFIDENCE
+
+### Reachability — state this plainly
+
+**The official developer portal was not reachable from this sandbox.**
+`developer.servicetitan.io`, `help.servicetitan.com`, `fivetran.com`, `docs.airbyte.com`
+and `apis.io` all failed DNS resolution under the session's network policy. The session
+runs on the Default cloud environment, which allows no hosts; the environment saved for
+this repository is not switchable from a running session, so no network change was
+proposed. Web *search* worked and was used for the secondary claims.
+
+What rescued the research: **`raw.githubusercontent.com` is reachable**, and
+ServiceTitan's own OpenAPI documents are mirrored there. So the field-level content below
+is not second-hand summary — it is ServiceTitan's published spec, read directly, from two
+mirrors that independently agree.
+
+### Verified against ServiceTitan's own OpenAPI documents — high confidence
+
+- Every **field name, type, format, `nullable` flag and `required` membership** in §§4–9,
+  for all six entities plus appointment assignments.
+- **All enum members** in §11, with their schema names.
+- **UTC timestamps.** Not merely assumed from convention — the specs annotate fields
+  individually ("Date/time (in UTC) when the job was completed"). The premise in the
+  brief is confirmed.
+- **Money as JSON strings in the Accounting module**, and as JSON **numbers** in
+  salestech/jpm. Confirmed on both mirrors, which were generated from different OpenAPI
+  dialects, so this is not a conversion artefact of one tool.
+- **`quantity` is a string**; **`soldHours` is a number**; **`typeId` is a string on
+  `ExportPaymentResponse` and an int64 on `PaymentResponse`**.
+- **Appointments carry no technician**; assignment is `Dispatch.V2.…AppointmentAssignment…`
+  with its own four-member status enum.
+- **`invoiceId` on a job is required and non-nullable**; **`campaignId` likewise**;
+  **`membershipTypeId` on an invoice item is required and non-nullable** (so `0`, not null).
+- **`invoiceId` exists only on `ExportInvoiceItemResponse`**, not on the nested
+  `InvoiceItemResponse`.
+- **Payments link to invoices only through the `appliedTo[]` array**; `PaymentAppliedResponse`
+  fields as listed.
+- **No financing field on an estimate.** Verified by reading the whole
+  `Estimates.V2.ExportEstimatesResponse` property set — `depositAmount`,
+  `depositPercent`, `requireDepositOnSignature` are the only money-terms fields.
+- **Estimate `status` is an object** `{value:int32, name:string}`, not a bare string.
+- **`active: boolean` on every export response** and absent from the paginated responses.
+- **Export envelope** `{hasMore, continueFrom, data}`, its only parameters (`from`,
+  `includeRecentChanges`), the at-least-once warning and the "wait 5–10 minutes" guidance —
+  all quoted from the spec descriptions.
+- **Paginated envelope** `{page, pageSize, hasMore, totalCount, data}`, `totalCount` null
+  unless `includeTotal=true`, default `pageSize` 50, and the full invoice filter list.
+- **Endpoint paths** for all seven export feeds, and the module names
+  (`jpm`, `accounting`, `salestech`, `dispatch`).
+
+### Secondary sources only — medium confidence, labelled [U] in the text
+
+- **Invoice `referenceNumber` defaults to the job number**, can be edited on a pending
+  invoice, and job-number seeding is a per-tenant configuration change. From ServiceTitan
+  help-centre content surfaced via web search; the help pages themselves were unreachable.
+  Search results also showed an example where job 12 paired with invoice 29, i.e. the two
+  sequences can diverge.
+- **Invoice types and payment types are tenant-configured** under Settings → Invoicing →
+  Payment and Invoice Types, and tenants are advised to set up cash / credit card / check /
+  ACH / financing so they export correctly. Same provenance. **No fixed list exists** — the
+  one in our samples is invented.
+- **Refund-as-adjustment-invoice with negative lines and a negative payment** — described in
+  help-centre content via search, consistent with the spec's `adjustmentToId`.
+- **Reporting API** endpoint shape (`report-category/{category}/reports/{id}/data`, a
+  `parameters` object, `application/json` required) — from a ServiceTitan community forum
+  thread and a third-party Python wrapper. **Not verified against a spec.**
+- **UI report export offers PDF and XLSX, not CSV**, and the **General CSV integration is
+  SFTP-based and provisioned by a CSM**. Help-centre content via search. This is why §2
+  recommends modelling the export API rather than a "standard CSV export" — there is no
+  published standard CSV.
+- **Costing precision**: unit cost supports up to 10 decimal places. Help-centre content via
+  search; it concerns UI display, not serialisation.
+
+### Inferred — our modelling choice, labelled [I]
+
+- `appointmentNumber` = `"{jobNumber}-{n}"`. Spec says only nullable string.
+- Estimate `status.value` integers `1=Open, 2=Sold, 3=Dismissed`. Only the names are
+  specified.
+- Whether selling an estimate **rewrites its `jobId`** to the newly created install job.
+  We model it that way, which is why a sold option and its dismissed siblings point at
+  different jobs. The *weakness* of the linkage is certain (nullable `jobId`, no
+  `estimateGroupId`); the direction is not.
+- Using `recallForId` **and** `warrantyId` together on one callback job. Each is specified
+  independently; combining them is our choice.
+- `jobs.total` can drift from the invoice total.
+- `discountTotal` is a mirror of the negative `PriceModifier` lines.
+- Dismissed estimates keep `active: true`.
+- Realistic ID magnitudes (job `104xxxx`, invoice `1118xxx`, item `85xxxxx`, payment
+  `42041xx`, estimate `690xxx`, assignment `73102xx`). The specs only say int64.
+- All price-book SKUs, codes, prices, costs, GL accounts, job types, campaigns, batch
+  numbering and tag ids.
+- Loading technician labour into service-task cost at $58/h × `soldHours`. The resulting
+  margins (service 65%, install 43.5%, blended 46%) are industry-credible, but the
+  convention varies by tenant and **many real tenants leave task cost at zero** — see §8.
+- Sales-tax configuration (NC rules, per-SKU `taxable`, no customer tax on install BUs).
+
+### Could not confirm at all — open questions
+
+1. **Decimal places in the money strings.** Is it `"579.00"`, `"579.0000"`, or
+   unpadded `"579"`? We emit 2. Worth one look at a live sandbox response, because it is
+   visible in every row of three files.
+2. **Whether `completedOn` is ever set on a `Canceled` job.** We leave it null.
+3. **Whether a canceled job's invoice is `active: false` or `active: true` with a zero
+   total.** We use the latter. The distinction changes what "deleted" means downstream.
+4. **Exact `jobStatus` transition rules** — in particular whether `Hold` is terminal or
+   returns to `Scheduled`, and whether `InProgress` requires a `Working` appointment.
+5. **Real distribution of `appointmentCount`** for residential HVAC. Ours averages 1.4,
+   which is a guess, albeit a considered one.
+6. **Whether the export feed emits a row again when only a child changes** (e.g. does an
+   invoice resurface when one of its items is edited?). Matters for incremental volumes.
+7. **`syncStatus` value vocabulary.** It is a free string; we use `Exported` / `Pending`.
+8. **Fivetran and Airbyte connector schemas**, which the brief suggested as the best
+   sources, were **unreachable**. Fivetran's table list was visible in search results and
+   notably showed `INVOICE_ITEM` but no standalone `JOB` or `INVOICE` table, which would be
+   worth understanding before claiming anything about warehouse-landed shapes. Airbyte may
+   not have a ServiceTitan source connector at all. **Neither informed this document**, so
+   if a reviewer expects Fivetran-style snake_case tables, that expectation is untested
+   here and is the open question behind the naming divergence in §12.
+
+### Bottom line per entity
+
+| Entity | Confidence | Note |
+|---|---|---|
+| Jobs | **High** | Full schema verified. Only id magnitudes and config tables invented. |
+| Appointments | **High** | Full schema verified, including the absence of a technician. |
+| Appointment assignments | **High** | Full schema verified. Added as a 7th file. |
+| Invoices | **High** on schema, **medium** on `invoiceType` values | Types are tenant config. |
+| Invoice items | **High** | Full schema verified. Cost *semantics* is the soft part, flagged in §8. |
+| Payments | **High** on schema, **medium** on type names | Types are tenant config; `appliedTo` verified. |
+| Estimates | **High** on schema, **medium** on lifecycle | No financing field (verified); `status.value` ints and the sell→job behaviour inferred. |
+| Delivery mechanism | **High** for the export API, **low** for CSV/report routes | §2 explains why we model the export API and ship CSV. |

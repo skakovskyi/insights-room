@@ -67,9 +67,13 @@ def servicetitan(out: dict, root: Path):
               ["job_id", "job_number", "location_id", "customer_id", "business_unit",
                "job_type", "status", "created_on", "scheduled_date", "completed_on",
                "technician_id", "campaign", "original_job_id"])
+    # NB: no technician column. ServiceTitan has no technicianId on an appointment;
+    # assignment is a separate dispatch entity, below.
     write_csv(d / "appointments.csv", out["appointments"],
-              ["appointment_id", "job_id", "technician_id", "start",
-               "duration_minutes", "status"])
+              ["appointment_id", "job_id", "start", "duration_minutes", "status"])
+    write_csv(d / "appointment_assignments.csv", out["appointment_assignments"],
+              ["assignment_id", "appointment_id", "technician_id",
+               "technician_name", "assigned_on", "status"])
     write_csv(d / "estimates.csv", out["estimates"],
               ["estimate_id", "job_id", "presented_on", "amount", "status",
                "sold_by_id", "financed"])
@@ -78,7 +82,7 @@ def servicetitan(out: dict, root: Path):
                "tax", "total", "status", "business_unit"])
     write_csv(d / "invoice_items.csv", out["invoice_items"],
               ["invoice_item_id", "invoice_id", "task_code", "description",
-               "quantity", "unit_price", "unit_cost", "total"])
+               "quantity", "unit_price", "unit_cost", "technician_id", "total"])
     write_csv(d / "payments.csv", out["payments"],
               ["payment_id", "invoice_id", "paid_on", "amount", "method"])
     write_csv(d / "timesheets.csv", out["timesheets"],

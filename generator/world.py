@@ -670,13 +670,30 @@ class World:
                    "technician_id": tech["technician_id"], "campaign": j["channel"],
                    "trade": j["trade"], "line": j["line"]}
             self.out["jobs"].append(job)
+            appt_id = self.nid("appt")
             self.out["appointments"].append({
-                "appointment_id": self.nid("appt"), "job_id": j["job_id"],
-                "technician_id": tech["technician_id"],
-                "start": datetime.combine(d, time(self.rng.randint(8, 16), self.rng.choice([0, 30]))),
+                "appointment_id": appt_id, "job_id": j["job_id"],
+                "start": datetime.combine(d, time(self.rng.randint(8, 16),
+                                                  self.rng.choice([0, 30]))),
                 "duration_minutes": (self.rng.choice([480, 600]) if j["line"] == "install"
                                      else self.rng.choice([60, 90, 120, 180])),
                 "status": status})
+            # Technician assignment lives in the dispatch module, not on the
+            # appointment. An install is a two-man crew, so one appointment can carry
+            # several assignments -- which is why revenue-per-technician computed from
+            # assignments disagrees with the same figure computed from invoice lines.
+            crew = [tech]
+            if j["line"] == "install":
+                mates = [x for x in pool if x["technician_id"] != tech["technician_id"]]
+                if mates:
+                    crew.append(self.rng.choice(mates))
+            for mate in crew:
+                self.out["appointment_assignments"].append({
+                    "assignment_id": self.nid("assign"), "appointment_id": appt_id,
+                    "technician_id": mate["technician_id"],
+                    "technician_name": mate["name"],
+                    "assigned_on": datetime.combine(d, time(7, 46)),
+                    "status": "Done" if status == "Completed" else "Scheduled"})
             if cancelled:
                 continue
 
@@ -737,9 +754,16 @@ class World:
                 cost *= (1 + e4["cost_step"])
                 if m >= e4["passthrough_month"]:
                     price *= (1 + e4["cost_step"] * e4["passthrough"])
+            # Per-line technician: permit and material lines carry none, so
+            # "revenue by technician" from items neither sums to the invoice total
+            # nor agrees with the figure from appointment assignments. Both are
+            # legitimate and they differ -- a modelling choice the demo should raise.
+            line_tech = (None if code.endswith(("-PRM", "-MAT"))
+                         else tech["technician_id"])
             items.append({"invoice_item_id": self.nid("invitem"), "invoice_id": inv_id,
                           "task_code": code, "description": desc, "quantity": qty,
                           "unit_price": round(price, 2), "unit_cost": round(cost, 2),
+                          "technician_id": line_tech,
                           "total": round(price * qty, 2)})
             subtotal += price * qty
         refund = self.rng.random() < C.MESS["refund_invoice_share"]
