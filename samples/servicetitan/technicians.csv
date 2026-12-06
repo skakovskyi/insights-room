@@ -1,0 +1,19 @@
+id,name,active,business_unit_id,business_unit_name,main_zone_id,zone_ids,team,role,login_name,email,phone_number,burden_rate,pay_rate_type,pay_type,hire_date,created_on,modified_on
+14102,Danny Whitfield,true,10,Raleigh - HVAC Service,1,1|4,,Lead Technician,dwhitfield,dwhitfield@trianglecomfort.example.com,919-555-0241,61.50,Hourly,Timesheet,2019-04-15,2023-12-04T00:00:00Z,2026-07-01T13:40:18Z
+14108,Marcus Odom,true,10,Raleigh - HVAC Service,1,1|4,,Technician,modom,modom@trianglecomfort.example.com,919-555-0268,54.25,Hourly,Timesheet,2021-08-02,2023-12-04T00:00:00Z,2026-02-18T15:02:44Z
+14115,Travis Lineberry,true,11,Raleigh - HVAC Install,3,1|2|3,Install Crew A,Install Lead,tlineberry,tlineberry@trianglecomfort.example.com,919-555-0302,58.00,Hourly,Both,2020-02-10,2023-12-04T00:00:00Z,2025-11-12T14:20:31Z
+14119,Jorge Peña,true,11,Raleigh - HVAC Install,3,1|2|3,Install Crew A,Installer,jpena,jpena@trianglecomfort.example.com,919-555-0347,49.75,Hourly,Timesheet,2022-05-16,2023-12-04T00:00:00Z,2024-09-03T12:11:08Z
+14124,Dustin Rawls,true,10,Raleigh - HVAC Service,2,2,,Technician,drawls,drawls@trianglecomfort.example.com,919-555-0391,52.00,Hourly,Timesheet,2022-09-12,2023-12-04T00:00:00Z,2026-01-07T16:48:52Z
+14131,Chris Baxley,true,12,Raleigh - Plumbing Service,1,1|3|4,,Lead Plumber,cbaxley,cbaxley@trianglecomfort.example.com,919-555-0418,60.00,Hourly,Timesheet,2020-11-03,2023-12-04T00:00:00Z,2026-03-24T11:30:19Z
+14136,Wesley Pope,true,12,Raleigh - Plumbing Service,3,2|3,,Plumber,wpope,wpope@trianglecomfort.example.com,919-555-0463,51.50,Hourly,Timesheet,2023-03-20,2023-12-04T00:00:00Z,2025-06-11T13:05:40Z
+14142,Tyler Grissom,true,10,Raleigh - HVAC Service,1,1,,Apprentice,tgrissom,,919-555-0509,38.00,Hourly,Timesheet,2023-06-05,2023-12-04T00:00:00Z,2025-08-19T14:52:03Z
+14149,Luis Carrasco,true,11,Raleigh - HVAC Install,2,1|2|3,Install Crew B,Installer,lcarrasco,lcarrasco@trianglecomfort.example.com,919-555-0544,47.00,Hourly,Timesheet,2023-10-16,2023-12-04T00:00:00Z,2026-05-06T15:18:27Z
+14155,Brandon Keck,true,10,Raleigh - HVAC Service,1,1|2|3|4,,Comfort Advisor,bkeck,bkeck@trianglecomfort.example.com,919-555-0588,55.00,Commission,Performance,2024-01-08,2024-01-05T19:22:14Z,2026-09-29T17:41:06Z
+14163,Jamie Stallings,true,10,Raleigh - HVAC Service,4,1|4,,Technician,jstallings,jstallings@trianglecomfort.example.com,919-555-0631,50.50,Hourly,Timesheet,2024-12-09,2024-12-04T14:08:22Z,2026-04-15T13:27:55Z
+14164,Kenny Privette,true,10,Raleigh - HVAC Service,3,2|3,,Technician,kprivette,kprivette@trianglecomfort.example.com,919-555-0652,50.50,Hourly,Timesheet,2024-12-09,2024-12-04T14:11:47Z,2026-04-15T13:29:12Z
+14165,Derrick Sealey,true,10,Raleigh - HVAC Service,1,1|4,,Technician,dsealey,dsealey@trianglecomfort.example.com,919-555-0674,50.50,Hourly,Timesheet,2025-01-13,2025-01-08T15:33:09Z,2026-06-02T12:40:38Z
+14166,Austin Byrd,true,10,Raleigh - HVAC Service,2,2,,Apprentice,abyrd,,919-555-0698,36.50,Hourly,Timesheet,2025-01-13,2025-01-08T15:36:51Z,2026-06-02T12:42:15Z
+14171,Nathan Overby,true,13,Raleigh - Plumbing Install,3,1|2|3,Install Crew B,Installer,noverby,noverby@trianglecomfort.example.com,919-555-0735,46.00,Hourly,Timesheet,2025-03-24,2025-03-19T16:02:44Z,2026-08-11T14:55:20Z
+14188,Shawn Liverman,false,10,Raleigh - HVAC Service,1,1|4,,Technician,sliverman,sliverman@trianglecomfort.example.com,919-555-0811,51.00,Hourly,Timesheet,2025-09-15,2025-09-10T13:48:30Z,2026-08-28T18:12:04Z
+14203,Rico Alston,true,14,Clayton - HVAC Service,5,5,,Technician,ralston,ralston@trianglecomfort.example.com,984-555-0902,49.00,Hourly,Timesheet,2026-06-15,2026-06-10T14:20:11Z,2026-06-10T14:20:11Z
+14210,Hunter Swinson,true,14,Clayton - HVAC Service,5,5,,Apprentice,hswinson,,984-555-0947,35.00,Hourly,Timesheet,2026-07-20,2026-07-15T15:08:22Z,2026-11-04T16:30:41Z

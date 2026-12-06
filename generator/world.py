@@ -1,0 +1,794 @@
+"""Causal simulation of the mock business.
+
+Produces canonical records (plain dicts with logical field names). Format adapters
+in writers/ map these onto each source's real column names.
+
+Design notes
+------------
+Leads are driven by channel spend and cost-per-lead; bookings are capped by
+technician capacity; revenue is therefore an *outcome*, not an input. That is what
+makes the P2 capacity crunch emerge instead of being asserted: LSA adds leads
+without adding techs, so scheduling lag stretches and calls go unbooked for lack of
+availability. `target_runrate` in config is a calibration check, not a constraint.
+"""
+from __future__ import annotations
+import random, math, itertools
+from collections import defaultdict
+from datetime import date, timedelta, datetime, time
+
+import config as C
+
+# cost per lead by channel ($); LSA/marketplace inflate over time (see E1/E5)
+CPL_BASE = {
+    "google_ads":  62.0,
+    "google_lsa":  55.0,
+    "marketplace": 28.0,
+    "offline":     95.0,
+    "organic":      0.0,
+    "word_of_mouth": 0.0,
+}
+# unpaid channels produce leads proportional to paid volume
+UNPAID_SHARE = {"organic": 0.22, "word_of_mouth": 0.14}
+
+TRADE_OF = {"hvac_service": "hvac", "hvac_install": "hvac",
+            "plumb_service": "plumbing", "plumb_install": "plumbing"}
+
+LINE_OF = {"hvac_service": "service", "plumb_service": "service",
+           "hvac_install": "install", "plumb_install": "install"}
+
+TASK_CODES = {
+    "hvac_service":  [("HS-DIAG", "Diagnostic fee", 89), ("HS-CAP", "Capacitor replacement", 245),
+                      ("HS-RFG", "Refrigerant charge", 320), ("HS-BLW", "Blower motor", 610),
+                      ("HS-TUNE", "Precision tune-up", 149), ("HS-CTRL", "Control board", 540)],
+    "plumb_service": [("PS-DIAG", "Diagnostic fee", 79), ("PS-DRN", "Drain cleaning", 265),
+                      ("PS-LEAK", "Leak repair", 380), ("PS-WHR", "Water heater repair", 420),
+                      ("PS-FIX", "Fixture repair", 210)],
+    "hvac_install":  [("HI-SYS", "Complete system - equipment", 5200),
+                      ("HI-LBR", "Installation labor", 1450),
+                      ("HI-MAT", "Line set and materials", 480),
+                      ("HI-PRM", "Permit and inspection", 165)],
+    "plumb_install": [("PI-WH", "Water heater - equipment", 1450),
+                      ("PI-LBR", "Installation labor", 720),
+                      ("PI-MAT", "Fittings and materials", 180)],
+}
+EQUIP_CODES = {"HI-SYS", "PI-WH"}   # E4 supplier increase applies to these
+
+FIRST = ["James","Mary","Robert","Patricia","John","Jennifer","Michael","Linda","David",
+         "Elizabeth","William","Barbara","Richard","Susan","Joseph","Jessica","Thomas",
+         "Sarah","Charles","Karen","Daniel","Nancy","Matthew","Lisa","Anthony","Betty",
+         "Mark","Margaret","Donald","Sandra","Steven","Ashley","Andrew","Kimberly",
+         "Joshua","Emily","Kevin","Donna","Brian","Michelle","Marcus","Latoya","Hector",
+         "Rosa","Wei","Mei","Dmitri","Olena","Amara","Kwame"]
+LAST = ["Smith","Johnson","Williams","Brown","Jones","Garcia","Miller","Davis","Rodriguez",
+        "Martinez","Hernandez","Lopez","Gonzalez","Wilson","Anderson","Thomas","Taylor",
+        "Moore","Jackson","Martin","Lee","Perez","Thompson","White","Harris","Sanchez",
+        "Clark","Ramirez","Lewis","Robinson","Walker","Young","Allen","King","Wright",
+        "Scott","Torres","Nguyen","Hill","Flores","Okafor","Petrov","Nakamura","Mbeki"]
+STREETS = ["Oak","Maple","Cedar","Pine","Elm","Walnut","Hickory","Dogwood","Magnolia",
+           "Sycamore","Birch","Willow","Chestnut","Poplar","Juniper","Laurel"]
+SUFFIX = ["St","Ave","Dr","Ln","Ct","Rd","Way","Pl","Blvd","Trce"]
+
+CALL_SOURCES = {"google_ads": "google_paid", "google_lsa": "google_lsa",
+                "marketplace": "angi", "offline": "offline_print",
+                "organic": "google_organic", "word_of_mouth": "direct",
+                "repeat": "repeat_customer", "membership": "membership_visit"}
+
+# Share of non-paid demand by stream. Established shops get most service work from
+# the existing base, not from advertising -- this is what sets overall volume.
+NONPAID_MIX = {"repeat": 0.58, "organic": 0.20,
+               "word_of_mouth": 0.12, "membership": 0.10}
+
+
+def month_index(d: date, start: date) -> int:
+    """1-based month number within the span."""
+    return (d.year - start.year) * 12 + (d.month - start.month) + 1
+
+
+class World:
+    def __init__(self, seed: int = C.SEED, today: date | None = None):
+        self.rng = random.Random(seed)
+        today = today or date.today()
+        self.end = today - timedelta(days=C.END_OFFSET_DAYS)
+        self.start = (self.end.replace(day=1) - timedelta(days=1)).replace(day=1)
+        for _ in range(C.SPAN_MONTHS - 1):
+            self.start = (self.start - timedelta(days=1)).replace(day=1)
+
+        self.ids = defaultdict(lambda: itertools.count(1))
+        self.out = defaultdict(list)          # table name -> list of dicts
+
+        self.customers: dict[int, dict] = {}
+        self.locations: dict[int, dict] = {}
+        self.techs: list[dict] = []
+        self.csrs: list[dict] = []
+        self.agreements: dict[int, dict] = {}
+        self.capacity_used: dict[date, int] = defaultdict(int)
+        self.spikes: set[date] = set()
+        self._degraded_tech: int | None = None
+        self._new_csr_start: date | None = None
+
+    # ------------------------------------------------------------- helpers
+    def nid(self, kind: str) -> int:
+        return next(self.ids[kind])
+
+    def phase_for(self, d: date) -> C.Phase:
+        m = month_index(d, self.start)
+        for p in C.PHASES:
+            if p.start_month <= m <= p.end_month:
+                return p
+        return C.PHASES[-1]
+
+    def seasonal(self, d: date, trade: str, install: bool = False) -> float:
+        ref = d + timedelta(weeks=C.INSTALL_LEAD_WEEKS) if install else d
+        mult = C.SEASONALITY[trade][ref.month]
+        if d in self.spikes:
+            mult *= self.rng.uniform(*C.SPIKE_MULT)
+        return mult
+
+    def _plan_spikes(self):
+        y0, y1 = self.start.year, self.end.year
+        for yr in range(y0, y1 + 1):
+            for _ in range(self.rng.randint(*C.SPIKES_PER_YEAR)):
+                mo = self.rng.choice([1, 2, 7, 8, 12])
+                try:
+                    d0 = date(yr, mo, self.rng.randint(1, 24))
+                except ValueError:
+                    continue
+                if not (self.start <= d0 <= self.end):
+                    continue
+                for k in range(self.rng.randint(*C.SPIKE_LEN_DAYS)):
+                    self.spikes.add(d0 + timedelta(days=k))
+
+    # --------------------------------------------------------- static setup
+    def _make_staff(self):
+        """Hire technicians over time so tenure is real and ramping is possible."""
+        needed = []
+        for p in C.PHASES:
+            needed.append((p.start_month, p.service_techs, p.install_techs, p.csrs))
+        hired_s = hired_i = hired_c = 0
+        name_iter = iter(C.TECH_NAMES)
+        for (m, s, i, c) in needed:
+            hire_day = self.start + timedelta(days=(m - 1) * 30 + self.rng.randint(0, 20))
+            hire_day = max(hire_day, self.start)
+            # Staff already present when the span opens are VETERANS -- they were
+            # hired before our window. Dating them to the span start would make the
+            # whole founding crew look like new hires and drag P1 down through the
+            # E2 ramp multiplier, which is meant to apply only to the P3 intake.
+            def _hired_on():
+                return hire_day if m > 1 else self.start - timedelta(
+                    days=self.rng.randint(400, 2400))
+
+            for _ in range(s - hired_s):
+                fam, legal = next(name_iter)
+                self.techs.append({"technician_id": self.nid("tech"), "name": fam,
+                                   "legal_name": legal, "role": "Service Technician",
+                                   "hire_date": _hired_on(),
+                                   "terminated_date": None, "trade": "both"})
+                hired_s += 1
+            for _ in range(i - hired_i):
+                fam, legal = next(name_iter)
+                self.techs.append({"technician_id": self.nid("tech"), "name": fam,
+                                   "legal_name": legal, "role": "Install Technician",
+                                   "hire_date": _hired_on(),
+                                   "terminated_date": None, "trade": "both"})
+                hired_i += 1
+            for _ in range(c - hired_c):
+                nm = C.CSR_NAMES[hired_c % len(C.CSR_NAMES)]
+                self.csrs.append({"csr_id": self.nid("csr"), "name": nm,
+                                  "hire_date": _hired_on(), "terminated_date": None})
+                hired_c += 1
+
+        # E10 — a CSR leaves and is replaced
+        e10 = C.EVENTS["E10_csr_replacement"]
+        leave = self.start + timedelta(days=(e10["month"] - 1) * 30)
+        if self.csrs:
+            self.csrs[0]["terminated_date"] = leave
+            self._new_csr_start = leave
+            self.csrs.append({"csr_id": self.nid("csr"), "name": "Bree Caldwell",
+                              "hire_date": leave, "terminated_date": None})
+        # E9 — pick a veteran to degrade
+        vets = [t for t in self.techs if t["role"] == "Service Technician"]
+        if vets:
+            self._degraded_tech = vets[len(vets) // 3]["technician_id"]
+
+    def _new_customer(self, d: date, phase: C.Phase) -> tuple[dict, dict]:
+        cid = self.nid("customer")
+        nm = f"{self.rng.choice(FIRST)} {self.rng.choice(LAST)}"
+        zp = self.rng.choice(C.ZIPS)
+        addr = f"{self.rng.randint(100, 9899)} {self.rng.choice(STREETS)} {self.rng.choice(SUFFIX)}"
+        phone = f"615{self.rng.randint(2000000, 9999999)}"
+        cust = {"customer_id": cid, "name": nm, "phone": phone,
+                "email": f"{nm.split()[0].lower()}.{nm.split()[1].lower()}@example.com",
+                "type": "Residential", "created_on": d, "zip": zp,
+                "street": addr, "city": "Nashville", "state": "TN"}
+        loc_id = self.nid("location")
+        loc = {"location_id": loc_id, "customer_id": cid, "name": nm,
+               "street": addr, "city": "Nashville", "state": "TN", "zip": zp,
+               "business_unit": self._pick_location(d, phase)}
+        self.customers[cid] = cust
+        self.locations[loc_id] = loc
+        self.out["customers"].append(cust)
+        self.out["locations"].append(loc)
+
+        # mess: duplicate a small share of customers with spelling variance
+        if self.rng.random() < C.MESS["duplicate_customer_share"]:
+            dup = dict(cust)
+            dup["customer_id"] = self.nid("customer")
+            dup["name"] = nm.replace(" ", "  ") if self.rng.random() < .5 else nm.upper()
+            dup["created_on"] = d + timedelta(days=self.rng.randint(1, 60))
+            self.out["customers"].append(dup)
+
+        # equipment, partially populated
+        if self.rng.random() < C.EQUIPMENT_COVERAGE:
+            inst = d - timedelta(days=self.rng.randint(200, 5200))
+            self.out["equipment"].append({
+                "equipment_id": self.nid("equipment"), "location_id": loc_id,
+                "make": self.rng.choice(C.EQUIPMENT_MAKES),
+                "model": f"{self.rng.choice('ABCGHR')}{self.rng.randint(10,99)}"
+                         f"{self.rng.choice(['XV','SE','HE','VS'])}{self.rng.randint(10,60)}",
+                "serial": f"{self.rng.randint(1000,9999)}{self.rng.choice('ABCDEFGH')}"
+                          f"{self.rng.randint(100000,999999)}",
+                "install_date": inst,
+                "warranty_expiry": inst + timedelta(days=365 * self.rng.choice([5, 10])),
+                "equipment_type": self.rng.choice(["Air Conditioner", "Furnace",
+                                                   "Heat Pump", "Water Heater"]),
+            })
+        return cust, loc
+
+    def _pick_location(self, d: date, phase: C.Phase) -> str:
+        e8 = C.EVENTS["E8_second_location"]
+        if len(phase.locations) > 1 and month_index(d, self.start) >= e8["month"]:
+            return "Southeast" if self.rng.random() < e8["share"] else "Main"
+        return "Main"
+
+    # ------------------------------------------------------------ main loop
+    def _seed_existing_base(self):
+        """The business did not begin on day one of the span. Without a pre-existing
+        customer base, repeat demand starts at zero and the first months are
+        artificially thin, which drags the whole P1 run-rate down."""
+        phase = C.PHASES[0]
+        for _ in range(2200):
+            back = self.rng.randint(30, 2200)
+            d0 = self.start - timedelta(days=back)
+            cust, loc = self._new_customer(d0, phase)
+            cust["created_on"] = d0
+            loc["business_unit"] = "Main"
+        # a modest inherited membership base
+        for _ in range(180):
+            cid = self.rng.choice(list(self.customers.keys()))
+            plan = self.rng.choices(C.MEMBERSHIP_PLANS,
+                                    weights=[p["weight"] for p in C.MEMBERSHIP_PLANS])[0]
+            aid = self.nid("agreement")
+            sold = self.start - timedelta(days=self.rng.randint(1, 360))
+            self.agreements[aid] = {"agreement_id": aid, "customer_id": cid,
+                                    "plan": plan["name"], "price": plan["price"],
+                                    "term_months": plan["term_months"], "sold_on": sold,
+                                    "sold_by_id": None, "state": "Active"}
+            for st in ("Sold", "Active"):
+                self.out["membership_events"].append({
+                    "event_id": self.nid("mevent"), "agreement_id": aid,
+                    "customer_id": cid, "plan": plan["name"], "status": st,
+                    "changed_at": sold, "price": plan["price"]})
+
+    def run(self):
+        self._plan_spikes()
+        self._make_staff()
+        self._seed_existing_base()
+        d = self.start
+        while d <= self.end:
+            if d.weekday() < 6:           # Mon-Sat
+                self._simulate_day(d)
+            d += timedelta(days=1)
+        self._finish_memberships()
+        self._payroll()
+        self._monthly_pl()
+        return self.out
+
+    def _active_techs(self, d: date, role: str) -> list[dict]:
+        return [t for t in self.techs if t["role"] == role
+                and t["hire_date"] <= d
+                and (t["terminated_date"] is None or t["terminated_date"] > d)]
+
+    def _capacity(self, d: date, phase: C.Phase) -> int:
+        n = len(self._active_techs(d, "Service Technician"))
+        return max(1, int(round(n * phase.jobs_per_service_tech_day)))
+
+    def _target_demand(self, d: date, phase: C.Phase) -> tuple[float, float]:
+        """Service and install job counts needed today to hit the phase run-rate."""
+        svc_year = phase.target_runrate * phase.mix["service"] / phase.avg_ticket_service
+        inst_year = phase.target_runrate * phase.mix["install"] / phase.avg_ticket_install
+        workdays = 26 * 12
+        season_s = (self.seasonal(d, "hvac") * 0.62 + self.seasonal(d, "plumbing") * 0.38)
+        season_i = (self.seasonal(d, "hvac", install=True) * 0.70
+                    + self.seasonal(d, "plumbing", install=True) * 0.30)
+        return (svc_year / workdays * season_s, inst_year / workdays * season_i)
+
+    def _poisson(self, lam: float) -> int:
+        if lam <= 0:
+            return 0
+        if lam > 25:
+            return max(0, int(round(self.rng.gauss(lam, math.sqrt(lam)))))
+        l, k, p = math.exp(-lam), 0, 1.0
+        while True:
+            p *= self.rng.random()
+            if p <= l:
+                return k
+            k += 1
+
+    def _simulate_day(self, d: date):
+        phase = self.phase_for(d)
+        m = month_index(d, self.start)
+
+        # ---- 1. paid spend -> paid leads
+        paid: list[str] = []
+        for ch, monthly in phase.channels.items():
+            if monthly <= 0:
+                continue
+            daily = monthly / 26.0
+            cpl = self._cpl(ch, m)
+            season = (self.seasonal(d, "hvac") + self.seasonal(d, "plumbing")) / 2
+            spend = daily * (0.85 + 0.3 * self.rng.random()) * min(season, 2.0)
+            n = self._poisson(spend / cpl)
+            self._record_spend(d, ch, spend, n, phase)
+            paid += [ch] * n
+
+        # ---- 2. demand targets; non-paid streams fill whatever paid doesn't cover
+        svc_t, inst_t = self._target_demand(d, phase)
+        # Work back from completed jobs to leads through every attrition step, or the
+        # arc undershoots: not all leads book, not all booked jobs complete, and an
+        # install only becomes revenue if the estimate is also won.
+        completion = 0.95
+        # Needed in *booked job* terms, then converted to leads using each lead's own
+        # booking rate. Marketplace leads barely book, so counting them as ordinary
+        # leads would starve the gap fill and sink the arc in P5/P6.
+        needed_booked = (svc_t / completion
+                         + inst_t / max(0.02, completion * phase.install_close_rate))
+        inst_leads_needed = inst_t / max(0.02, self._lead_book_rate("repeat", phase, True)
+                                         * completion * phase.install_close_rate)
+        exp_from_paid = sum(self._lead_book_rate(ch, phase) for ch in paid)
+        np_rate = sum(wt * self._lead_book_rate(ch, phase)
+                      for ch, wt in NONPAID_MIX.items())
+        gap = max(0, int(round(max(0.0, needed_booked - exp_from_paid) / max(0.05, np_rate))))
+        streams = paid + self.rng.choices(
+            list(NONPAID_MIX), weights=list(NONPAID_MIX.values()), k=gap)
+        self.rng.shuffle(streams)
+
+        # how many of today's leads are install-intent
+        n_install = min(len(streams), self._poisson(inst_leads_needed))
+        install_flags = [True] * n_install + [False] * (len(streams) - n_install)
+        self.rng.shuffle(install_flags)
+
+        # ---- 3. leads -> bookings (capacity-capped inside _next_slot)
+        for ch, is_install in zip(streams, install_flags):
+            self._handle_lead(d, phase, ch, self._pick_trade(d, is_install), 0)
+
+        # ---- 4. execute whatever was scheduled for today
+        self._execute_scheduled(d, phase)
+
+    def _cpl(self, ch: str, m: int) -> float:
+        base = CPL_BASE[ch]
+        if ch == "google_lsa":        # E1 — lead cost inflates
+            prog = min(1.0, max(0.0, (m - 7) / 24.0))
+            return base * (1.0 + 0.55 * prog)
+        if ch == "google_ads":
+            prog = min(1.0, max(0.0, (m - 1) / 36.0))
+            return base * (1.0 + 0.35 * prog)
+        return base
+
+    def _pick_trade(self, d: date, is_install: bool = False) -> str:
+        h = self.seasonal(d, "hvac")
+        p = self.seasonal(d, "plumbing")
+        hvac = self.rng.random() < (h / (h + p))
+        if is_install:
+            return "hvac_install" if hvac else "plumb_install"
+        return "hvac_service" if hvac else "plumb_service"
+
+    def _record_spend(self, d: date, ch: str, spend: float, leads: int, phase: C.Phase):
+        if ch == "google_ads":
+            camps = [("Brand", .10), ("AC Repair - Exact", .26),
+                     ("Furnace Repair - Exact", .18), ("Drain Cleaning", .16),
+                     ("Water Heater", .12), ("AC Replacement - Phrase", .18)]
+            for name, share in camps:
+                cs = spend * share * self.rng.uniform(0.85, 1.15)
+                self.out["ad_spend"].append({
+                    "date": d, "channel": ch, "campaign": name,
+                    "spend": round(cs, 2),
+                    "impressions": int(cs * self.rng.uniform(55, 95)),
+                    "clicks": int(cs / self.rng.uniform(7.5, 14.0)),
+                    "conversions": int(round(leads * share))})
+        elif ch == "google_lsa":
+            for _ in range(leads):
+                disputed = self.rng.random() < 0.07
+                self.out["lsa_leads"].append({
+                    "lead_id": self.nid("lsa"), "date": d,
+                    "lead_type": self.rng.choice(["PHONE_CALL", "MESSAGE", "BOOKING"]),
+                    "charge": round(self._cpl("google_lsa", month_index(d, self.start)), 2),
+                    "disputed": disputed,
+                    "credited": disputed and self.rng.random() < 0.72,
+                    "category": self.rng.choice(["hvac_contractor", "plumber"]),
+                    "zip": self.rng.choice(C.ZIPS)})
+        elif ch == "marketplace":
+            e5 = C.EVENTS["E5_marketplace"]
+            for _ in range(leads):
+                self.out["marketplace_leads"].append({
+                    "lead_id": self.nid("mkt"), "date": d,
+                    "cost": round(e5["lead_cost"] * self.rng.uniform(0.75, 1.35), 2),
+                    "task": self.rng.choice(["AC repair", "Furnace repair",
+                                             "Drain clog", "Water heater install"]),
+                    "duplicate": self.rng.random() < e5["dup_share"],
+                    "out_of_area": self.rng.random() < e5["out_of_area_share"],
+                    "shared_with": self.rng.randint(2, 5),
+                    "zip": self.rng.choice(C.ZIPS)})
+        elif ch == "offline":
+            if d.day == 1:
+                self.out["offline_spend"].append({
+                    "month": d.replace(day=1), "channel": "Direct mail / wraps",
+                    "campaign": self.rng.choice(["Spring postcard", "Truck wrap - 3 vans",
+                                                 "Door hangers Brentwood", "Little League banner"]),
+                    "spend": round(phase.channels["offline"] * self.rng.uniform(0.8, 1.2), 2)})
+
+    # ------------------------------------------------------------- bookings
+    def _handle_lead(self, d: date, phase: C.Phase, ch: str, trade: str, cap: int):
+        m = month_index(d, self.start)
+        src = CALL_SOURCES[ch]
+        unattrib = self.rng.random() < phase.unattributed_call_share
+        answered = self.rng.random() < 0.88
+        csr = self._pick_csr(d)
+
+        booking_rate = self._lead_book_rate(ch, phase, trade.endswith("_install"))
+        # E10 — new CSR books less for a while
+        e10 = C.EVENTS["E10_csr_replacement"]
+        if self._new_csr_start and csr and csr["hire_date"] == self._new_csr_start:
+            if d < self._new_csr_start + timedelta(weeks=e10["weeks"]):
+                booking_rate = max(0.1, booking_rate + e10["booking_delta"])
+
+        want = answered and self.rng.random() < booking_rate
+        sched = None
+        if want:
+            sched = self._next_slot(d, phase)
+            if sched is None:
+                want = False
+
+        reason = None
+        if not want:
+            reason = ("no availability" if self.rng.random() < phase.unbooked_no_availability
+                      else self.rng.choice(["price", "wanted second opinion", "wrong trade",
+                                            "called back later", "spam"]))
+
+        cust = None
+        if want:
+            cust, loc = self._new_customer(d, phase) if self.rng.random() < 0.72 \
+                else self._existing_customer(d, phase)
+
+        call = {"call_id": self.nid("call"), "started_at": datetime.combine(
+                    d, time(self.rng.randint(7, 19), self.rng.randint(0, 59))),
+                "duration_seconds": int(abs(self.rng.gauss(180, 110))) + 15 if answered else 0,
+                "direction": "inbound", "answered": answered,
+                "source": "unknown" if unattrib else src,
+                "campaign": None if unattrib else f"{src}:{trade}",
+                "tracking_number": f"615{self.rng.randint(5000000, 5999999)}",
+                "customer_phone": cust["phone"] if cust else f"615{self.rng.randint(2000000, 9999999)}",
+                "first_time_caller": self.rng.random() < 0.74,
+                "csr": csr["name"] if csr else None,
+                "booked": bool(want), "unbooked_reason": reason,
+                "channel": ch}
+        self.out["calls"].append(call)
+
+        if ch in ("google_ads", "organic") and self.rng.random() < 0.18:
+            self.out["form_submissions"].append({
+                "form_id": self.nid("form"), "submitted_at": call["started_at"],
+                "source": call["source"], "landing_page": self.rng.choice(
+                    ["/ac-repair", "/schedule", "/", "/water-heaters", "/furnace-repair"]),
+                "customer_phone": call["customer_phone"]})
+
+        if want:
+            self._book_job(d, sched, phase, trade, cust, call)
+
+    def _lead_book_rate(self, ch: str, phase: C.Phase, is_install: bool = False) -> float:
+        """Probability this lead becomes a booked job. Single source of truth: the
+        demand gap math and the per-lead decision must agree or the arc drifts."""
+        if ch == "marketplace":
+            return C.EVENTS["E5_marketplace"]["close_rate"]
+        if ch == "membership":
+            return 0.97
+        r = phase.booking_rate
+        if is_install:
+            r *= 1.25                      # an estimate visit is easy to book
+        if ch == "repeat":
+            r *= 1.22                      # existing customers book readily
+        return min(0.95, r)
+
+    def _existing_customer(self, d: date, phase: C.Phase):
+        if not self.customers:
+            return self._new_customer(d, phase)
+        cid = self.rng.choice(list(self.customers.keys()))
+        locs = [l for l in self.locations.values() if l["customer_id"] == cid]
+        return self.customers[cid], (locs[0] if locs else self._new_customer(d, phase)[1])
+
+    def _next_slot(self, d: date, phase: C.Phase) -> date | None:
+        for k in range(0, 21):
+            cand = d + timedelta(days=k)
+            if cand.weekday() == 6 or cand > self.end:
+                continue
+            if self.capacity_used[cand] < self._capacity(cand, phase):
+                self.capacity_used[cand] += 1
+                return cand
+        return None
+
+    def _pick_csr(self, d: date):
+        act = [c for c in self.csrs if c["hire_date"] <= d
+               and (c["terminated_date"] is None or c["terminated_date"] > d)]
+        return self.rng.choice(act) if act else None
+
+    def _book_job(self, call_day, sched, phase, trade, cust, call):
+        jid = self.nid("job")
+        line = LINE_OF[trade]
+        types = C.JOB_TYPES[phase.job_type_naming]
+        locs = [l for l in self.locations.values() if l["customer_id"] == cust["customer_id"]]
+        loc = locs[0] if locs else None
+        self.out["_pending"].append({
+            "job_id": jid, "customer_id": cust["customer_id"],
+            "location_id": loc["location_id"] if loc else None,
+            "business_unit": loc["business_unit"] if loc else "Main",
+            "job_type": self.rng.choice(types[trade]), "trade": trade, "line": line,
+            "created_on": call_day, "scheduled_date": sched,
+            "call_id": call["call_id"], "channel": call["channel"]})
+
+    # ---------------------------------------------------------- do the work
+    def _execute_scheduled(self, d: date, phase: C.Phase):
+        todo = [j for j in self.out["_pending"] if j["scheduled_date"] == d]
+        if not todo:
+            return
+        self.out["_pending"] = [j for j in self.out["_pending"] if j["scheduled_date"] != d]
+        m = month_index(d, self.start)
+        for j in todo:
+            role = "Install Technician" if j["line"] == "install" else "Service Technician"
+            pool = self._active_techs(d, role) or self._active_techs(d, "Service Technician")
+            if not pool:
+                continue
+            tech = self.rng.choice(pool)
+            cancelled = self.rng.random() < (0.09 if m in range(7, 13) else 0.04)
+            status = "Canceled" if cancelled else "Completed"
+
+            job = {"job_id": j["job_id"], "job_number": 100000 + j["job_id"],
+                   "customer_id": j["customer_id"], "location_id": j["location_id"],
+                   "business_unit": j["business_unit"], "job_type": j["job_type"],
+                   "status": status, "created_on": j["created_on"],
+                   "scheduled_date": d, "completed_on": None if cancelled else d,
+                   "technician_id": tech["technician_id"], "campaign": j["channel"],
+                   "trade": j["trade"], "line": j["line"]}
+            self.out["jobs"].append(job)
+            self.out["appointments"].append({
+                "appointment_id": self.nid("appt"), "job_id": j["job_id"],
+                "technician_id": tech["technician_id"],
+                "start": datetime.combine(d, time(self.rng.randint(8, 16), self.rng.choice([0, 30]))),
+                "duration_minutes": (self.rng.choice([480, 600]) if j["line"] == "install"
+                                     else self.rng.choice([60, 90, 120, 180])),
+                "status": status})
+            if cancelled:
+                continue
+
+            ramp = self._ramp(tech, d)
+            degr = (C.EVENTS["E9_tech_degrades"]["ticket_mult"]
+                    if tech["technician_id"] == self._degraded_tech
+                    and m >= C.EVENTS["E9_tech_degrades"]["from_month"] else 1.0)
+
+            if j["line"] == "install":
+                won = self.rng.random() < phase.install_close_rate
+                self.out["estimates"].append({
+                    "estimate_id": self.nid("estimate"), "job_id": j["job_id"],
+                    "presented_on": d, "amount": round(phase.avg_ticket_install *
+                        self.rng.uniform(0.6, 1.7), 2),
+                    "status": "Sold" if won else "Dismissed",
+                    "sold_by_id": tech["technician_id"],
+                    "financed": won and self.rng.random() < 0.41})
+                if not won:
+                    continue
+
+            self._invoice(d, phase, job, tech, ramp * degr, m)
+            self._timesheet(d, job, tech, ramp)
+            if j["line"] == "service":
+                self._maybe_membership(d, phase, job, tech, m)
+                self._maybe_callback(d, phase, job, tech, m)
+
+    def _ramp(self, tech: dict, d: date) -> float:
+        e2 = C.EVENTS["E2_new_hire_dip"]
+        weeks = (d - tech["hire_date"]).days / 7.0
+        if weeks >= e2["ramp_weeks"] or d == tech["hire_date"]:
+            return 1.0
+        frac = max(0.0, weeks / e2["ramp_weeks"])
+        return e2["start_mult"] + (1.0 - e2["start_mult"]) * frac
+
+    def _invoice(self, d, phase, job, tech, mult, m):
+        codes = TASK_CODES[job["trade"]]
+        n = self.rng.randint(2, 4) if job["line"] == "service" else len(codes)
+        picks = self.rng.sample(codes, min(n, len(codes))) if job["line"] == "service" else codes
+        inv_id = self.nid("invoice")
+        e4 = C.EVENTS["E4_supplier_increase"]
+
+        # Target the phase's average ticket, then distribute it across the chosen
+        # line items in proportion to their book prices. Keeps avg_ticket meaningful
+        # instead of an emergent accident of how many codes got picked.
+        base_ticket = (phase.avg_ticket_service if job["line"] == "service"
+                       else phase.avg_ticket_install)
+        spread = self.rng.lognormvariate(0, 0.45 if job["line"] == "service" else 0.28)
+        target = base_ticket * min(spread, 4.0) * mult
+        book_sum = sum(b for _, _, b in picks) or 1.0
+
+        items, subtotal = [], 0.0
+        for code, desc, base in picks:
+            qty = 1
+            price = target * (base / book_sum)
+            ratio = phase.material_cost_ratio[job["line"]]
+            cost = price * ratio
+            if code in EQUIP_CODES and m >= e4["month"]:
+                cost *= (1 + e4["cost_step"])
+                if m >= e4["passthrough_month"]:
+                    price *= (1 + e4["cost_step"] * e4["passthrough"])
+            items.append({"invoice_item_id": self.nid("invitem"), "invoice_id": inv_id,
+                          "task_code": code, "description": desc, "quantity": qty,
+                          "unit_price": round(price, 2), "unit_cost": round(cost, 2),
+                          "total": round(price * qty, 2)})
+            subtotal += price * qty
+        refund = self.rng.random() < C.MESS["refund_invoice_share"]
+        sign = -1 if refund else 1
+        tax = subtotal * 0.0925
+        inv = {"invoice_id": inv_id, "job_id": job["job_id"],
+               "customer_id": job["customer_id"], "invoice_date": d,
+               "subtotal": round(sign * subtotal, 2), "tax": round(sign * tax, 2),
+               "total": round(sign * (subtotal + tax), 2),
+               "status": "Paid" if not refund else "Refunded",
+               "business_unit": job["business_unit"], "line": job["line"]}
+        self.out["invoices"].append(inv)
+        for it in items:
+            if refund:
+                it["unit_price"] = -it["unit_price"]; it["total"] = -it["total"]
+            self.out["invoice_items"].append(it)
+        pay_day = d + timedelta(days=self.rng.choice([0, 0, 0, 1, 2, 7, 14]))
+        if pay_day <= self.end:
+            self.out["payments"].append({
+                "payment_id": self.nid("payment"), "invoice_id": inv_id,
+                "paid_on": pay_day, "amount": inv["total"],
+                "method": self.rng.choice(["Credit Card", "Check", "Cash", "Financing"])})
+        self.out["gl"].append({"date": pay_day, "account": "4000 Service Revenue"
+                               if job["line"] == "service" else "4100 Installation Revenue",
+                               "amount": round(sign * subtotal, 2),
+                               "memo": f"Job {job['job_number']}",
+                               "business_unit": job["business_unit"]})
+        self.out["gl"].append({"date": pay_day, "account": "5000 Materials and Equipment",
+                               "amount": -round(sum(i["unit_cost"] for i in items), 2),
+                               "memo": f"Job {job['job_number']} cost",
+                               "business_unit": job["business_unit"]})
+
+    def _timesheet(self, d, job, tech, ramp):
+        base = 8.0 if job["line"] == "install" else self.rng.uniform(1.2, 3.2)
+        hours = base / max(0.6, ramp)        # ramping techs are slower
+        self.out["timesheets"].append({
+            "timesheet_id": self.nid("ts"), "technician_id": tech["technician_id"],
+            "job_id": job["job_id"], "date": d, "hours": round(min(hours, 11.0), 2)})
+
+    def _maybe_membership(self, d, phase, job, tech, m):
+        attach = phase.membership_attach
+        e3 = C.EVENTS["E3_membership_push"]
+        if e3["from_month"] <= m <= e3["to_month"]:
+            prog = (m - e3["from_month"]) / max(1, e3["to_month"] - e3["from_month"])
+            attach = 0.07 + (phase.membership_attach - 0.07) * prog
+        if self._ramp(tech, d) < 1.0:
+            attach *= C.EVENTS["E2_new_hire_dip"]["attach_mult"]
+        if self.rng.random() >= attach:
+            return
+        plan = self.rng.choices(C.MEMBERSHIP_PLANS,
+                                weights=[p["weight"] for p in C.MEMBERSHIP_PLANS])[0]
+        aid = self.nid("agreement")
+        self.agreements[aid] = {"agreement_id": aid, "customer_id": job["customer_id"],
+                                "plan": plan["name"], "price": plan["price"],
+                                "term_months": plan["term_months"], "sold_on": d,
+                                "sold_by_id": tech["technician_id"], "state": "Active"}
+        for st in ("Sold", "Active"):
+            self.out["membership_events"].append({
+                "event_id": self.nid("mevent"), "agreement_id": aid,
+                "customer_id": job["customer_id"], "plan": plan["name"],
+                "status": st, "changed_at": d, "price": plan["price"]})
+        # FSM recognises the agreement at point of sale...
+        inv_id = self.nid("invoice")
+        self.out["invoices"].append({
+            "invoice_id": inv_id, "job_id": job["job_id"],
+            "customer_id": job["customer_id"], "invoice_date": d,
+            "subtotal": plan["price"], "tax": 0.0, "total": plan["price"],
+            "status": "Paid", "business_unit": job["business_unit"],
+            "line": "membership"})
+        self.out["invoice_items"].append({
+            "invoice_item_id": self.nid("invitem"), "invoice_id": inv_id,
+            "task_code": "MEM-AGR", "description": f"{plan['name']} service agreement",
+            "quantity": 1, "unit_price": plan["price"],
+            "unit_cost": round(plan["price"] * 0.15, 2), "total": plan["price"]})
+        self.out["payments"].append({
+            "payment_id": self.nid("payment"), "invoice_id": inv_id, "paid_on": d,
+            "amount": plan["price"], "method": self.rng.choice(["Credit Card", "Check"])})
+        # ...while QuickBooks parks it in deferred revenue and amortises monthly.
+        self.out["gl"].append({"date": d, "account": "2300 Deferred Membership Revenue",
+                               "amount": plan["price"], "memo": f"Agreement {aid}",
+                               "business_unit": job["business_unit"]})
+
+    def _maybe_callback(self, d, phase, job, tech, m):
+        rate = 0.021
+        if self._ramp(tech, d) < 1.0:
+            rate *= C.EVENTS["E2_new_hire_dip"]["callback_mult"]
+        if (tech["technician_id"] == self._degraded_tech
+                and m >= C.EVENTS["E9_tech_degrades"]["from_month"]):
+            rate *= C.EVENTS["E9_tech_degrades"]["callback_mult"]
+        if self.rng.random() >= rate:
+            return
+        back = d + timedelta(days=self.rng.randint(2, 21))
+        if back > self.end:
+            return
+        jid = self.nid("job")
+        self.out["jobs"].append({
+            "job_id": jid, "job_number": 100000 + jid, "customer_id": job["customer_id"],
+            "location_id": job["location_id"], "business_unit": job["business_unit"],
+            "job_type": "Warranty Callback", "status": "Completed", "created_on": d,
+            "scheduled_date": back, "completed_on": back,
+            "technician_id": tech["technician_id"], "campaign": "warranty",
+            "trade": job["trade"], "line": "service", "original_job_id": job["job_id"]})
+
+    # ------------------------------------------------------ renewals / close
+    def _finish_memberships(self):
+        e7 = C.EVENTS["E7_renewal_cliff"]
+        for a in self.agreements.values():
+            due = a["sold_on"] + timedelta(days=30 * a["term_months"])
+            if due > self.end:
+                continue
+            m = month_index(due, self.start)
+            rate = e7["renewal_rate"] if m >= e7["from_month"] else 0.74
+            renewed = self.rng.random() < rate
+            self.out["membership_events"].append({
+                "event_id": self.nid("mevent"), "agreement_id": a["agreement_id"],
+                "customer_id": a["customer_id"], "plan": a["plan"],
+                "status": "Renewed" if renewed else "Expired",
+                "changed_at": due, "price": a["price"]})
+            if not renewed and self.rng.random() < 0.3:
+                self.out["membership_events"].append({
+                    "event_id": self.nid("mevent"), "agreement_id": a["agreement_id"],
+                    "customer_id": a["customer_id"], "plan": a["plan"],
+                    "status": "Cancelled", "changed_at": due + timedelta(days=self.rng.randint(1, 40)),
+                    "price": a["price"]})
+
+    def _payroll(self):
+        d = self.start
+        while d <= self.end:
+            period_end = d + timedelta(days=13)
+            for t in self.techs:
+                if t["hire_date"] > period_end or (t["terminated_date"] and t["terminated_date"] < d):
+                    continue
+                hours = sum(x["hours"] for x in self.out["timesheets"]
+                            if x["technician_id"] == t["technician_id"] and d <= x["date"] <= period_end)
+                base = 80.0 if hours < 80 else hours
+                rate = 28.0 if t["role"] == "Service Technician" else 31.0
+                gross = base * rate
+                self.out["payroll"].append({
+                    "employee_name": t["legal_name"], "period_start": d,
+                    "period_end": period_end, "hours": round(base, 2),
+                    "gross_pay": round(gross, 2), "taxes": round(gross * 0.0765, 2),
+                    "net_pay": round(gross * 0.76, 2),
+                    "employer_burden": round(gross * 0.22, 2)})
+            d = period_end + timedelta(days=1)
+
+    def _monthly_pl(self):
+        by = defaultdict(lambda: defaultdict(float))
+        for g in self.out["gl"]:
+            by[g["date"].replace(day=1)][g["account"]] += g["amount"]
+        for pr in self.out["payroll"]:
+            by[pr["period_end"].replace(day=1)]["6000 Wages"] -= pr["gross_pay"] + pr["employer_burden"]
+        # amortise deferred membership revenue
+        for ev in self.out["membership_events"]:
+            if ev["status"] != "Active":
+                continue
+            per = ev["price"] / 12.0
+            for k in range(12):
+                mo = (ev["changed_at"].replace(day=1) + timedelta(days=31 * k)).replace(day=1)
+                if mo > self.end:
+                    break
+                by[mo]["4200 Membership Revenue"] += per
+                by[mo]["2300 Deferred Membership Revenue"] -= per
+        for mo in sorted(by):
+            for acct, amt in sorted(by[mo].items()):
+                self.out["pl"].append({"period": mo, "account": acct, "amount": round(amt, 2)})

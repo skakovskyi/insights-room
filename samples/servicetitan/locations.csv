@@ -1,0 +1,21 @@
+id,customer_id,active,name,street,unit,city,state,zip,country,latitude,longitude,tax_zone_id,zone_name,memo,created_on,modified_on,created_by_id,tag_type_ids
+311020,248013,true,Gregory Hinnant,4412 Wyndfall Way,,Raleigh,NC,27613,USA,35.9012,-78.7104,1,North Raleigh,,2023-12-11T15:41:24Z,2023-12-11T15:41:24Z,8041,
+311035,248027,true,Tonya Braswell,118 Bent Creek Dr,,Cary,NC,27513,USA,35.7915,-78.8102,1,Cary/Apex,Gate code 4417,2024-01-09T13:22:06Z,2025-02-11T14:30:19Z,8041,
+311049,248041,true,Michael Ferrell,2209 Litchford Rd,,Raleigh,NC,27615,USA,35.8641,-78.5903,1,North Raleigh,,2024-02-02T19:08:53Z,2024-02-02T19:08:53Z,8052,
+311064,248056,true,Oakhurst - Glenwood Place #104,3820 Glenwood Ave,Apt 104,Raleigh,NC,27612,USA,35.8371,-78.6904,1,North Raleigh,Tenant occupied - call before arrival,2024-02-27T17:02:11Z,2024-02-27T17:02:11Z,8052,88
+311065,248056,true,Oakhurst - Glenwood Place #212,3820 Glenwood Ave,Apt 212,Raleigh,NC,27612,USA,35.8371,-78.6904,1,North Raleigh,Tenant occupied - call before arrival,2024-02-27T17:04:38Z,2024-02-27T17:04:38Z,8052,88
+311066,248056,true,Oakhurst - Trailwood Duplex A,1142 Trailwood Dr,Unit A,Raleigh,NC,27606,USA,35.7712,-78.6918,1,South Raleigh/Garner,Unit on roof - ladder needed,2024-02-27T17:06:52Z,2026-03-02T15:11:40Z,8052,88
+311067,248056,false,Oakhurst - Office,1300 Six Forks Rd,Ste 220,Raleigh,NC,27609,USA,35.8284,-78.6411,1,North Raleigh,Billing address only - no service,2024-02-27T16:55:32Z,2025-01-14T19:22:08Z,8052,
+311081,248072,true,Robert Vasquez,907 Shadowbrook Ln,,Garner,NC,27529,USA,35.7021,-78.6142,1,South Raleigh/Garner,Dog in back yard,2024-03-18T14:22:09Z,2024-03-18T14:22:09Z,8041,
+311098,248090,true,Alicia Kornegay,5106 Hollymont Dr,,Holly Springs,NC,27540,USA,35.6512,-78.8334,1,Cary/Apex,,2024-04-22T12:30:21Z,2024-04-22T12:30:21Z,8041,
+311121,248114,true,Stroud Residence,731 Olive Chapel Rd,,Apex,NC,27502,USA,35.7318,-78.8702,1,Cary/Apex,,2024-06-03T18:12:46Z,2024-06-03T18:12:46Z,8063,
+311122,248114,true,Stroud Rental - Saunders St,204 Saunders St,,Apex,NC,27502,USA,35.7290,-78.8511,1,Cary/Apex,Key in lockbox 0914,2024-10-19T14:38:02Z,2024-10-19T14:38:02Z,8063,88
+311145,248137,true,Priya Raghunathan,1024 Davis Dr,,Cary,NC,27519,USA,35.8204,-78.8615,1,Cary/Apex,,2024-07-15T14:05:13Z,2024-07-15T14:05:13Z,8063,
+311177,248168,true,Curtis Maready,3317 Buffaloe Rd,,Raleigh,NC,27616,USA,35.8552,-78.5421,1,North Raleigh,,2024-09-02T11:47:40Z,2024-09-02T11:47:40Z,8041,
+311209,248201,true,Sheila Pridgen,612 Spring Forest Rd,,Raleigh,NC,27609,USA,35.8498,-78.6005,1,North Raleigh,,2024-11-11T20:31:57Z,2024-11-11T20:31:57Z,8052,
+311253,248244,true,Jeffrey Okonkwo,2805 Ten Ten Rd,,Apex,NC,27539,USA,35.6903,-78.8012,1,Cary/Apex,,2025-02-19T17:04:24Z,2025-02-19T17:04:24Z,8063,
+311299,248290,true,Hannah Teague,419 Flint Ridge Dr,,Wake Forest,NC,27587,USA,35.9705,-78.5218,1,Wake Forest,,2025-05-28T13:19:09Z,2025-05-28T13:19:09Z,8071,
+311340,248331,true,Brightleaf Dental Partners,4030 Wake Forest Rd,Ste 110,Raleigh,NC,27609,USA,35.8402,-78.6118,1,North Raleigh,After-hours access through rear door,2025-08-14T15:52:43Z,2025-08-14T15:52:43Z,8071,204
+311386,248377,false,Marcus Deberry,1517 Rock Quarry Rd,,Raleigh,NC,27610,USA,35.7498,-78.6002,1,South Raleigh/Garner,,2025-11-06T16:28:16Z,2026-04-07T13:55:22Z,8071,
+311411,248402,true,Lindsay Crumpler,208 Covered Bridge Rd,,Clayton,NC,27527,USA,35.6504,-78.4218,2,Clayton/Johnston,,2026-06-24T14:11:35Z,2026-06-24T14:11:35Z,8088,
+311427,248418,true,BOB VASQUEZ,907 Shadowbrook Lane,,Garner,NC,27529,USA,35.7021,-78.6142,1,South Raleigh/Garner,,2026-08-03T13:05:50Z,2026-08-03T13:05:50Z,8088,

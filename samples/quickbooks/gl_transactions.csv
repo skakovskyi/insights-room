@@ -1,0 +1,32 @@
+"Blue Ridge Heating, Cooling & Plumbing, Inc.",,,,,,,,
+Transaction Detail by Account,,,,,,,,
+November 1 - December 5 2026,,,,,,,,
+,,,,,,,,
+Date,Transaction Type,Num,Name,Memo/Description,Account,Class,Split,Amount
+11/02/2026,Journal Entry,ST-4471,,ServiceTitan JE Summary - batch 4471 - invoiced revenue 10/26-11/01,4100 Service Revenue - HVAC,HVAC:Service,-Split-,"31,480.00"
+11/02/2026,Journal Entry,ST-4471,,ServiceTitan JE Summary - batch 4471 - invoiced revenue 10/26-11/01,4200 Installation Revenue - HVAC,HVAC:Install,-Split-,"38,215.00"
+11/02/2026,Journal Entry,ST-4471,,ServiceTitan JE Summary - batch 4471 - sales tax collected,2250 Sales Tax Payable,,-Split-,"4,879.31"
+11/02/2026,Journal Entry,ST-4471,,ServiceTitan JE Summary - batch 4471 - accounts receivable,1200 Accounts Receivable,,-Split-,"74,574.31"
+11/02/2026,Journal Entry,ST-4471,,ServiceTitan JE Summary - batch 4471 - cost of sales,5100 Materials and Supplies,HVAC:Service,-Split-,"6,890.45"
+11/03/2026,Bill,884213,Ferguson Enterprises,PO 11821 - copper fittings and 3/4 PEX,5100 Materials and Supplies,Plumbing:Service,2100 Accounts Payable,"4,112.78"
+11/04/2026,Bill,INV-556701,Carrier Enterprise,2 x 3-ton 16 SEER2 condenser and coil,5150 Equipment Purchases,HVAC:Install,2100 Accounts Payable,"9,845.00"
+11/05/2026,Expense,,Shell Fleet Card,Fleet fuel 10/29 - 11/04,6310 Fuel,,1050 Operating Checking,"1,642.19"
+11/06/2026,Journal Entry,DEF-2026-11,,Recognize earned membership revenue - 1284 active agreements,2400 Deferred Revenue - Maintenance Agreements,,4300 Maintenance Agreement Revenue,"(10,733.00)"
+11/06/2026,Journal Entry,DEF-2026-11,,Recognize earned membership revenue - 1284 active agreements,4300 Maintenance Agreement Revenue,,2400 Deferred Revenue - Maintenance Agreements,"10,733.00"
+11/09/2026,Journal Entry,ST-4486,,ServiceTitan JE Summary - batch 4486 - membership sales deferred,2400 Deferred Revenue - Maintenance Agreements,,-Split-,"8,460.00"
+11/10/2026,Deposit,,,Daily card settlement 11/09 - net of processor fees,1050 Operating Checking,,-Split-,"18,204.66"
+11/10/2026,Deposit,,,Merchant processing fees 11/09,6750 Bank and Merchant Fees,,1050 Operating Checking,543.12
+11/13/2026,Journal Entry,PR-2026-23,,Payroll 11/02-11/15 - field wages,5200 Direct Labor - Field Technicians,,-Split-,"49,855.91"
+11/13/2026,Journal Entry,PR-2026-23,,Payroll 11/02-11/15 - employer taxes and workers comp,5250 Labor Burden - Field,,-Split-,"11,284.40"
+11/13/2026,Journal Entry,PR-2026-23,,Payroll 11/02-11/15 - office and admin wages,6150 Office Salaries and Wages,Overhead,-Split-,"13,509.93"
+11/16/2026,Credit Memo,1049-CM,"Hartley, Dianne",Refund - compressor failed 9 days after install - goodwill,4900 Discounts and Refunds,HVAC:Install,1200 Accounts Receivable,"(1,850.00)"
+11/17/2026,Invoice,2211,Meadowbrook HOA,Entered directly in QBO - not in ServiceTitan - annual boiler contract,4110 Service Revenue - Plumbing,,1200 Accounts Receivable,"3,400.00"
+11/18/2026,Bill,9931-B,Mitchell Mechanical LLC,Subcontract - crane set rooftop unit 1140 Ellsworth,5300 Subcontracted Labor,HVAC:Install,2100 Accounts Payable,"2,750.00"
+11/20/2026,Check,10447,City of Ridgeview,Mechanical permits - 14 jobs November,5400 Permits and Inspection Fees,,1050 Operating Checking,868.00
+11/23/2026,Journal Entry,ADJ-2026-11,,Reclass - equipment miscoded to materials by AP clerk,5150 Equipment Purchases,HVAC:Install,5100 Materials and Supplies,"7,240.00"
+11/23/2026,Journal Entry,ADJ-2026-11,,Reclass - equipment miscoded to materials by AP clerk,5100 Materials and Supplies,HVAC:Install,5150 Equipment Purchases,"(7,240.00)"
+11/30/2026,Journal Entry,WIP-2026-11,,Accrue completed-not-invoiced work in progress at month end,1250 Unbilled Revenue,,4200 Installation Revenue - HVAC,"22,615.00"
+12/01/2026,Journal Entry,ST-4502,,ServiceTitan JE Summary - batch 4502 - invoiced revenue 11/23-11/29,4100 Service Revenue - HVAC,HVAC:Service,-Split-,"35,902.00"
+12/02/2026,Expense,,Google Ads,November search campaigns,6100 Advertising and Marketing,Overhead,2150 Company Credit Card,"14,880.00"
+12/03/2026,Bill Payment (Check),10461,Ferguson Enterprises,Pay bills 884213 884515 884690,2100 Accounts Payable,,1050 Operating Checking,"11,204.56"
+12/04/2026,Journal Entry,PR-2026-24,,Payroll 11/16-11/29 - field wages,5200 Direct Labor - Field Technicians,,-Split-,"49,855.91"

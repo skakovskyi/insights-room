@@ -1,0 +1,22 @@
+id,customer_membership_id,customer_id,location_id,membership_type_id,membership_type_name,event_type,from_status,to_status,status_change_as_of,activation_method,sold_on,sold_by_id,duration_months,billing_frequency,recurring_price,renewal_duration_months,renewal_billing_frequency,next_scheduled_bill_date,renewed_from_membership_id,renewed_to_membership_id,invoice_id,created_on,modified_on
+70101,9014,248013,311020,501,Comfort Club - HVAC Annual,Sold,,Active,2025-06-18,New Sale,2025-06-18,14155,12,Monthly,18.95,12,Monthly,2025-07-18,,,883142,2025-06-18T20:14:03Z,2025-06-18T20:14:03Z
+70104,9021,248027,311035,502,Comfort Club Plus - HVAC + Plumbing,Sold,,Active,2025-07-02,New Sale,2025-07-02,14102,12,Monthly,29.95,12,Monthly,2025-08-02,,,883604,2025-07-02T18:41:55Z,2025-07-02T18:41:55Z
+70109,9033,248041,311049,501,Comfort Club - HVAC Annual,Sold,,Active,2025-08-20,New Sale,2025-08-20,14108,12,Monthly,18.95,12,Monthly,2025-09-20,,,884219,2025-08-20T16:22:30Z,2025-08-20T16:22:30Z
+70113,9047,248114,311121,503,HVAC Maintenance Agreement - Annual Prepaid,Sold,,Active,2025-09-09,New Sale,2025-09-09,14124,12,Upfront,199.00,12,Upfront,,,,884677,2025-09-09T19:33:02Z,2025-09-09T19:33:02Z
+70117,9052,248090,311098,504,Comfort Club - Ongoing,Sold,,Active,2025-10-01,New Sale,2025-10-01,14155,,Monthly,19.95,,,2026-12-01,,,884991,2025-10-01T17:45:00Z,2026-11-01T06:00:07Z
+70122,9061,248056,311064,502,Comfort Club Plus - HVAC + Plumbing,Sold,,Active,2025-11-12,New Sale,2025-11-12,14131,12,Quarterly,89.85,12,Quarterly,2026-02-12,,,885402,2025-11-12T15:08:41Z,2026-08-12T06:00:10Z
+70140,9033,248041,311049,501,Comfort Club - HVAC Annual,Suspended,Active,Suspended,2026-01-15,,2025-08-20,14108,12,Monthly,18.95,12,Monthly,,,,,2026-01-15T06:00:08Z,2026-01-15T06:00:08Z
+70142,9103,248137,311145,501,Comfort Club - HVAC Annual,Sold,,Active,2026-01-21,New Sale,2026-01-21,14164,12,Monthly,21.95,12,Monthly,2026-02-21,,,887112,2026-01-21T18:14:27Z,2026-01-21T18:14:27Z
+70145,9033,248041,311049,501,Comfort Club - HVAC Annual,Reactivated,Suspended,Active,2026-02-03,,2025-08-20,14108,12,Monthly,18.95,12,Monthly,2026-02-20,,,,2026-02-03T14:51:19Z,2026-02-03T14:51:19Z
+70147,9118,248168,311177,501,Comfort Club - HVAC Annual,Manual,,Active,2026-02-14,Manual,,,12,Monthly,21.95,12,Monthly,2026-12-14,,,,2026-02-14T15:20:40Z,2026-11-14T06:00:06Z
+70151,9021,248027,311035,502,Comfort Club Plus - HVAC + Plumbing,Canceled,Active,Canceled,2026-03-11,,2025-07-02,14102,12,Monthly,29.95,12,Monthly,,,,888431,2026-03-11T18:02:50Z,2026-03-11T18:02:50Z
+70175,9172,248244,311253,501,Comfort Club - HVAC Annual,Sold,,Active,2026-05-12,New Sale,2026-05-12,14163,12,Monthly,21.95,12,Monthly,2026-06-12,,,890218,2026-05-12T16:48:09Z,2026-05-12T16:48:09Z
+70168,9014,248013,311020,501,Comfort Club - HVAC Annual,Expired,Active,Expired,2026-06-18,,2025-06-18,14155,12,Monthly,18.95,12,Monthly,,,9188,,2026-06-18T06:00:11Z,2026-06-18T06:00:11Z
+70169,9188,248013,311020,501,Comfort Club - HVAC Annual,Renewed,,Active,2026-06-18,Renewal,2026-06-18,,12,Monthly,21.95,12,Monthly,2026-12-18,9014,,891077,2026-06-18T06:00:14Z,2026-11-18T06:00:09Z
+70188,9205,248402,311411,501,Comfort Club - HVAC Annual,Sold,,Active,2026-07-08,New Sale,2026-07-08,14203,12,Monthly,21.95,12,Monthly,2026-12-08,,,891544,2026-07-08T19:40:11Z,2026-11-08T06:00:08Z
+70181,9033,248041,311049,501,Comfort Club - HVAC Annual,Expired,Active,Expired,2026-08-20,,2025-08-20,14108,12,Monthly,18.95,12,Monthly,,,,,2026-08-20T06:00:12Z,2026-08-20T06:00:12Z
+70185,9047,248114,311121,503,HVAC Maintenance Agreement - Annual Prepaid,Expired,Active,Expired,2026-09-09,,2025-09-09,14124,12,Upfront,199.00,12,Upfront,,,,,2026-09-09T06:00:08Z,2026-09-09T06:00:08Z
+70192,9172,248244,311253,501,Comfort Club - HVAC Annual,Suspended,Active,Suspended,2026-10-15,,2026-05-12,14163,12,Monthly,21.95,12,Monthly,,,,,2026-10-15T06:00:09Z,2026-10-15T06:00:09Z
+70194,9103,248137,311145,501,Comfort Club - HVAC Annual,Canceled,Active,Canceled,2026-11-02,,2026-01-21,14164,12,Monthly,21.95,12,Monthly,,,,,2026-11-02T19:33:22Z,2026-11-02T19:33:22Z
+70196,9061,248056,311064,502,Comfort Club Plus - HVAC + Plumbing,Expired,Active,Expired,2026-11-12,,2025-11-12,14131,12,Quarterly,89.85,12,Quarterly,,,9208,,2026-11-12T06:00:09Z,2026-11-12T06:00:09Z
+70197,9208,248056,311064,502,Comfort Club Plus - HVAC + Plumbing,Renewed,,Active,2026-11-12,Renewal,2026-11-12,,12,Quarterly,97.95,12,Quarterly,2027-02-12,9061,,893115,2026-11-12T06:00:13Z,2026-11-12T06:00:13Z

@@ -1,0 +1,17 @@
+id,active,name,type,street,unit,city,state,zip,country,latitude,longitude,balance,do_not_mail,do_not_service,has_active_membership,created_on,modified_on,created_by_id,tag_type_ids,primary_phone,primary_email,custom_legacy_id
+248013,true,Gregory Hinnant,Residential,4412 Wyndfall Way,,Raleigh,NC,27613,USA,35.9012,-78.7104,0.00,false,false,true,2023-12-11T15:41:22Z,2026-06-18T20:14:09Z,8041,,919-555-0138,ghinnant@example.com,
+248027,true,Tonya Braswell,Residential,118 Bent Creek Dr,,Cary,NC,27513,USA,35.7915,-78.8102,0.00,false,false,false,2024-01-09T13:22:04Z,2026-03-11T18:02:55Z,8041,17,919-555-0274,tbraswell@example.com,
+248041,true,Michael Ferrell,Residential,2209 Litchford Rd,,Raleigh,NC,27615,USA,35.8641,-78.5903,0.00,false,false,false,2024-02-02T19:08:51Z,2026-08-20T06:00:12Z,8052,,919-555-0319,,
+248056,true,Oakhurst Property Group LLC,Commercial,1300 Six Forks Rd,Ste 220,Raleigh,NC,27609,USA,35.8284,-78.6411,1842.75,false,false,true,2024-02-27T16:55:30Z,2026-11-30T22:10:41Z,8052,204,919-555-0402,ap@oakhurstpg.example.com,AC-44120
+248072,true,Robert Vasquez,Residential,907 Shadowbrook Ln,,Garner,NC,27529,USA,35.7021,-78.6142,0.00,false,false,false,2024-03-18T14:22:07Z,2024-03-18T14:22:07Z,8041,,919-555-0188,,
+248090,true,Alicia Kornegay,Residential,5106 Hollymont Dr,,Holly Springs,NC,27540,USA,35.6512,-78.8334,0.00,true,false,true,2024-04-22T12:30:19Z,2026-11-01T06:00:07Z,8041,,919-555-0455,akornegay@example.com,
+248114,true,Dale & Patricia Stroud,Residential,731 Olive Chapel Rd,,Apex,NC,27502,USA,35.7318,-78.8702,0.00,false,false,false,2024-06-03T18:12:44Z,2026-09-09T06:00:08Z,8063,,919-555-0521,pstroud@example.com,
+248137,true,Priya Raghunathan,Residential,1024 Davis Dr,,Cary,NC,27519,USA,35.8204,-78.8615,0.00,false,false,false,2024-07-15T14:05:11Z,2026-11-02T19:33:27Z,8063,,919-555-0607,praghunathan@example.com,
+248168,true,Curtis Maready,Residential,3317 Buffaloe Rd,,Raleigh,NC,27616,USA,35.8552,-78.5421,0.00,false,false,true,2024-09-02T11:47:38Z,2026-11-14T06:00:06Z,8041,,919-555-0712,,
+248201,true,"Pridgen, Sheila Ann",Residential,612 Spring Forest Rd,,Raleigh,NC,27609,USA,35.8498,-78.6005,0.00,false,false,false,2024-11-11T20:31:55Z,2026-04-02T14:18:09Z,8052,,919-555-0833,,
+248244,true,Jeffrey Okonkwo,Residential,2805 Ten Ten Rd,,Apex,NC,27539,USA,35.6903,-78.8012,21.95,false,false,false,2025-02-19T17:04:22Z,2026-10-15T06:00:11Z,8063,,919-555-0914,jokonkwo@example.com,
+248290,true,Hannah Teague,Residential,419 Flint Ridge Dr,,Wake Forest,NC,27587,USA,35.9705,-78.5218,0.00,false,false,false,2025-05-28T13:19:07Z,2025-05-28T13:19:07Z,8071,,919-555-1021,hteague@example.com,
+248331,true,Brightleaf Dental Partners,Commercial,4030 Wake Forest Rd,Ste 110,Raleigh,NC,27609,USA,35.8402,-78.6118,0.00,false,false,false,2025-08-14T15:52:41Z,2026-05-19T18:07:33Z,8071,204,919-555-1130,office@brightleafdental.example.com,
+248377,false,Marcus Deberry,Residential,1517 Rock Quarry Rd,,Raleigh,NC,27610,USA,35.7498,-78.6002,0.00,false,true,false,2025-11-06T16:28:14Z,2026-04-07T13:55:20Z,8071,,919-555-1247,,
+248402,true,Lindsay Crumpler,Residential,208 Covered Bridge Rd,,Clayton,NC,27527,USA,35.6504,-78.4218,0.00,false,false,true,2026-06-24T14:11:33Z,2026-11-08T06:00:08Z,8088,,919-555-1358,lcrumpler@example.com,
+248418,true,BOB VASQUEZ,Residential,907 Shadowbrook Lane,,Garner,NC,27529,USA,35.7021,-78.6142,214.50,false,false,false,2026-08-03T13:05:48Z,2026-08-19T16:22:07Z,8088,,984-555-0661,bvasquez@example.com,

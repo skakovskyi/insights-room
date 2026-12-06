@@ -1,0 +1,1152 @@
+{
+  "_README": [
+    "Native ServiceTitan v2 export-API response shapes for the same records that the",
+    "sibling CSV files contain. Each block is one page from the matching /export/ feed.",
+    "The CSVs in this directory are a flattening of exactly these objects: dotted CSV",
+    "column names (customer.id, batch.number) are the nested objects shown here, and",
+    "the payments.csv appliedTo column packs the appliedTo[] array below as",
+    "invoiceId|amount|appliedOn triples separated by semicolons.",
+    "Note the money fields: in the accounting module they are JSON STRINGS; in the",
+    "salestech (estimates) module they are JSON NUMBERS. That is ServiceTitan, not a typo."
+  ],
+  "GET /jpm/v2/tenant/{tenant}/export/jobs": {
+    "hasMore": false,
+    "continueFrom": "2026-06-05T00:00:00Z|1043019",
+    "data": [
+      {
+        "id": 1043011,
+        "jobNumber": "28411",
+        "projectId": null,
+        "customerId": 2604311,
+        "locationId": 2704311,
+        "jobStatus": "Completed",
+        "completedOn": "2026-06-02T21:48:00Z",
+        "businessUnitId": 10001,
+        "jobTypeId": 20101,
+        "priority": "Normal",
+        "campaignId": 30002,
+        "appointmentCount": 1,
+        "firstAppointmentId": 1092011,
+        "lastAppointmentId": 1092011,
+        "recallForId": null,
+        "warrantyId": null,
+        "jobGeneratedLeadSource": null,
+        "noCharge": false,
+        "notificationsEnabled": true,
+        "createdOn": "2026-06-02T14:14:00Z",
+        "createdById": 142003,
+        "modifiedOn": "2026-06-02T22:23:00Z",
+        "tagTypeIds": [
+          1201
+        ],
+        "leadCallId": 8810412,
+        "bookingId": null,
+        "soldById": null,
+        "customerPo": "",
+        "invoiceId": 1118011,
+        "membershipId": null,
+        "total": "618.60",
+        "summary": "No cooling upstairs. Unit running but blowing warm.",
+        "customFields": [],
+        "externalData": [],
+        "active": true
+      },
+      {
+        "id": 1043014,
+        "jobNumber": "28414",
+        "projectId": null,
+        "customerId": 2604318,
+        "locationId": 2704318,
+        "jobStatus": "Completed",
+        "completedOn": "2026-06-06T00:12:00Z",
+        "businessUnitId": 10001,
+        "jobTypeId": 20101,
+        "priority": "High",
+        "campaignId": 30001,
+        "appointmentCount": 2,
+        "firstAppointmentId": 1092014,
+        "lastAppointmentId": 1092015,
+        "recallForId": null,
+        "warrantyId": null,
+        "jobGeneratedLeadSource": null,
+        "noCharge": false,
+        "notificationsEnabled": true,
+        "createdOn": "2026-06-03T12:41:00Z",
+        "createdById": 142006,
+        "modifiedOn": "2026-06-06T00:47:00Z",
+        "tagTypeIds": [
+          1201,
+          1208
+        ],
+        "leadCallId": 8810457,
+        "bookingId": null,
+        "soldById": null,
+        "customerPo": "",
+        "invoiceId": 1118014,
+        "membershipId": null,
+        "total": "1783.37",
+        "summary": "System down completely. Customer has infant in home.",
+        "customFields": [],
+        "externalData": [],
+        "active": true
+      },
+      {
+        "id": 1043019,
+        "jobNumber": "28419",
+        "projectId": null,
+        "customerId": 2604327,
+        "locationId": 2704327,
+        "jobStatus": "Completed",
+        "completedOn": "2026-06-08T20:36:00Z",
+        "businessUnitId": 10001,
+        "jobTypeId": 20108,
+        "priority": "Low",
+        "campaignId": 30003,
+        "appointmentCount": 1,
+        "firstAppointmentId": 1092019,
+        "lastAppointmentId": 1092019,
+        "recallForId": null,
+        "warrantyId": null,
+        "jobGeneratedLeadSource": null,
+        "noCharge": true,
+        "notificationsEnabled": true,
+        "createdOn": "2026-06-04T18:02:00Z",
+        "createdById": 142003,
+        "modifiedOn": "2026-06-08T21:11:00Z",
+        "tagTypeIds": [
+          1215
+        ],
+        "leadCallId": null,
+        "bookingId": null,
+        "soldById": null,
+        "customerPo": "",
+        "invoiceId": 1118019,
+        "membershipId": 9400127,
+        "total": "0.00",
+        "summary": "Comfort Club spring cooling tune-up, 1 of 2 visits.",
+        "customFields": [],
+        "externalData": [],
+        "active": true
+      }
+    ]
+  },
+  "GET /jpm/v2/tenant/{tenant}/export/appointments": {
+    "hasMore": false,
+    "continueFrom": "2026-06-05T00:00:00Z|1092019",
+    "data": [
+      {
+        "id": 1092011,
+        "jobId": 1043011,
+        "appointmentNumber": "28411-1",
+        "start": "2026-06-02T13:00:00Z",
+        "end": "2026-06-02T15:00:00Z",
+        "arrivalWindowStart": "2026-06-02T13:00:00Z",
+        "arrivalWindowEnd": "2026-06-02T17:00:00Z",
+        "status": "Done",
+        "specialInstructions": null,
+        "createdOn": "2026-06-02T14:14:00Z",
+        "modifiedOn": "2026-06-02T15:25:00Z",
+        "customerId": 2604311,
+        "unused": false,
+        "createdById": 142003,
+        "isConfirmed": true,
+        "active": true
+      },
+      {
+        "id": 1092014,
+        "jobId": 1043014,
+        "appointmentNumber": "28414-1",
+        "start": "2026-06-03T15:00:00Z",
+        "end": "2026-06-03T17:15:00Z",
+        "arrivalWindowStart": "2026-06-03T15:00:00Z",
+        "arrivalWindowEnd": "2026-06-03T19:00:00Z",
+        "status": "Done",
+        "specialInstructions": "Infant in home, flag as priority.",
+        "createdOn": "2026-06-03T12:41:00Z",
+        "modifiedOn": "2026-06-03T17:40:00Z",
+        "customerId": 2604318,
+        "unused": false,
+        "createdById": 142006,
+        "isConfirmed": true,
+        "active": true
+      },
+      {
+        "id": 1092015,
+        "jobId": 1043014,
+        "appointmentNumber": "28414-2",
+        "start": "2026-06-05T13:00:00Z",
+        "end": "2026-06-05T15:30:00Z",
+        "arrivalWindowStart": null,
+        "arrivalWindowEnd": null,
+        "status": "Done",
+        "specialInstructions": "Return with TXV, parts on truck.",
+        "createdOn": "2026-06-03T13:41:00Z",
+        "modifiedOn": "2026-06-05T15:55:00Z",
+        "customerId": 2604318,
+        "unused": false,
+        "createdById": 142006,
+        "isConfirmed": true,
+        "active": true
+      }
+    ]
+  },
+  "GET /dispatch/v2/tenant/{tenant}/export/appointment-assignments": {
+    "hasMore": false,
+    "continueFrom": "2026-06-05T00:00:00Z|7310205",
+    "data": [
+      {
+        "id": 7310201,
+        "technicianId": 155012,
+        "technicianName": "Marcus Delgado",
+        "assignedById": 142003,
+        "assignedOn": "2026-06-02T14:19:00Z",
+        "status": "Done",
+        "isPaused": false,
+        "jobId": 1043011,
+        "appointmentId": 1092011,
+        "createdOn": "2026-06-02T14:19:00Z",
+        "modifiedOn": "2026-06-02T15:25:00Z",
+        "active": true
+      },
+      {
+        "id": 7310202,
+        "technicianId": 155018,
+        "technicianName": "Travis Lemke",
+        "assignedById": 142006,
+        "assignedOn": "2026-06-03T12:46:00Z",
+        "status": "Done",
+        "isPaused": false,
+        "jobId": 1043014,
+        "appointmentId": 1092014,
+        "createdOn": "2026-06-03T12:46:00Z",
+        "modifiedOn": "2026-06-03T17:40:00Z",
+        "active": true
+      },
+      {
+        "id": 7310203,
+        "technicianId": 155018,
+        "technicianName": "Travis Lemke",
+        "assignedById": 142006,
+        "assignedOn": "2026-06-03T13:46:00Z",
+        "status": "Done",
+        "isPaused": false,
+        "jobId": 1043014,
+        "appointmentId": 1092015,
+        "createdOn": "2026-06-03T13:46:00Z",
+        "modifiedOn": "2026-06-05T15:55:00Z",
+        "active": true
+      },
+      {
+        "id": 7310204,
+        "technicianId": 155051,
+        "technicianName": "Jarrod Pena",
+        "assignedById": 142003,
+        "assignedOn": "2026-06-04T18:07:00Z",
+        "status": "Done",
+        "isPaused": false,
+        "jobId": 1043019,
+        "appointmentId": 1092019,
+        "createdOn": "2026-06-04T18:07:00Z",
+        "modifiedOn": "2026-06-08T16:55:00Z",
+        "active": true
+      }
+    ]
+  },
+  "GET /salestech/v2/tenant/{tenant}/export/estimates": {
+    "hasMore": false,
+    "continueFrom": "2026-06-20T00:00:00Z|690111",
+    "data": [
+      {
+        "id": 690101,
+        "jobId": 1043027,
+        "projectId": null,
+        "locationId": 2704334,
+        "customerId": 2604334,
+        "name": "Better - 3 Ton 14.3 SEER2 Split System with Smart Stat",
+        "jobNumber": "28427",
+        "status": {
+          "value": 2,
+          "name": "Sold"
+        },
+        "reviewStatus": "Approved",
+        "summary": null,
+        "createdOn": "2026-06-09T23:20:00Z",
+        "modifiedOn": "2026-06-10T16:50:00Z",
+        "soldOn": "2026-06-10T16:40:00Z",
+        "soldBy": 155029,
+        "createdById": 155029,
+        "active": true,
+        "items": [],
+        "externalLinks": [],
+        "subtotal": 13179.0,
+        "tax": 1087.27,
+        "vendorTaxCost": 0.0,
+        "businessUnitId": 10002,
+        "businessUnitName": "HVAC Install",
+        "isRecommended": true,
+        "budgetCodeId": null,
+        "isChangeOrder": false,
+        "proposalTagName": "Residential Replacement",
+        "depositAmount": 1500.0,
+        "depositPercent": null,
+        "requireDepositOnSignature": true
+      },
+      {
+        "id": 690102,
+        "jobId": 1043022,
+        "projectId": null,
+        "locationId": 2704334,
+        "customerId": 2604334,
+        "name": "Good - 3 Ton 13.4 SEER2 Single Stage",
+        "jobNumber": "28422",
+        "status": {
+          "value": 3,
+          "name": "Dismissed"
+        },
+        "reviewStatus": "None",
+        "summary": null,
+        "createdOn": "2026-06-09T23:20:00Z",
+        "modifiedOn": "2026-06-09T23:30:00Z",
+        "soldOn": null,
+        "soldBy": 155029,
+        "createdById": 155029,
+        "active": true,
+        "items": [],
+        "externalLinks": [],
+        "subtotal": 10840.0,
+        "tax": 894.3,
+        "vendorTaxCost": 0.0,
+        "businessUnitId": 10002,
+        "businessUnitName": "HVAC Install",
+        "isRecommended": false,
+        "budgetCodeId": null,
+        "isChangeOrder": false,
+        "proposalTagName": "Residential Replacement",
+        "depositAmount": null,
+        "depositPercent": null,
+        "requireDepositOnSignature": false
+      },
+      {
+        "id": 690103,
+        "jobId": 1043022,
+        "projectId": null,
+        "locationId": 2704334,
+        "customerId": 2604334,
+        "name": "Best - 3 Ton 17 SEER2 Variable Speed with IAQ",
+        "jobNumber": "28422",
+        "status": {
+          "value": 3,
+          "name": "Dismissed"
+        },
+        "reviewStatus": "None",
+        "summary": null,
+        "createdOn": "2026-06-09T23:22:00Z",
+        "modifiedOn": "2026-06-09T23:32:00Z",
+        "soldOn": null,
+        "soldBy": 155029,
+        "createdById": 155029,
+        "active": true,
+        "items": [],
+        "externalLinks": [],
+        "subtotal": 17420.0,
+        "tax": 1437.15,
+        "vendorTaxCost": 0.0,
+        "businessUnitId": 10002,
+        "businessUnitName": "HVAC Install",
+        "isRecommended": false,
+        "budgetCodeId": null,
+        "isChangeOrder": false,
+        "proposalTagName": "Residential Replacement",
+        "depositAmount": null,
+        "depositPercent": null,
+        "requireDepositOnSignature": false
+      }
+    ]
+  },
+  "GET /accounting/v2/tenant/{tenant}/export/invoices": {
+    "hasMore": false,
+    "continueFrom": "2026-06-27T00:00:00Z|1118067",
+    "data": [
+      {
+        "id": 1118011,
+        "syncStatus": "Exported",
+        "referenceNumber": "28411",
+        "invoiceDate": "2026-06-02T05:00:00Z",
+        "dueDate": "2026-06-02T05:00:00Z",
+        "subTotal": "579.00",
+        "salesTax": "39.60",
+        "salesTaxCode": {
+          "id": 41,
+          "name": "Fort Worth 8.25%",
+          "taxRate": 8.25
+        },
+        "total": "618.60",
+        "balance": "0.00",
+        "invoiceType": {
+          "id": 1,
+          "name": "Service"
+        },
+        "customer": {
+          "id": 2604311,
+          "name": "Deanna Whitfield"
+        },
+        "customerAddress": {
+          "street": "4418 Westridge Ave",
+          "unit": null,
+          "city": "Fort Worth",
+          "state": "TX",
+          "zip": "76116",
+          "country": "USA"
+        },
+        "location": {
+          "id": 2704311,
+          "name": "4418 Westridge Ave"
+        },
+        "locationAddress": {
+          "street": "4418 Westridge Ave",
+          "unit": null,
+          "city": "Fort Worth",
+          "state": "TX",
+          "zip": "76116",
+          "country": "USA"
+        },
+        "businessUnit": {
+          "id": 10001,
+          "name": "HVAC Service"
+        },
+        "termName": "Due on receipt",
+        "createdBy": "Shanice Boyd",
+        "batch": {
+          "id": 8821,
+          "number": "2026-06-W1",
+          "name": "Week of Jun 1 2026"
+        },
+        "depositedOn": "2026-06-02T05:00:00Z",
+        "createdOn": "2026-06-02T19:48:00Z",
+        "modifiedOn": "2026-06-03T01:48:00Z",
+        "adjustmentToId": null,
+        "job": {
+          "id": 1043011,
+          "number": "28411",
+          "type": "AC Repair"
+        },
+        "projectId": null,
+        "royalty": null,
+        "employeeInfo": {
+          "id": 155012,
+          "name": "Marcus Delgado",
+          "modifiedOn": "2026-06-03T01:48:00Z"
+        },
+        "commissionEligibilityDate": "2026-06-02",
+        "sentStatus": "Sent",
+        "reviewStatus": "Reviewed",
+        "assignedTo": null,
+        "summary": "No cooling upstairs. Unit running but blowing warm.",
+        "items": [
+          {
+            "id": 8502001,
+            "description": "Diagnostic Fee - HVAC",
+            "quantity": "1.00",
+            "cost": "0.00",
+            "totalCost": "0.00",
+            "inventoryLocation": null,
+            "price": "99.00",
+            "type": "Service",
+            "skuName": "HV-DIAG",
+            "skuId": 51101,
+            "total": "99.00",
+            "inventory": false,
+            "taxable": false,
+            "generalLedgerAccount": {
+              "id": 4100,
+              "name": "Sales - HVAC Service"
+            },
+            "costOfSaleAccount": null,
+            "assetAccount": null,
+            "membershipTypeId": 0,
+            "itemGroup": null,
+            "displayName": "Diagnostic Fee - HVAC",
+            "soldHours": 0.5,
+            "createdOn": "2026-06-02T21:03:00Z",
+            "modifiedOn": "2026-06-02T22:08:00Z",
+            "serviceDate": "2026-06-02T21:48:00Z",
+            "order": 1,
+            "businessUnit": {
+              "id": 10001,
+              "name": "HVAC Service"
+            },
+            "createdById": 155012,
+            "displayInAmount": true,
+            "importId": null,
+            "exportId": null,
+            "inventoryStatus": null,
+            "addOn": false,
+            "memberPrice": null,
+            "technicianId": 155012,
+            "installedEquipmentId": null,
+            "active": true
+          },
+          {
+            "id": 8502002,
+            "description": "Run Capacitor Replacement, 45/5 MFD",
+            "quantity": "1.00",
+            "cost": "18.40",
+            "totalCost": "18.40",
+            "inventoryLocation": null,
+            "price": "288.00",
+            "type": "Service",
+            "skuName": "HV-CAP-45",
+            "skuId": 51112,
+            "total": "288.00",
+            "inventory": false,
+            "taxable": true,
+            "generalLedgerAccount": {
+              "id": 4100,
+              "name": "Sales - HVAC Service"
+            },
+            "costOfSaleAccount": {
+              "id": 5100,
+              "name": "COGS - Materials"
+            },
+            "assetAccount": null,
+            "membershipTypeId": 0,
+            "itemGroup": null,
+            "displayName": "Run Capacitor Replacement, 45/5 MFD",
+            "soldHours": 0.75,
+            "createdOn": "2026-06-02T21:03:00Z",
+            "modifiedOn": "2026-06-02T22:08:00Z",
+            "serviceDate": "2026-06-02T21:48:00Z",
+            "order": 2,
+            "businessUnit": {
+              "id": 10001,
+              "name": "HVAC Service"
+            },
+            "createdById": 155012,
+            "displayInAmount": true,
+            "importId": null,
+            "exportId": null,
+            "inventoryStatus": null,
+            "addOn": false,
+            "memberPrice": null,
+            "technicianId": 155012,
+            "installedEquipmentId": null,
+            "active": true
+          },
+          {
+            "id": 8502003,
+            "description": "R-410A top-off, 2 lb. System slightly low, no leak found.",
+            "quantity": "2.00",
+            "cost": "31.50",
+            "totalCost": "63.00",
+            "inventoryLocation": "Truck 14",
+            "price": "96.00",
+            "type": "Material",
+            "skuName": "HV-R410-LB",
+            "skuId": 51137,
+            "total": "192.00",
+            "inventory": true,
+            "taxable": true,
+            "generalLedgerAccount": {
+              "id": 4100,
+              "name": "Sales - HVAC Service"
+            },
+            "costOfSaleAccount": {
+              "id": 5100,
+              "name": "COGS - Materials"
+            },
+            "assetAccount": null,
+            "membershipTypeId": 0,
+            "itemGroup": null,
+            "displayName": "R-410A Refrigerant, per lb",
+            "soldHours": 0.0,
+            "createdOn": "2026-06-02T21:03:00Z",
+            "modifiedOn": "2026-06-02T22:08:00Z",
+            "serviceDate": "2026-06-02T21:48:00Z",
+            "order": 3,
+            "businessUnit": {
+              "id": 10001,
+              "name": "HVAC Service"
+            },
+            "createdById": 155012,
+            "displayInAmount": true,
+            "importId": null,
+            "exportId": null,
+            "inventoryStatus": "Used",
+            "addOn": false,
+            "memberPrice": null,
+            "technicianId": 155012,
+            "installedEquipmentId": null,
+            "active": true
+          }
+        ],
+        "customFields": [],
+        "active": true,
+        "discountTotal": "0.00",
+        "importId": null,
+        "exportId": "QB-1118011",
+        "materialSkuId": null,
+        "membershipId": null,
+        "paidOn": "2026-06-02T05:00:00Z"
+      },
+      {
+        "id": 1118067,
+        "syncStatus": "Exported",
+        "referenceNumber": "28467",
+        "invoiceDate": "2026-06-26T05:00:00Z",
+        "dueDate": "2026-06-26T05:00:00Z",
+        "subTotal": "530.10",
+        "salesTax": "0.00",
+        "salesTaxCode": {
+          "id": 41,
+          "name": "Fort Worth 8.25%",
+          "taxRate": 8.25
+        },
+        "total": "530.10",
+        "balance": "0.00",
+        "invoiceType": {
+          "id": 1,
+          "name": "Service"
+        },
+        "customer": {
+          "id": 2604327,
+          "name": "Patricia Mendoza-Reyes"
+        },
+        "customerAddress": {
+          "street": "1209 Thannisch Ave",
+          "unit": null,
+          "city": "Fort Worth",
+          "state": "TX",
+          "zip": "76104",
+          "country": "USA"
+        },
+        "location": {
+          "id": 2704327,
+          "name": "1209 Thannisch Ave"
+        },
+        "locationAddress": {
+          "street": "1209 Thannisch Ave",
+          "unit": null,
+          "city": "Fort Worth",
+          "state": "TX",
+          "zip": "76104",
+          "country": "USA"
+        },
+        "businessUnit": {
+          "id": 10003,
+          "name": "Plumbing Service"
+        },
+        "termName": "Due on receipt",
+        "createdBy": "Kari Lindgren",
+        "batch": {
+          "id": 8824,
+          "number": "2026-06-W4",
+          "name": "Week of Jun 22 2026"
+        },
+        "depositedOn": "2026-06-26T05:00:00Z",
+        "createdOn": "2026-06-26T21:44:00Z",
+        "modifiedOn": "2026-06-27T03:44:00Z",
+        "adjustmentToId": null,
+        "job": {
+          "id": 1043067,
+          "number": "28467",
+          "type": "Drain Clearing"
+        },
+        "projectId": null,
+        "royalty": null,
+        "employeeInfo": {
+          "id": 155044,
+          "name": "Cody Stamper",
+          "modifiedOn": "2026-06-27T03:44:00Z"
+        },
+        "commissionEligibilityDate": "2026-06-26",
+        "sentStatus": "Sent",
+        "reviewStatus": "Reviewed",
+        "assignedTo": null,
+        "summary": "Member. Main line slow, requested camera inspection.",
+        "items": [
+          {
+            "id": 8502039,
+            "description": "Main Line Drain Clearing, Exterior Cleanout",
+            "quantity": "1.00",
+            "cost": "12.00",
+            "totalCost": "12.00",
+            "inventoryLocation": null,
+            "price": "329.00",
+            "type": "Service",
+            "skuName": "PL-DRAIN-MAIN",
+            "skuId": 52108,
+            "total": "329.00",
+            "inventory": false,
+            "taxable": false,
+            "generalLedgerAccount": {
+              "id": 4300,
+              "name": "Sales - Plumbing Service"
+            },
+            "costOfSaleAccount": {
+              "id": 5100,
+              "name": "COGS - Materials"
+            },
+            "assetAccount": null,
+            "membershipTypeId": 0,
+            "itemGroup": null,
+            "displayName": "Main Line Drain Clearing, Exterior Cleanout",
+            "soldHours": 1.5,
+            "createdOn": "2026-06-26T22:59:00Z",
+            "modifiedOn": "2026-06-27T00:04:00Z",
+            "serviceDate": "2026-06-26T23:44:00Z",
+            "order": 1,
+            "businessUnit": {
+              "id": 10003,
+              "name": "Plumbing Service"
+            },
+            "createdById": 155044,
+            "displayInAmount": true,
+            "importId": null,
+            "exportId": null,
+            "inventoryStatus": null,
+            "addOn": false,
+            "memberPrice": "296.10",
+            "technicianId": 155044,
+            "installedEquipmentId": null,
+            "active": true
+          },
+          {
+            "id": 8502040,
+            "description": "Sewer Camera Inspection with Report",
+            "quantity": "1.00",
+            "cost": "0.00",
+            "totalCost": "0.00",
+            "inventoryLocation": null,
+            "price": "260.00",
+            "type": "Service",
+            "skuName": "PL-CAM-INSP",
+            "skuId": 52112,
+            "total": "260.00",
+            "inventory": false,
+            "taxable": false,
+            "generalLedgerAccount": {
+              "id": 4300,
+              "name": "Sales - Plumbing Service"
+            },
+            "costOfSaleAccount": null,
+            "assetAccount": null,
+            "membershipTypeId": 0,
+            "itemGroup": null,
+            "displayName": "Sewer Camera Inspection with Report",
+            "soldHours": 1.0,
+            "createdOn": "2026-06-26T22:59:00Z",
+            "modifiedOn": "2026-06-27T00:04:00Z",
+            "serviceDate": "2026-06-26T23:44:00Z",
+            "order": 2,
+            "businessUnit": {
+              "id": 10003,
+              "name": "Plumbing Service"
+            },
+            "createdById": 155044,
+            "displayInAmount": true,
+            "importId": null,
+            "exportId": null,
+            "inventoryStatus": null,
+            "addOn": false,
+            "memberPrice": "234.00",
+            "technicianId": 155044,
+            "installedEquipmentId": null,
+            "active": true
+          },
+          {
+            "id": 8502041,
+            "description": "Comfort Club member discount - 10% on plumbing service",
+            "quantity": "1.00",
+            "cost": "0.00",
+            "totalCost": "0.00",
+            "inventoryLocation": null,
+            "price": "-58.90",
+            "type": "PriceModifier",
+            "skuName": "DISC-MEMBER",
+            "skuId": 59101,
+            "total": "-58.90",
+            "inventory": false,
+            "taxable": false,
+            "generalLedgerAccount": {
+              "id": 4950,
+              "name": "Discounts Given"
+            },
+            "costOfSaleAccount": null,
+            "assetAccount": null,
+            "membershipTypeId": 0,
+            "itemGroup": null,
+            "displayName": "Comfort Club Member Discount",
+            "soldHours": 0.0,
+            "createdOn": "2026-06-26T22:59:00Z",
+            "modifiedOn": "2026-06-27T00:04:00Z",
+            "serviceDate": "2026-06-26T23:44:00Z",
+            "order": 3,
+            "businessUnit": {
+              "id": 10003,
+              "name": "Plumbing Service"
+            },
+            "createdById": 155044,
+            "displayInAmount": true,
+            "importId": null,
+            "exportId": null,
+            "inventoryStatus": null,
+            "addOn": false,
+            "memberPrice": null,
+            "technicianId": 155044,
+            "installedEquipmentId": null,
+            "active": true
+          }
+        ],
+        "customFields": [],
+        "active": true,
+        "discountTotal": "58.90",
+        "importId": null,
+        "exportId": "QB-1118067",
+        "materialSkuId": null,
+        "membershipId": 9400127,
+        "paidOn": "2026-06-26T05:00:00Z"
+      }
+    ]
+  },
+  "GET /accounting/v2/tenant/{tenant}/export/invoice-items": {
+    "hasMore": false,
+    "continueFrom": "2026-06-03T00:00:00Z|8502003",
+    "data": [
+      {
+        "id": 8502001,
+        "description": "Diagnostic Fee - HVAC",
+        "quantity": "1.00",
+        "cost": "0.00",
+        "totalCost": "0.00",
+        "inventoryLocation": null,
+        "price": "99.00",
+        "type": "Service",
+        "skuName": "HV-DIAG",
+        "skuId": 51101,
+        "total": "99.00",
+        "inventory": false,
+        "taxable": false,
+        "generalLedgerAccount": {
+          "id": 4100,
+          "name": "Sales - HVAC Service"
+        },
+        "costOfSaleAccount": null,
+        "assetAccount": null,
+        "membershipTypeId": 0,
+        "itemGroup": null,
+        "displayName": "Diagnostic Fee - HVAC",
+        "soldHours": 0.5,
+        "createdOn": "2026-06-02T21:03:00Z",
+        "modifiedOn": "2026-06-02T22:08:00Z",
+        "serviceDate": "2026-06-02T21:48:00Z",
+        "order": 1,
+        "businessUnit": {
+          "id": 10001,
+          "name": "HVAC Service"
+        },
+        "createdById": 155012,
+        "displayInAmount": true,
+        "importId": null,
+        "exportId": null,
+        "inventoryStatus": null,
+        "addOn": false,
+        "memberPrice": null,
+        "technicianId": 155012,
+        "installedEquipmentId": null,
+        "active": true,
+        "invoiceId": 1118011
+      },
+      {
+        "id": 8502002,
+        "description": "Run Capacitor Replacement, 45/5 MFD",
+        "quantity": "1.00",
+        "cost": "18.40",
+        "totalCost": "18.40",
+        "inventoryLocation": null,
+        "price": "288.00",
+        "type": "Service",
+        "skuName": "HV-CAP-45",
+        "skuId": 51112,
+        "total": "288.00",
+        "inventory": false,
+        "taxable": true,
+        "generalLedgerAccount": {
+          "id": 4100,
+          "name": "Sales - HVAC Service"
+        },
+        "costOfSaleAccount": {
+          "id": 5100,
+          "name": "COGS - Materials"
+        },
+        "assetAccount": null,
+        "membershipTypeId": 0,
+        "itemGroup": null,
+        "displayName": "Run Capacitor Replacement, 45/5 MFD",
+        "soldHours": 0.75,
+        "createdOn": "2026-06-02T21:03:00Z",
+        "modifiedOn": "2026-06-02T22:08:00Z",
+        "serviceDate": "2026-06-02T21:48:00Z",
+        "order": 2,
+        "businessUnit": {
+          "id": 10001,
+          "name": "HVAC Service"
+        },
+        "createdById": 155012,
+        "displayInAmount": true,
+        "importId": null,
+        "exportId": null,
+        "inventoryStatus": null,
+        "addOn": false,
+        "memberPrice": null,
+        "technicianId": 155012,
+        "installedEquipmentId": null,
+        "active": true,
+        "invoiceId": 1118011
+      },
+      {
+        "id": 8502003,
+        "description": "R-410A top-off, 2 lb. System slightly low, no leak found.",
+        "quantity": "2.00",
+        "cost": "31.50",
+        "totalCost": "63.00",
+        "inventoryLocation": "Truck 14",
+        "price": "96.00",
+        "type": "Material",
+        "skuName": "HV-R410-LB",
+        "skuId": 51137,
+        "total": "192.00",
+        "inventory": true,
+        "taxable": true,
+        "generalLedgerAccount": {
+          "id": 4100,
+          "name": "Sales - HVAC Service"
+        },
+        "costOfSaleAccount": {
+          "id": 5100,
+          "name": "COGS - Materials"
+        },
+        "assetAccount": null,
+        "membershipTypeId": 0,
+        "itemGroup": null,
+        "displayName": "R-410A Refrigerant, per lb",
+        "soldHours": 0.0,
+        "createdOn": "2026-06-02T21:03:00Z",
+        "modifiedOn": "2026-06-02T22:08:00Z",
+        "serviceDate": "2026-06-02T21:48:00Z",
+        "order": 3,
+        "businessUnit": {
+          "id": 10001,
+          "name": "HVAC Service"
+        },
+        "createdById": 155012,
+        "displayInAmount": true,
+        "importId": null,
+        "exportId": null,
+        "inventoryStatus": "Used",
+        "addOn": false,
+        "memberPrice": null,
+        "technicianId": 155012,
+        "installedEquipmentId": null,
+        "active": true,
+        "invoiceId": 1118011
+      }
+    ]
+  },
+  "GET /accounting/v2/tenant/{tenant}/export/payments": {
+    "hasMore": false,
+    "continueFrom": "2026-07-01T00:00:00Z|4204182",
+    "data": [
+      {
+        "id": 4204128,
+        "syncStatus": "Exported",
+        "referenceNumber": "ACH-28809",
+        "date": "2026-06-20T05:00:00Z",
+        "type": "ACH",
+        "typeId": "1058",
+        "total": "1128.12",
+        "unappliedAmount": "0.00",
+        "memo": "Hollis Property Group - single ACH across two properties",
+        "customer": {
+          "id": 2604355,
+          "name": "Hollis Property Group"
+        },
+        "businessUnit": {
+          "id": 10003,
+          "name": "Plumbing Service"
+        },
+        "batch": {
+          "id": 8823,
+          "number": "2026-06-W3",
+          "name": "Week of Jun 15 2026"
+        },
+        "createdBy": "Kari Lindgren",
+        "generalLedgerAccount": {
+          "id": 1011,
+          "name": "Operating Bank - ACH Clearing"
+        },
+        "appliedTo": [
+          {
+            "appliedId": 42041280,
+            "appliedTo": 1118034,
+            "appliedAmount": "329.00",
+            "appliedOn": "2026-06-20T05:00:00Z",
+            "appliedBy": "Kari Lindgren",
+            "appliedToReferenceNumber": "28434"
+          },
+          {
+            "appliedId": 42041281,
+            "appliedTo": 1118049,
+            "appliedAmount": "799.12",
+            "appliedOn": "2026-06-20T05:00:00Z",
+            "appliedBy": "Kari Lindgren",
+            "appliedToReferenceNumber": "28449"
+          }
+        ],
+        "customFields": [],
+        "authCode": null,
+        "checkNumber": null,
+        "modifiedOn": "2026-06-20T22:40:00Z",
+        "createdOn": "2026-06-20T22:05:00Z",
+        "active": true
+      },
+      {
+        "id": 4204182,
+        "syncStatus": "Exported",
+        "referenceNumber": "CHK-9902",
+        "date": "2026-06-30T05:00:00Z",
+        "type": "Check",
+        "typeId": "1052",
+        "total": "7500.00",
+        "unappliedAmount": "147.82",
+        "memo": "Customer wrote check for 7500, overpayment held unapplied",
+        "customer": {
+          "id": 2604391,
+          "name": "Dale Hutto"
+        },
+        "businessUnit": {
+          "id": 10004,
+          "name": "Plumbing Install"
+        },
+        "batch": {
+          "id": 8825,
+          "number": "2026-07-W1",
+          "name": "Week of Jun 29 2026"
+        },
+        "createdBy": "Shanice Boyd",
+        "generalLedgerAccount": {
+          "id": 1010,
+          "name": "Undeposited Funds"
+        },
+        "appliedTo": [
+          {
+            "appliedId": 42041820,
+            "appliedTo": 1118061,
+            "appliedAmount": "7352.18",
+            "appliedOn": "2026-06-30T05:00:00Z",
+            "appliedBy": "Shanice Boyd",
+            "appliedToReferenceNumber": "28461"
+          }
+        ],
+        "customFields": [],
+        "authCode": null,
+        "checkNumber": "9902",
+        "modifiedOn": "2026-06-30T22:40:00Z",
+        "createdOn": "2026-06-30T22:05:00Z",
+        "active": true
+      }
+    ]
+  },
+  "GET /accounting/v2/tenant/{tenant}/invoices?page=1&pageSize=50 (paginated list, not export)": {
+    "page": 1,
+    "pageSize": 50,
+    "hasMore": true,
+    "totalCount": null,
+    "data": [
+      {
+        "id": 1118052,
+        "syncStatus": "Exported",
+        "referenceNumber": "28452",
+        "invoiceDate": "2026-06-26T05:00:00Z",
+        "dueDate": "2026-06-26T05:00:00Z",
+        "subTotal": "17558.00",
+        "salesTax": "1412.65",
+        "salesTaxCode": {
+          "id": 41,
+          "name": "Fort Worth 8.25%",
+          "taxRate": 8.25
+        },
+        "total": "18970.65",
+        "balance": "0.00",
+        "invoiceType": {
+          "id": 2,
+          "name": "Install"
+        },
+        "customer": {
+          "id": 2604370,
+          "name": "Angela Stepanek"
+        },
+        "customerAddress": {
+          "street": "5533 Wedgmont Cir N",
+          "unit": null,
+          "city": "Fort Worth",
+          "state": "TX",
+          "zip": "76133",
+          "country": "USA"
+        },
+        "location": {
+          "id": 2704370,
+          "name": "5533 Wedgmont Cir N"
+        },
+        "locationAddress": {
+          "street": "5533 Wedgmont Cir N",
+          "unit": null,
+          "city": "Fort Worth",
+          "state": "TX",
+          "zip": "76133",
+          "country": "USA"
+        },
+        "businessUnit": {
+          "id": 10002,
+          "name": "HVAC Install"
+        },
+        "termName": "Due on receipt",
+        "createdBy": "Shanice Boyd",
+        "batch": {
+          "id": 8824,
+          "number": "2026-06-W4",
+          "name": "Week of Jun 22 2026"
+        },
+        "depositedOn": "2026-06-26T05:00:00Z",
+        "createdOn": "2026-06-27T01:52:00Z",
+        "modifiedOn": "2026-06-27T07:52:00Z",
+        "adjustmentToId": null,
+        "job": {
+          "id": 1043052,
+          "number": "28452",
+          "type": "HVAC Replacement - Sold"
+        },
+        "projectId": null,
+        "royalty": null,
+        "employeeInfo": {
+          "id": 155029,
+          "name": "Will Okafor",
+          "modifiedOn": "2026-06-27T07:52:00Z"
+        },
+        "commissionEligibilityDate": "2026-06-26",
+        "sentStatus": "Sent",
+        "reviewStatus": "Reviewed",
+        "assignedTo": null,
+        "summary": "Full changeout: furnace, coil and condenser. Financed.",
+        "items": [],
+        "customFields": [],
+        "active": true,
+        "discountTotal": "480.00",
+        "importId": null,
+        "exportId": "QB-1118052",
+        "materialSkuId": null,
+        "membershipId": null,
+        "paidOn": "2026-06-26T05:00:00Z"
+      }
+    ]
+  }
+}
