@@ -1,13 +1,14 @@
 {
   "_README": [
-    "Native ServiceTitan v2 export-API response shapes for the same records that the",
-    "sibling CSV files contain. Each block is one page from the matching /export/ feed.",
-    "The CSVs in this directory are a flattening of exactly these objects: dotted CSV",
-    "column names (customer.id, batch.number) are the nested objects shown here, and",
-    "the payments.csv appliedTo column packs the appliedTo[] array below as",
-    "invoiceId|amount|appliedOn triples separated by semicolons.",
-    "Note the money fields: in the accounting module they are JSON STRINGS; in the",
-    "salestech (estimates) module they are JSON NUMBERS. That is ServiceTitan, not a typo."
+    "Native ServiceTitan v2 response shapes for the same records the sibling CSV files hold.",
+    "Each block is one page from the matching endpoint, reproduced in the shape the API returns.",
+    "The CSVs are a flattening of exactly these objects: a dotted CSV column (customer.id,",
+    "batch.number) is the nested object shown here, and payments.csv packs the appliedTo[]",
+    "array as invoiceId|amount|appliedOn triples joined by semicolons.",
+    "Money: in the accounting module money is a JSON STRING; in salestech (estimates) it is a",
+    "JSON NUMBER. That asymmetry is ServiceTitan's, not a transcription error.",
+    "All date-times are UTC with a trailing Z. A date-only business field (invoiceDate, dueDate,",
+    "payment date) still arrives as a UTC instant at local midnight -> 04:00:00Z in EDT."
   ],
   "GET /jpm/v2/tenant/{tenant}/export/jobs": {
     "hasMore": false,
@@ -17,11 +18,11 @@
         "id": 1043011,
         "jobNumber": "28411",
         "projectId": null,
-        "customerId": 2604311,
-        "locationId": 2704311,
+        "customerId": 248013,
+        "locationId": 311020,
         "jobStatus": "Completed",
-        "completedOn": "2026-06-02T21:48:00Z",
-        "businessUnitId": 10001,
+        "completedOn": "2026-06-02T20:48:00Z",
+        "businessUnitId": 10,
         "jobTypeId": 20101,
         "priority": "Normal",
         "campaignId": 30002,
@@ -33,9 +34,9 @@
         "jobGeneratedLeadSource": null,
         "noCharge": false,
         "notificationsEnabled": true,
-        "createdOn": "2026-06-02T14:14:00Z",
-        "createdById": 142003,
-        "modifiedOn": "2026-06-02T22:23:00Z",
+        "createdOn": "2026-06-02T13:14:00Z",
+        "createdById": 8052,
+        "modifiedOn": "2026-06-02T21:23:00Z",
         "tagTypeIds": [
           1201
         ],
@@ -45,7 +46,7 @@
         "customerPo": "",
         "invoiceId": 1118011,
         "membershipId": null,
-        "total": "618.60",
+        "total": "620.98",
         "summary": "No cooling upstairs. Unit running but blowing warm.",
         "customFields": [],
         "externalData": [],
@@ -55,11 +56,11 @@
         "id": 1043014,
         "jobNumber": "28414",
         "projectId": null,
-        "customerId": 2604318,
-        "locationId": 2704318,
+        "customerId": 248027,
+        "locationId": 311035,
         "jobStatus": "Completed",
-        "completedOn": "2026-06-06T00:12:00Z",
-        "businessUnitId": 10001,
+        "completedOn": "2026-06-05T23:12:00Z",
+        "businessUnitId": 10,
         "jobTypeId": 20101,
         "priority": "High",
         "campaignId": 30001,
@@ -71,9 +72,9 @@
         "jobGeneratedLeadSource": null,
         "noCharge": false,
         "notificationsEnabled": true,
-        "createdOn": "2026-06-03T12:41:00Z",
-        "createdById": 142006,
-        "modifiedOn": "2026-06-06T00:47:00Z",
+        "createdOn": "2026-06-03T11:41:00Z",
+        "createdById": 8067,
+        "modifiedOn": "2026-06-05T23:47:00Z",
         "tagTypeIds": [
           1201,
           1208
@@ -84,7 +85,7 @@
         "customerPo": "",
         "invoiceId": 1118014,
         "membershipId": null,
-        "total": "1783.37",
+        "total": "1774.99",
         "summary": "System down completely. Customer has infant in home.",
         "customFields": [],
         "externalData": [],
@@ -94,11 +95,11 @@
         "id": 1043019,
         "jobNumber": "28419",
         "projectId": null,
-        "customerId": 2604327,
-        "locationId": 2704327,
+        "customerId": 248168,
+        "locationId": 311177,
         "jobStatus": "Completed",
-        "completedOn": "2026-06-08T20:36:00Z",
-        "businessUnitId": 10001,
+        "completedOn": "2026-06-08T19:36:00Z",
+        "businessUnitId": 10,
         "jobTypeId": 20108,
         "priority": "Low",
         "campaignId": 30003,
@@ -110,9 +111,9 @@
         "jobGeneratedLeadSource": null,
         "noCharge": true,
         "notificationsEnabled": true,
-        "createdOn": "2026-06-04T18:02:00Z",
-        "createdById": 142003,
-        "modifiedOn": "2026-06-08T21:11:00Z",
+        "createdOn": "2026-06-04T17:02:00Z",
+        "createdById": 8052,
+        "modifiedOn": "2026-06-08T20:11:00Z",
         "tagTypeIds": [
           1215
         ],
@@ -138,17 +139,17 @@
         "id": 1092011,
         "jobId": 1043011,
         "appointmentNumber": "28411-1",
-        "start": "2026-06-02T13:00:00Z",
-        "end": "2026-06-02T15:00:00Z",
-        "arrivalWindowStart": "2026-06-02T13:00:00Z",
-        "arrivalWindowEnd": "2026-06-02T17:00:00Z",
+        "start": "2026-06-02T12:00:00Z",
+        "end": "2026-06-02T14:00:00Z",
+        "arrivalWindowStart": "2026-06-02T12:00:00Z",
+        "arrivalWindowEnd": "2026-06-02T16:00:00Z",
         "status": "Done",
         "specialInstructions": null,
-        "createdOn": "2026-06-02T14:14:00Z",
-        "modifiedOn": "2026-06-02T15:25:00Z",
-        "customerId": 2604311,
+        "createdOn": "2026-06-02T13:14:00Z",
+        "modifiedOn": "2026-06-02T14:25:00Z",
+        "customerId": 248013,
         "unused": false,
-        "createdById": 142003,
+        "createdById": 8052,
         "isConfirmed": true,
         "active": true
       },
@@ -156,17 +157,17 @@
         "id": 1092014,
         "jobId": 1043014,
         "appointmentNumber": "28414-1",
-        "start": "2026-06-03T15:00:00Z",
-        "end": "2026-06-03T17:15:00Z",
-        "arrivalWindowStart": "2026-06-03T15:00:00Z",
-        "arrivalWindowEnd": "2026-06-03T19:00:00Z",
+        "start": "2026-06-03T14:00:00Z",
+        "end": "2026-06-03T16:15:00Z",
+        "arrivalWindowStart": "2026-06-03T14:00:00Z",
+        "arrivalWindowEnd": "2026-06-03T18:00:00Z",
         "status": "Done",
         "specialInstructions": "Infant in home, flag as priority.",
-        "createdOn": "2026-06-03T12:41:00Z",
-        "modifiedOn": "2026-06-03T17:40:00Z",
-        "customerId": 2604318,
+        "createdOn": "2026-06-03T11:41:00Z",
+        "modifiedOn": "2026-06-03T16:40:00Z",
+        "customerId": 248027,
         "unused": false,
-        "createdById": 142006,
+        "createdById": 8067,
         "isConfirmed": true,
         "active": true
       },
@@ -174,17 +175,17 @@
         "id": 1092015,
         "jobId": 1043014,
         "appointmentNumber": "28414-2",
-        "start": "2026-06-05T13:00:00Z",
-        "end": "2026-06-05T15:30:00Z",
+        "start": "2026-06-05T12:00:00Z",
+        "end": "2026-06-05T14:30:00Z",
         "arrivalWindowStart": null,
         "arrivalWindowEnd": null,
         "status": "Done",
         "specialInstructions": "Return with TXV, parts on truck.",
-        "createdOn": "2026-06-03T13:41:00Z",
-        "modifiedOn": "2026-06-05T15:55:00Z",
-        "customerId": 2604318,
+        "createdOn": "2026-06-03T12:41:00Z",
+        "modifiedOn": "2026-06-05T14:55:00Z",
+        "customerId": 248027,
         "unused": false,
-        "createdById": 142006,
+        "createdById": 8067,
         "isConfirmed": true,
         "active": true
       }
@@ -196,58 +197,58 @@
     "data": [
       {
         "id": 7310201,
-        "technicianId": 155012,
-        "technicianName": "Marcus Delgado",
-        "assignedById": 142003,
-        "assignedOn": "2026-06-02T14:19:00Z",
+        "technicianId": 14108,
+        "technicianName": "Marcus Odom",
+        "assignedById": 8052,
+        "assignedOn": "2026-06-02T13:19:00Z",
         "status": "Done",
         "isPaused": false,
         "jobId": 1043011,
         "appointmentId": 1092011,
-        "createdOn": "2026-06-02T14:19:00Z",
-        "modifiedOn": "2026-06-02T15:25:00Z",
+        "createdOn": "2026-06-02T13:19:00Z",
+        "modifiedOn": "2026-06-02T14:25:00Z",
         "active": true
       },
       {
         "id": 7310202,
-        "technicianId": 155018,
-        "technicianName": "Travis Lemke",
-        "assignedById": 142006,
-        "assignedOn": "2026-06-03T12:46:00Z",
+        "technicianId": 14124,
+        "technicianName": "Dustin Rawls",
+        "assignedById": 8067,
+        "assignedOn": "2026-06-03T11:46:00Z",
         "status": "Done",
         "isPaused": false,
         "jobId": 1043014,
         "appointmentId": 1092014,
-        "createdOn": "2026-06-03T12:46:00Z",
-        "modifiedOn": "2026-06-03T17:40:00Z",
+        "createdOn": "2026-06-03T11:46:00Z",
+        "modifiedOn": "2026-06-03T16:40:00Z",
         "active": true
       },
       {
         "id": 7310203,
-        "technicianId": 155018,
-        "technicianName": "Travis Lemke",
-        "assignedById": 142006,
-        "assignedOn": "2026-06-03T13:46:00Z",
+        "technicianId": 14124,
+        "technicianName": "Dustin Rawls",
+        "assignedById": 8067,
+        "assignedOn": "2026-06-03T12:46:00Z",
         "status": "Done",
         "isPaused": false,
         "jobId": 1043014,
         "appointmentId": 1092015,
-        "createdOn": "2026-06-03T13:46:00Z",
-        "modifiedOn": "2026-06-05T15:55:00Z",
+        "createdOn": "2026-06-03T12:46:00Z",
+        "modifiedOn": "2026-06-05T14:55:00Z",
         "active": true
       },
       {
         "id": 7310204,
-        "technicianId": 155051,
-        "technicianName": "Jarrod Pena",
-        "assignedById": 142003,
-        "assignedOn": "2026-06-04T18:07:00Z",
+        "technicianId": 14163,
+        "technicianName": "Jamie Stallings",
+        "assignedById": 8052,
+        "assignedOn": "2026-06-04T17:07:00Z",
         "status": "Done",
         "isPaused": false,
         "jobId": 1043019,
         "appointmentId": 1092019,
-        "createdOn": "2026-06-04T18:07:00Z",
-        "modifiedOn": "2026-06-08T16:55:00Z",
+        "createdOn": "2026-06-04T17:07:00Z",
+        "modifiedOn": "2026-06-08T15:55:00Z",
         "active": true
       }
     ]
@@ -260,8 +261,8 @@
         "id": 690101,
         "jobId": 1043027,
         "projectId": null,
-        "locationId": 2704334,
-        "customerId": 2604334,
+        "locationId": 311121,
+        "customerId": 248114,
         "name": "Better - 3 Ton 14.3 SEER2 Split System with Smart Stat",
         "jobNumber": "28427",
         "status": {
@@ -270,19 +271,19 @@
         },
         "reviewStatus": "Approved",
         "summary": null,
-        "createdOn": "2026-06-09T23:20:00Z",
-        "modifiedOn": "2026-06-10T16:50:00Z",
-        "soldOn": "2026-06-10T16:40:00Z",
-        "soldBy": 155029,
-        "createdById": 155029,
+        "createdOn": "2026-06-09T22:20:00Z",
+        "modifiedOn": "2026-06-10T15:50:00Z",
+        "soldOn": "2026-06-10T15:40:00Z",
+        "soldBy": 14155,
+        "createdById": 14155,
         "active": true,
         "items": [],
         "externalLinks": [],
         "subtotal": 13179.0,
-        "tax": 1087.27,
+        "tax": 955.48,
         "vendorTaxCost": 0.0,
-        "businessUnitId": 10002,
-        "businessUnitName": "HVAC Install",
+        "businessUnitId": 11,
+        "businessUnitName": "Raleigh - HVAC Install",
         "isRecommended": true,
         "budgetCodeId": null,
         "isChangeOrder": false,
@@ -295,8 +296,8 @@
         "id": 690102,
         "jobId": 1043022,
         "projectId": null,
-        "locationId": 2704334,
-        "customerId": 2604334,
+        "locationId": 311121,
+        "customerId": 248114,
         "name": "Good - 3 Ton 13.4 SEER2 Single Stage",
         "jobNumber": "28422",
         "status": {
@@ -305,19 +306,19 @@
         },
         "reviewStatus": "None",
         "summary": null,
-        "createdOn": "2026-06-09T23:20:00Z",
-        "modifiedOn": "2026-06-09T23:30:00Z",
+        "createdOn": "2026-06-09T22:20:00Z",
+        "modifiedOn": "2026-06-09T22:30:00Z",
         "soldOn": null,
-        "soldBy": 155029,
-        "createdById": 155029,
+        "soldBy": 14155,
+        "createdById": 14155,
         "active": true,
         "items": [],
         "externalLinks": [],
         "subtotal": 10840.0,
-        "tax": 894.3,
+        "tax": 785.9,
         "vendorTaxCost": 0.0,
-        "businessUnitId": 10002,
-        "businessUnitName": "HVAC Install",
+        "businessUnitId": 11,
+        "businessUnitName": "Raleigh - HVAC Install",
         "isRecommended": false,
         "budgetCodeId": null,
         "isChangeOrder": false,
@@ -330,8 +331,8 @@
         "id": 690103,
         "jobId": 1043022,
         "projectId": null,
-        "locationId": 2704334,
-        "customerId": 2604334,
+        "locationId": 311121,
+        "customerId": 248114,
         "name": "Best - 3 Ton 17 SEER2 Variable Speed with IAQ",
         "jobNumber": "28422",
         "status": {
@@ -340,19 +341,19 @@
         },
         "reviewStatus": "None",
         "summary": null,
-        "createdOn": "2026-06-09T23:22:00Z",
-        "modifiedOn": "2026-06-09T23:32:00Z",
+        "createdOn": "2026-06-09T22:22:00Z",
+        "modifiedOn": "2026-06-09T22:32:00Z",
         "soldOn": null,
-        "soldBy": 155029,
-        "createdById": 155029,
+        "soldBy": 14155,
+        "createdById": 14155,
         "active": true,
         "items": [],
         "externalLinks": [],
         "subtotal": 17420.0,
-        "tax": 1437.15,
+        "tax": 1262.95,
         "vendorTaxCost": 0.0,
-        "businessUnitId": 10002,
-        "businessUnitName": "HVAC Install",
+        "businessUnitId": 11,
+        "businessUnitName": "Raleigh - HVAC Install",
         "isRecommended": false,
         "budgetCodeId": null,
         "isChangeOrder": false,
@@ -371,48 +372,48 @@
         "id": 1118011,
         "syncStatus": "Exported",
         "referenceNumber": "28411",
-        "invoiceDate": "2026-06-02T05:00:00Z",
-        "dueDate": "2026-06-02T05:00:00Z",
+        "invoiceDate": "2026-06-02T04:00:00Z",
+        "dueDate": "2026-06-02T04:00:00Z",
         "subTotal": "579.00",
-        "salesTax": "39.60",
+        "salesTax": "41.98",
         "salesTaxCode": {
           "id": 41,
-          "name": "Fort Worth 8.25%",
-          "taxRate": 8.25
+          "name": "Wake County 7.25%",
+          "taxRate": 7.25
         },
-        "total": "618.60",
+        "total": "620.98",
         "balance": "0.00",
         "invoiceType": {
           "id": 1,
           "name": "Service"
         },
         "customer": {
-          "id": 2604311,
-          "name": "Deanna Whitfield"
+          "id": 248013,
+          "name": "Gregory Hinnant"
         },
         "customerAddress": {
-          "street": "4418 Westridge Ave",
+          "street": "4412 Wyndfall Way",
           "unit": null,
-          "city": "Fort Worth",
-          "state": "TX",
-          "zip": "76116",
+          "city": "Raleigh",
+          "state": "NC",
+          "zip": "27613",
           "country": "USA"
         },
         "location": {
-          "id": 2704311,
-          "name": "4418 Westridge Ave"
+          "id": 311020,
+          "name": "4412 Wyndfall Way"
         },
         "locationAddress": {
-          "street": "4418 Westridge Ave",
+          "street": "4412 Wyndfall Way",
           "unit": null,
-          "city": "Fort Worth",
-          "state": "TX",
-          "zip": "76116",
+          "city": "Raleigh",
+          "state": "NC",
+          "zip": "27613",
           "country": "USA"
         },
         "businessUnit": {
-          "id": 10001,
-          "name": "HVAC Service"
+          "id": 10,
+          "name": "Raleigh - HVAC Service"
         },
         "termName": "Due on receipt",
         "createdBy": "Shanice Boyd",
@@ -421,9 +422,9 @@
           "number": "2026-06-W1",
           "name": "Week of Jun 1 2026"
         },
-        "depositedOn": "2026-06-02T05:00:00Z",
-        "createdOn": "2026-06-02T19:48:00Z",
-        "modifiedOn": "2026-06-03T01:48:00Z",
+        "depositedOn": "2026-06-02T04:00:00Z",
+        "createdOn": "2026-06-02T18:48:00Z",
+        "modifiedOn": "2026-06-03T00:48:00Z",
         "adjustmentToId": null,
         "job": {
           "id": 1043011,
@@ -433,9 +434,9 @@
         "projectId": null,
         "royalty": null,
         "employeeInfo": {
-          "id": 155012,
-          "name": "Marcus Delgado",
-          "modifiedOn": "2026-06-03T01:48:00Z"
+          "id": 14108,
+          "name": "Marcus Odom",
+          "modifiedOn": "2026-06-03T00:48:00Z"
         },
         "commissionEligibilityDate": "2026-06-02",
         "sentStatus": "Sent",
@@ -456,7 +457,7 @@
             "skuId": 51101,
             "total": "99.00",
             "inventory": false,
-            "taxable": false,
+            "taxable": true,
             "generalLedgerAccount": {
               "id": 4100,
               "name": "Sales - HVAC Service"
@@ -467,22 +468,22 @@
             "itemGroup": null,
             "displayName": "Diagnostic Fee - HVAC",
             "soldHours": 0.5,
-            "createdOn": "2026-06-02T21:03:00Z",
-            "modifiedOn": "2026-06-02T22:08:00Z",
-            "serviceDate": "2026-06-02T21:48:00Z",
+            "createdOn": "2026-06-02T20:03:00Z",
+            "modifiedOn": "2026-06-02T21:08:00Z",
+            "serviceDate": "2026-06-02T20:48:00Z",
             "order": 1,
             "businessUnit": {
-              "id": 10001,
-              "name": "HVAC Service"
+              "id": 10,
+              "name": "Raleigh - HVAC Service"
             },
-            "createdById": 155012,
+            "createdById": 14108,
             "displayInAmount": true,
             "importId": null,
             "exportId": null,
             "inventoryStatus": null,
             "addOn": false,
             "memberPrice": null,
-            "technicianId": 155012,
+            "technicianId": 14108,
             "installedEquipmentId": null,
             "active": true
           },
@@ -513,22 +514,22 @@
             "itemGroup": null,
             "displayName": "Run Capacitor Replacement, 45/5 MFD",
             "soldHours": 0.75,
-            "createdOn": "2026-06-02T21:03:00Z",
-            "modifiedOn": "2026-06-02T22:08:00Z",
-            "serviceDate": "2026-06-02T21:48:00Z",
+            "createdOn": "2026-06-02T20:03:00Z",
+            "modifiedOn": "2026-06-02T21:08:00Z",
+            "serviceDate": "2026-06-02T20:48:00Z",
             "order": 2,
             "businessUnit": {
-              "id": 10001,
-              "name": "HVAC Service"
+              "id": 10,
+              "name": "Raleigh - HVAC Service"
             },
-            "createdById": 155012,
+            "createdById": 14108,
             "displayInAmount": true,
             "importId": null,
             "exportId": null,
             "inventoryStatus": null,
             "addOn": false,
             "memberPrice": null,
-            "technicianId": 155012,
+            "technicianId": 14108,
             "installedEquipmentId": null,
             "active": true
           },
@@ -559,22 +560,22 @@
             "itemGroup": null,
             "displayName": "R-410A Refrigerant, per lb",
             "soldHours": 0.0,
-            "createdOn": "2026-06-02T21:03:00Z",
-            "modifiedOn": "2026-06-02T22:08:00Z",
-            "serviceDate": "2026-06-02T21:48:00Z",
+            "createdOn": "2026-06-02T20:03:00Z",
+            "modifiedOn": "2026-06-02T21:08:00Z",
+            "serviceDate": "2026-06-02T20:48:00Z",
             "order": 3,
             "businessUnit": {
-              "id": 10001,
-              "name": "HVAC Service"
+              "id": 10,
+              "name": "Raleigh - HVAC Service"
             },
-            "createdById": 155012,
+            "createdById": 14108,
             "displayInAmount": true,
             "importId": null,
             "exportId": null,
             "inventoryStatus": "Used",
             "addOn": false,
             "memberPrice": null,
-            "technicianId": 155012,
+            "technicianId": 14108,
             "installedEquipmentId": null,
             "active": true
           }
@@ -586,54 +587,54 @@
         "exportId": "QB-1118011",
         "materialSkuId": null,
         "membershipId": null,
-        "paidOn": "2026-06-02T05:00:00Z"
+        "paidOn": "2026-06-02T04:00:00Z"
       },
       {
         "id": 1118067,
         "syncStatus": "Exported",
         "referenceNumber": "28467",
-        "invoiceDate": "2026-06-26T05:00:00Z",
-        "dueDate": "2026-06-26T05:00:00Z",
+        "invoiceDate": "2026-06-26T04:00:00Z",
+        "dueDate": "2026-06-26T04:00:00Z",
         "subTotal": "530.10",
-        "salesTax": "0.00",
+        "salesTax": "38.43",
         "salesTaxCode": {
           "id": 41,
-          "name": "Fort Worth 8.25%",
-          "taxRate": 8.25
+          "name": "Wake County 7.25%",
+          "taxRate": 7.25
         },
-        "total": "530.10",
+        "total": "568.53",
         "balance": "0.00",
         "invoiceType": {
           "id": 1,
           "name": "Service"
         },
         "customer": {
-          "id": 2604327,
-          "name": "Patricia Mendoza-Reyes"
+          "id": 248168,
+          "name": "Curtis Maready"
         },
         "customerAddress": {
-          "street": "1209 Thannisch Ave",
+          "street": "3317 Buffaloe Rd",
           "unit": null,
-          "city": "Fort Worth",
-          "state": "TX",
-          "zip": "76104",
+          "city": "Raleigh",
+          "state": "NC",
+          "zip": "27616",
           "country": "USA"
         },
         "location": {
-          "id": 2704327,
-          "name": "1209 Thannisch Ave"
+          "id": 311177,
+          "name": "3317 Buffaloe Rd"
         },
         "locationAddress": {
-          "street": "1209 Thannisch Ave",
+          "street": "3317 Buffaloe Rd",
           "unit": null,
-          "city": "Fort Worth",
-          "state": "TX",
-          "zip": "76104",
+          "city": "Raleigh",
+          "state": "NC",
+          "zip": "27616",
           "country": "USA"
         },
         "businessUnit": {
-          "id": 10003,
-          "name": "Plumbing Service"
+          "id": 12,
+          "name": "Raleigh - Plumbing Service"
         },
         "termName": "Due on receipt",
         "createdBy": "Kari Lindgren",
@@ -642,9 +643,9 @@
           "number": "2026-06-W4",
           "name": "Week of Jun 22 2026"
         },
-        "depositedOn": "2026-06-26T05:00:00Z",
-        "createdOn": "2026-06-26T21:44:00Z",
-        "modifiedOn": "2026-06-27T03:44:00Z",
+        "depositedOn": "2026-06-26T04:00:00Z",
+        "createdOn": "2026-06-26T20:44:00Z",
+        "modifiedOn": "2026-06-27T02:44:00Z",
         "adjustmentToId": null,
         "job": {
           "id": 1043067,
@@ -654,9 +655,9 @@
         "projectId": null,
         "royalty": null,
         "employeeInfo": {
-          "id": 155044,
-          "name": "Cody Stamper",
-          "modifiedOn": "2026-06-27T03:44:00Z"
+          "id": 14136,
+          "name": "Wesley Pope",
+          "modifiedOn": "2026-06-27T02:44:00Z"
         },
         "commissionEligibilityDate": "2026-06-26",
         "sentStatus": "Sent",
@@ -677,7 +678,7 @@
             "skuId": 52108,
             "total": "329.00",
             "inventory": false,
-            "taxable": false,
+            "taxable": true,
             "generalLedgerAccount": {
               "id": 4300,
               "name": "Sales - Plumbing Service"
@@ -691,22 +692,22 @@
             "itemGroup": null,
             "displayName": "Main Line Drain Clearing, Exterior Cleanout",
             "soldHours": 1.5,
-            "createdOn": "2026-06-26T22:59:00Z",
-            "modifiedOn": "2026-06-27T00:04:00Z",
-            "serviceDate": "2026-06-26T23:44:00Z",
+            "createdOn": "2026-06-26T21:59:00Z",
+            "modifiedOn": "2026-06-26T23:04:00Z",
+            "serviceDate": "2026-06-26T22:44:00Z",
             "order": 1,
             "businessUnit": {
-              "id": 10003,
-              "name": "Plumbing Service"
+              "id": 12,
+              "name": "Raleigh - Plumbing Service"
             },
-            "createdById": 155044,
+            "createdById": 14136,
             "displayInAmount": true,
             "importId": null,
             "exportId": null,
             "inventoryStatus": null,
             "addOn": false,
             "memberPrice": "296.10",
-            "technicianId": 155044,
+            "technicianId": 14136,
             "installedEquipmentId": null,
             "active": true
           },
@@ -723,7 +724,7 @@
             "skuId": 52112,
             "total": "260.00",
             "inventory": false,
-            "taxable": false,
+            "taxable": true,
             "generalLedgerAccount": {
               "id": 4300,
               "name": "Sales - Plumbing Service"
@@ -734,22 +735,22 @@
             "itemGroup": null,
             "displayName": "Sewer Camera Inspection with Report",
             "soldHours": 1.0,
-            "createdOn": "2026-06-26T22:59:00Z",
-            "modifiedOn": "2026-06-27T00:04:00Z",
-            "serviceDate": "2026-06-26T23:44:00Z",
+            "createdOn": "2026-06-26T21:59:00Z",
+            "modifiedOn": "2026-06-26T23:04:00Z",
+            "serviceDate": "2026-06-26T22:44:00Z",
             "order": 2,
             "businessUnit": {
-              "id": 10003,
-              "name": "Plumbing Service"
+              "id": 12,
+              "name": "Raleigh - Plumbing Service"
             },
-            "createdById": 155044,
+            "createdById": 14136,
             "displayInAmount": true,
             "importId": null,
             "exportId": null,
             "inventoryStatus": null,
             "addOn": false,
             "memberPrice": "234.00",
-            "technicianId": 155044,
+            "technicianId": 14136,
             "installedEquipmentId": null,
             "active": true
           },
@@ -766,7 +767,7 @@
             "skuId": 59101,
             "total": "-58.90",
             "inventory": false,
-            "taxable": false,
+            "taxable": true,
             "generalLedgerAccount": {
               "id": 4950,
               "name": "Discounts Given"
@@ -777,22 +778,22 @@
             "itemGroup": null,
             "displayName": "Comfort Club Member Discount",
             "soldHours": 0.0,
-            "createdOn": "2026-06-26T22:59:00Z",
-            "modifiedOn": "2026-06-27T00:04:00Z",
-            "serviceDate": "2026-06-26T23:44:00Z",
+            "createdOn": "2026-06-26T21:59:00Z",
+            "modifiedOn": "2026-06-26T23:04:00Z",
+            "serviceDate": "2026-06-26T22:44:00Z",
             "order": 3,
             "businessUnit": {
-              "id": 10003,
-              "name": "Plumbing Service"
+              "id": 12,
+              "name": "Raleigh - Plumbing Service"
             },
-            "createdById": 155044,
+            "createdById": 14136,
             "displayInAmount": true,
             "importId": null,
             "exportId": null,
             "inventoryStatus": null,
             "addOn": false,
             "memberPrice": null,
-            "technicianId": 155044,
+            "technicianId": 14136,
             "installedEquipmentId": null,
             "active": true
           }
@@ -804,7 +805,7 @@
         "exportId": "QB-1118067",
         "materialSkuId": null,
         "membershipId": 9400127,
-        "paidOn": "2026-06-26T05:00:00Z"
+        "paidOn": "2026-06-26T04:00:00Z"
       }
     ]
   },
@@ -825,7 +826,7 @@
         "skuId": 51101,
         "total": "99.00",
         "inventory": false,
-        "taxable": false,
+        "taxable": true,
         "generalLedgerAccount": {
           "id": 4100,
           "name": "Sales - HVAC Service"
@@ -836,22 +837,22 @@
         "itemGroup": null,
         "displayName": "Diagnostic Fee - HVAC",
         "soldHours": 0.5,
-        "createdOn": "2026-06-02T21:03:00Z",
-        "modifiedOn": "2026-06-02T22:08:00Z",
-        "serviceDate": "2026-06-02T21:48:00Z",
+        "createdOn": "2026-06-02T20:03:00Z",
+        "modifiedOn": "2026-06-02T21:08:00Z",
+        "serviceDate": "2026-06-02T20:48:00Z",
         "order": 1,
         "businessUnit": {
-          "id": 10001,
-          "name": "HVAC Service"
+          "id": 10,
+          "name": "Raleigh - HVAC Service"
         },
-        "createdById": 155012,
+        "createdById": 14108,
         "displayInAmount": true,
         "importId": null,
         "exportId": null,
         "inventoryStatus": null,
         "addOn": false,
         "memberPrice": null,
-        "technicianId": 155012,
+        "technicianId": 14108,
         "installedEquipmentId": null,
         "active": true,
         "invoiceId": 1118011
@@ -883,22 +884,22 @@
         "itemGroup": null,
         "displayName": "Run Capacitor Replacement, 45/5 MFD",
         "soldHours": 0.75,
-        "createdOn": "2026-06-02T21:03:00Z",
-        "modifiedOn": "2026-06-02T22:08:00Z",
-        "serviceDate": "2026-06-02T21:48:00Z",
+        "createdOn": "2026-06-02T20:03:00Z",
+        "modifiedOn": "2026-06-02T21:08:00Z",
+        "serviceDate": "2026-06-02T20:48:00Z",
         "order": 2,
         "businessUnit": {
-          "id": 10001,
-          "name": "HVAC Service"
+          "id": 10,
+          "name": "Raleigh - HVAC Service"
         },
-        "createdById": 155012,
+        "createdById": 14108,
         "displayInAmount": true,
         "importId": null,
         "exportId": null,
         "inventoryStatus": null,
         "addOn": false,
         "memberPrice": null,
-        "technicianId": 155012,
+        "technicianId": 14108,
         "installedEquipmentId": null,
         "active": true,
         "invoiceId": 1118011
@@ -930,22 +931,22 @@
         "itemGroup": null,
         "displayName": "R-410A Refrigerant, per lb",
         "soldHours": 0.0,
-        "createdOn": "2026-06-02T21:03:00Z",
-        "modifiedOn": "2026-06-02T22:08:00Z",
-        "serviceDate": "2026-06-02T21:48:00Z",
+        "createdOn": "2026-06-02T20:03:00Z",
+        "modifiedOn": "2026-06-02T21:08:00Z",
+        "serviceDate": "2026-06-02T20:48:00Z",
         "order": 3,
         "businessUnit": {
-          "id": 10001,
-          "name": "HVAC Service"
+          "id": 10,
+          "name": "Raleigh - HVAC Service"
         },
-        "createdById": 155012,
+        "createdById": 14108,
         "displayInAmount": true,
         "importId": null,
         "exportId": null,
         "inventoryStatus": "Used",
         "addOn": false,
         "memberPrice": null,
-        "technicianId": 155012,
+        "technicianId": 14108,
         "installedEquipmentId": null,
         "active": true,
         "invoiceId": 1118011
@@ -960,19 +961,19 @@
         "id": 4204128,
         "syncStatus": "Exported",
         "referenceNumber": "ACH-28809",
-        "date": "2026-06-20T05:00:00Z",
+        "date": "2026-06-20T04:00:00Z",
         "type": "ACH",
         "typeId": "1058",
-        "total": "1128.12",
+        "total": "1151.86",
         "unappliedAmount": "0.00",
         "memo": "Hollis Property Group - single ACH across two properties",
         "customer": {
-          "id": 2604355,
-          "name": "Hollis Property Group"
+          "id": 248056,
+          "name": "Oakhurst Property Group LLC"
         },
         "businessUnit": {
-          "id": 10003,
-          "name": "Plumbing Service"
+          "id": 12,
+          "name": "Raleigh - Plumbing Service"
         },
         "batch": {
           "id": 8823,
@@ -988,16 +989,16 @@
           {
             "appliedId": 42041280,
             "appliedTo": 1118034,
-            "appliedAmount": "329.00",
-            "appliedOn": "2026-06-20T05:00:00Z",
+            "appliedAmount": "352.85",
+            "appliedOn": "2026-06-20T04:00:00Z",
             "appliedBy": "Kari Lindgren",
             "appliedToReferenceNumber": "28434"
           },
           {
             "appliedId": 42041281,
             "appliedTo": 1118049,
-            "appliedAmount": "799.12",
-            "appliedOn": "2026-06-20T05:00:00Z",
+            "appliedAmount": "799.01",
+            "appliedOn": "2026-06-20T04:00:00Z",
             "appliedBy": "Kari Lindgren",
             "appliedToReferenceNumber": "28449"
           }
@@ -1005,27 +1006,27 @@
         "customFields": [],
         "authCode": null,
         "checkNumber": null,
-        "modifiedOn": "2026-06-20T22:40:00Z",
-        "createdOn": "2026-06-20T22:05:00Z",
+        "modifiedOn": "2026-06-20T21:40:00Z",
+        "createdOn": "2026-06-20T21:05:00Z",
         "active": true
       },
       {
         "id": 4204182,
         "syncStatus": "Exported",
         "referenceNumber": "CHK-9902",
-        "date": "2026-06-30T05:00:00Z",
+        "date": "2026-06-30T04:00:00Z",
         "type": "Check",
         "typeId": "1052",
         "total": "7500.00",
-        "unappliedAmount": "147.82",
+        "unappliedAmount": "691.00",
         "memo": "Customer wrote check for 7500, overpayment held unapplied",
         "customer": {
-          "id": 2604391,
-          "name": "Dale Hutto"
+          "id": 248377,
+          "name": "Marcus Deberry"
         },
         "businessUnit": {
-          "id": 10004,
-          "name": "Plumbing Install"
+          "id": 13,
+          "name": "Raleigh - Plumbing Install"
         },
         "batch": {
           "id": 8825,
@@ -1041,8 +1042,8 @@
           {
             "appliedId": 42041820,
             "appliedTo": 1118061,
-            "appliedAmount": "7352.18",
-            "appliedOn": "2026-06-30T05:00:00Z",
+            "appliedAmount": "6809.00",
+            "appliedOn": "2026-06-30T04:00:00Z",
             "appliedBy": "Shanice Boyd",
             "appliedToReferenceNumber": "28461"
           }
@@ -1050,13 +1051,13 @@
         "customFields": [],
         "authCode": null,
         "checkNumber": "9902",
-        "modifiedOn": "2026-06-30T22:40:00Z",
-        "createdOn": "2026-06-30T22:05:00Z",
+        "modifiedOn": "2026-06-30T21:40:00Z",
+        "createdOn": "2026-06-30T21:05:00Z",
         "active": true
       }
     ]
   },
-  "GET /accounting/v2/tenant/{tenant}/invoices?page=1&pageSize=50 (paginated list, not export)": {
+  "GET /accounting/v2/tenant/{tenant}/invoices?page=1&pageSize=50  (paginated list, not the export feed)": {
     "page": 1,
     "pageSize": 50,
     "hasMore": true,
@@ -1066,48 +1067,48 @@
         "id": 1118052,
         "syncStatus": "Exported",
         "referenceNumber": "28452",
-        "invoiceDate": "2026-06-26T05:00:00Z",
-        "dueDate": "2026-06-26T05:00:00Z",
+        "invoiceDate": "2026-06-26T04:00:00Z",
+        "dueDate": "2026-06-26T04:00:00Z",
         "subTotal": "17558.00",
-        "salesTax": "1412.65",
+        "salesTax": "0.00",
         "salesTaxCode": {
           "id": 41,
-          "name": "Fort Worth 8.25%",
-          "taxRate": 8.25
+          "name": "Wake County 7.25%",
+          "taxRate": 7.25
         },
-        "total": "18970.65",
+        "total": "17558.00",
         "balance": "0.00",
         "invoiceType": {
           "id": 2,
           "name": "Install"
         },
         "customer": {
-          "id": 2604370,
-          "name": "Angela Stepanek"
+          "id": 248041,
+          "name": "Michael Ferrell"
         },
         "customerAddress": {
-          "street": "5533 Wedgmont Cir N",
+          "street": "2209 Litchford Rd",
           "unit": null,
-          "city": "Fort Worth",
-          "state": "TX",
-          "zip": "76133",
+          "city": "Raleigh",
+          "state": "NC",
+          "zip": "27615",
           "country": "USA"
         },
         "location": {
-          "id": 2704370,
-          "name": "5533 Wedgmont Cir N"
+          "id": 311049,
+          "name": "2209 Litchford Rd"
         },
         "locationAddress": {
-          "street": "5533 Wedgmont Cir N",
+          "street": "2209 Litchford Rd",
           "unit": null,
-          "city": "Fort Worth",
-          "state": "TX",
-          "zip": "76133",
+          "city": "Raleigh",
+          "state": "NC",
+          "zip": "27615",
           "country": "USA"
         },
         "businessUnit": {
-          "id": 10002,
-          "name": "HVAC Install"
+          "id": 11,
+          "name": "Raleigh - HVAC Install"
         },
         "termName": "Due on receipt",
         "createdBy": "Shanice Boyd",
@@ -1116,9 +1117,9 @@
           "number": "2026-06-W4",
           "name": "Week of Jun 22 2026"
         },
-        "depositedOn": "2026-06-26T05:00:00Z",
-        "createdOn": "2026-06-27T01:52:00Z",
-        "modifiedOn": "2026-06-27T07:52:00Z",
+        "depositedOn": "2026-06-26T04:00:00Z",
+        "createdOn": "2026-06-27T00:52:00Z",
+        "modifiedOn": "2026-06-27T06:52:00Z",
         "adjustmentToId": null,
         "job": {
           "id": 1043052,
@@ -1128,9 +1129,9 @@
         "projectId": null,
         "royalty": null,
         "employeeInfo": {
-          "id": 155029,
-          "name": "Will Okafor",
-          "modifiedOn": "2026-06-27T07:52:00Z"
+          "id": 14155,
+          "name": "Brandon Keck",
+          "modifiedOn": "2026-06-27T06:52:00Z"
         },
         "commissionEligibilityDate": "2026-06-26",
         "sentStatus": "Sent",
@@ -1145,7 +1146,7 @@
         "exportId": "QB-1118052",
         "materialSkuId": null,
         "membershipId": null,
-        "paidOn": "2026-06-26T05:00:00Z"
+        "paidOn": "2026-06-26T04:00:00Z"
       }
     ]
   }

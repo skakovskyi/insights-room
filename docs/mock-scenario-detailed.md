@@ -147,12 +147,23 @@ Job type naming | **changes at M25** (price book edited)
 - **QuickBooks** — COGS rises; gross margin on install drops ~6 points with no volume change.
 - **Drill-down payoff:** margin falls while revenue and job count are flat. Only reachable by joining price to cost at line-item level.
 
-**Significant event — E5: cheap leads that don't convert**
+**Significant events — E5a and E5b** *(revised; see `research-findings.md` §1)*
 
-- **marketplace_leads** — file begins M25. Lead cost ~$28 (vs LSA ~$85) — *looks excellent*. But close rate ~0.11 (vs ~0.38 for LSA), ~12% duplicates, ~9% out-of-area, leads shared with competitors.
-- **CallRail** — a share of marketplace leads also appear as calls with `source=angi`, creating realistic double-counting the model has to handle.
-- **ServiceTitan** — few jobs attributable to marketplace despite high lead volume.
-- **Drill-down payoff:** **cost per lead ranks marketplace best; cost per booked job ranks it worst.** The single clearest statement of the product thesis.
+The original E5 — marketplace as the villain on cost per booked job — **does not
+survive the arithmetic.** Marketplace CPL is far cheaper than paid search, so on cost
+per booked job marketplace ties paid search and LSA wins. Replaced with two findings
+that are better sourced and more actionable:
+
+**E5a — LSA is underfunded relative to its efficiency.**
+- **lsa_leads / marketplace_leads / ad_spend** — generate honest economics: marketplace ~$46/lead net of credits closing ~11%, paid search ~$100/lead closing ~20%, LSA ~$71/lead closing ~28%.
+- **Drill-down payoff:** cost per booked job ranks LSA best by a wide margin, and nothing in their stack can compute it. The insight is *move budget*, not *cut a channel*.
+
+**E5b — a third of purchased leads were never contacted.**
+- **marketplace_leads / lsa_leads** — ~30–50% of purchased leads carry no contact attempt and no matching call. The dominant failure modes (never answered, hired someone else) are **not creditable**, so the money is simply gone.
+- **CallRail** — no call record exists for those leads, which is how it becomes visible at all.
+- **Drill-down payoff:** a process finding rather than a channel finding, and the more actionable of the two.
+
+Keep as texture, not as a headline: ~12% duplicate leads, ~9% out-of-area, leads shared with 3–5 contractors, and a share of marketplace leads also appearing as calls with `source=angi` (realistic double-counting the model must handle). Any ticket skew for marketplace jobs stays modest (10–20%) and is **never** presented as researched — it is the weakest claim in the set.
 
 **Significant event — E6: job types renamed**
 

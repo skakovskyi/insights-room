@@ -297,7 +297,7 @@ the more common configuration in this size band.
 | `activity` | string | Labour activity / earnings bucket. | yes | `Service Labor` |
 | `started_on` | timestamp | **UTC, `Z`.** | no | `2026-09-17T12:02:41Z` |
 | `ended_on` | timestamp | UTC. **Null while still clocked in.** | yes | `2026-09-17T14:36:10Z` |
-| `duration_hours` | decimal | Hours, 2dp. Derived. | no | `2.56` |
+| `duration_hours` | decimal | Hours, 2dp. Derived. **Null while still clocked in.** | yes | `2.56` |
 | `pay_type` | enum | `Regular` \| `Overtime` \| `PaidTimeOff` \| `Unpaid` | no | `Regular` |
 | `business_unit_id` | int | BU the hours are charged to. **Can differ from the tech's home BU.** | no | `10` |
 | `payroll_id` | int | FK to the payroll period. **Null until the period is built.** | yes | `2211` |
@@ -884,3 +884,63 @@ which is the better answer and is what `mock-scenario.md` already argues for
 - Any real exported ServiceTitan CSV. No published sample file was found, so the
   *header spelling* of a genuine report download is pattern-matched from help-doc
   column names, not copied from a file.
+
+---
+
+## 11. The sample files, and what is planted in them
+
+`samples/servicetitan/{customers,locations,technicians,timesheets,memberships,equipment}.csv`
+
+CSV, not JSON, for the reason given in §1: snake_case headers derived from the API
+field names, which is the connector-extract shape. Metro is **Raleigh, NC**
+(`America/New_York`), tenant go-live **2023-12-04**, matching the three-year arc in
+`mock-scenario.md`. Business units `10–14` include a Clayton unit created in P6, so
+the second-location discontinuity is visible. All six files pass referential and
+membership-lifecycle validation against each other.
+
+Deliberately planted, so the generator reproduces rather than re-invents it:
+
+| Where | What | Serves |
+|---|---|---|
+| `customers` 248072 / 248418 | duplicate household — `Robert Vasquez` / `BOB VASQUEZ`, `Ln` vs `Lane`, different area code (919 → 984 overlay), 2 years apart | dedupe |
+| `customers` 248201 | `"Pridgen, Sheila Ann"` — CSR name-format drift, and a quoted CSV field | conform / parser |
+| `customers` 248377 | `active=false` **and** `do_not_service=true` | flag handling |
+| `customers` 248041, 248168, 248201 | null email; 248041 also null `custom_legacy_id` | nullability |
+| `locations` 311064–311067 | commercial property manager, 4 locations incl. one `active=false` billing-only address | customer↔location fan-out |
+| `locations` 311121/311122 | residential multi-location (home + rental) — the realistic exception | 1:1 is the rule |
+| `locations` 311411 | `tax_zone_id=2`, zone `Clayton/Johnston` appearing only in 2026 | mid-history dimension value |
+| `technicians` 14188 | `active=false`, no termination date anywhere | partial-coverage dimension |
+| `technicians` 14155 | Comfort Advisor: `Commission`/`Performance`, **zero timesheet rows** | revenue-per-hour trap |
+| `technicians` 14119 | `Jorge Peña` — non-ASCII, the seam to `payroll.csv` | encoding + name conform |
+| `technicians` | `hire_date` earlier than `created_on` for the pre-go-live crew | tenant go-live artefact |
+| `timesheets` 4412941 | 18:30–20:12 **local** = `22:30Z` → `00:12Z` **next UTC day**, `Overtime` | UTC/DST day-boundary bug |
+| `timesheets` 4412911 | still clocked in: null `ended_on`, null `duration_hours`, null `payroll_id`, `Pending` | open-interval handling |
+| `timesheets` 4412902 | PTO, exactly `8.00`, `pay_type=PaidTimeOff` — and must not create overtime | verified OT rule |
+| `timesheets` 4412901/907/915 | `modified_on` two days after `created_on` — office correction after the fact | late-arriving restatement |
+| `timesheets` 905/906/933 (job 1127440) | three techs on one install job, 9.6–9.9h each | labour cost per job |
+| `timesheets` 912/929 (job 1127452) | apprentice riding with a tech on the same job | double-counted hours |
+| `timesheets` | no row sums to a clean 8; non-job codes `Drive Home`, `Parts Run`, `Shop Time`, `Paid Training`, `PTO` | realism |
+| `memberships` 9014 → 9188 | renewal as **two linked rows**, and the price rises 18.95 → 21.95 on renewal | §6.4; cohort price drift |
+| `memberships` 9061 → 9208 | second renewal, commercial, Quarterly 89.85 → 97.95 | renewal with different terms |
+| `memberships` 9033 | Sold → Suspended → Reactivated → Expired, four rows | full status path |
+| `memberships` 9172 | Suspended and **still** suspended — a dead card, not a decision | current-state-at-date |
+| `memberships` 9021 | Canceled **with** `invoice_id` (cancellation invoice) | verified ST behaviour |
+| `memberships` 9103 | Canceled **without** an invoice (monthly, nothing to claw back) | both cases exist |
+| `memberships` 9052 | `duration_months` empty = **Ongoing** plan, no renewal fields | duration-type binary |
+| `memberships` 9047 | `Upfront` billing, 199.00, expired with no renewal | prepaid + deferred revenue |
+| `memberships` 9118 | `activation_method=Manual`, null `sold_on` and `sold_by_id` | office-created membership |
+| `memberships` 9014/9047 expiring in 2026 | P4-cohort memberships coming due in P6 with **no renewal row** | the mediocre-renewal-rate finding |
+| `equipment` 540103 | row with only `name` + `equipment_type` — the "tech opened it and gave up" case | field-level incompleteness |
+| `equipment` 540124 / 540195 | **same physical condenser logged twice**, same serial, 2 years apart | asset dedupe |
+| `equipment` 540183 / 540184 | replacement pair — old `active=false`, new one `invoice_item_id` set and fully populated | our-install vs logged contrast |
+| `equipment` 540161 | 2012 R-22 4-ton with no serial — the replacement-opportunity row | asset age |
+| `equipment` | water heaters (Rheem, Bradford White) alongside HVAC | it is a plumbing company too |
+| `equipment` | 6 of 20 locations have **no** equipment row | row-level absence |
+
+Observed completeness in the sample (small-n, so approximate):
+serial `61%`, install date `57%`, cost and warranty dates `28%`, model `85%`,
+manufacturer `95%`, locations with any equipment `70%`. These track §7.1's *inferred* targets; they are
+not researched figures.
+
+**Open item for Wave 2:** `job_id`, `appointment_id`, `invoice_id` and
+`invoice_item_id` here are plausible placeholders, not keys agreed with W1 (§9).
