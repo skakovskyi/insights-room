@@ -11,6 +11,37 @@ Legend: **[R]** only you can answer · **[W]** we can work out here
 
 ---
 
+## 0. Product stages — what the demo shows and what it promises
+
+The product has three stages. They frame both the roadmap and the sales
+conversation, because the demo shows one and a half of them and *describes* the
+rest.
+
+| Stage | Capability | In the demo? |
+|---|---|---|
+| **1 — Show** | the business's own data, as metrics, views and dashboards | **Yes, fully** |
+| **2 — Investigate** | drill-down, filter, slice; later, bringing in external factors | **Partially** — drill-down and filtering yes; external data no |
+| **3 — Simulate** | what-if: how do the numbers move if a metric, a rate or an input changes | **No** — future development |
+
+Two consequences worth holding onto.
+
+**Drill-down is not a demo nicety — it is the whole of Stage 2's showing.** It's what
+proves there's something beyond pretty dashboards, which is how this differs from
+every BI tool a prospect has already ignored. That raises its priority in §4.1 from
+"real because it's falsifiable" to "real because it's the differentiating stage".
+
+**Stage 3 is cheap *because* of the config-first architecture**, and that's worth
+being able to say out loud. If metrics are declarative config compiled to SQL, then
+"what if average ticket rose 5%" is a query-time substitution rather than a new
+system, and "what if we defined this metric differently" is a config diff applied in
+a sandbox — which the config planner and its impact analysis already do
+(`concept-model.md` §6). So the roadmap story isn't aspiration; it's a short step
+from what Stage 1 requires anyway.
+
+This also settles what external data is: **an investigation capability, not a data
+source to add early.** Weather, housing stock, demographics are all Stage 2 — deferred
+by category, not by effort.
+
 ## 1. Offer **[R/W]**
 
 The initial offer, and the persona it's aimed at. These co-evolve: the offer is only

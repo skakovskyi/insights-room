@@ -76,22 +76,18 @@ marketplace's export; offline is ours to define since it's a spreadsheet.
 
 ---
 
-## 5. Pending your call
+## 5. Deferred — not in the demo
 
-Proposed earlier, not in your confirmed list. Both are cheap and high-value, so
-worth an explicit yes/no before generation.
-
-| Source | Binding | Why it was proposed |
-|---|---|---|
-| `weather_daily.csv` (NOAA) | state (daily) | Degree days by date + ZIP. Enables *"revenue down 12%, degree days down 22% — you gained share"*, which no system they own can say. Public, free, trivial to join |
-| `budget.csv` (Google Sheet) | state | Planned revenue / jobs / spend by period. Unlocks every variance metric; there is no other possible source |
+| Source | Why deferred |
+|---|---|
+| `weather_daily.csv` (NOAA) | External factors are a **Stage 2** capability (`meta-plan.md` §0). Bringing in outside data is investigation, and the demo covers investigation only as drill-down and filtering. Deferred by category, not by effort |
+| `budget.csv` (Google Sheet) | Same stage logic — variance to plan is investigation against an external reference. Also not needed for any Stage 1 metric |
 
 ---
 
 ## Source count
 
-Three systems + four marketing exports (+ two optional) = **7–9 files groups,
-~20 files total**.
+Three systems + four marketing exports = **7 file groups, ~18 files**.
 
 Volume estimate for a 3-year span at this business size: roughly 250k rows across
 everything. Trivial for any engine — which confirms the meta-plan call that the demo

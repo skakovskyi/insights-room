@@ -15,12 +15,10 @@ This is what makes drill-down meaningful in the demo. A number that moves has a
 ## The arc
 
 Three years, ending ~3 days before run date. Roughly **$2.4M → $5M**, 12 → 25 field
-techs.
+techs. **Growth arc confirmed.**
 
 A doubling over three years is ambitious but very believable in this trade, and it
-leaves room for structural change without being a fairy tale. Tradeoff worth naming:
-a prospect who has been flat at $5M won't see their own trajectory. Growth probably
-still plays better — most owners you pitch want to be growing — but it's a choice.
+leaves room for structural change without being a fairy tale.
 
 | Phase | Span | What changes | Question it creates |
 |---|---|---|---|
@@ -29,7 +27,7 @@ still plays better — most owners you pitch want to be growing — but it's a c
 | **P3 — Hire 5** | months 13–18 | +5 service techs (→17). Capacity catches up | **New-hire productivity dip:** ramping techs have lower average ticket and higher callback rate for ~4 months. Classic coaching metric, visible only by tech × tenure |
 | **P4 — Membership push** | months 19–24 | Agreement programme launched properly; attach rate on service calls climbs | Recurring revenue line appears. Creates the cohort that comes due in P6 |
 | **P5 — Costs and a bad channel** | months 25–30 | Supplier price increase; Angi marketplace added | **Install margin erodes** without volume changing. And marketplace leads are cheap but convert poorly — **cost per lead looks great while cost per booked job is terrible.** Directly argues the offer |
-| **P6 — Scale** | months 31–36 | → 25 techs, second location, offline marketing (wraps, mailers) starts. Agreement renewals come due | **Renewal rate is mediocre** — retention problem surfaces. Plus a weather-explained down month and one tech whose performance degrades |
+| **P6 — Scale** | months 31–36 | → 25 techs, second location, offline marketing (wraps, mailers) starts. Agreement renewals come due | **Renewal rate is mediocre** — retention problem surfaces. Plus a shoulder-season month that looks bad month-over-month but is **up year-over-year**, and one tech whose performance degrades |
 
 Each phase boundary is a discontinuity the data can explain. That's the demo
 structure.
@@ -64,7 +62,9 @@ phase config  ×  seasonal modulation  ×  seeded noise  →  source files
   multipliers).
 - **Seasonality on top:** HVAC peaks Jun–Aug and Dec–Feb with dead shoulders;
   plumbing much flatter with a winter freeze bump. The blended line is only
-  explicable when split by trade — itself a small demo moment.
+  explicable when split by trade — itself a small demo moment. Note this seasonality
+  lives *in the generated job data*, so it's visible without any weather source:
+  year-over-year comparison carries it.
 - **Seeded RNG**, so the data is identical every run and the presentation can be
   rehearsed.
 - **Dates relative to run date**, so the demo never goes stale and can be regenerated
@@ -85,5 +85,7 @@ model of the business, rather than writing each file independently.
 3. **Which findings make the presentation** — six planted findings is more than a
    demo can land. Probably pick two or three as beats and let the rest be texture
    a curious prospect can discover.
-4. **Weather and budget** — still pending from `mock-data-sources.md` §5. The
-   weather-explained down month in P6 depends on weather being included.
+4. **Scope note:** everything here is **Stage 1** (`meta-plan.md` §0) plus the
+   drill-down slice of Stage 2. No external factors, so the P6 down month is
+   explained year-over-year from the data itself rather than by degree days — which
+   is the comparison this persona reads by anyway.
