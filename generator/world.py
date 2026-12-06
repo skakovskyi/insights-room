@@ -70,13 +70,33 @@ SUFFIX = ["St","Ave","Dr","Ln","Ct","Rd","Way","Pl","Blvd","Trce"]
 
 CALL_SOURCES = {"google_ads": "google_paid", "google_lsa": "google_lsa",
                 "marketplace": "angi", "offline": "offline_print",
-                "organic": "google_organic", "word_of_mouth": "direct",
-                "repeat": "repeat_customer", "membership": "membership_visit"}
+                "organic": "google_organic", "word_of_mouth": "Main Line",
+                "repeat": "Main Line", "membership": "Main Line"}
 
 # Share of non-paid demand by stream. Established shops get most service work from
 # the existing base, not from advertising -- this is what sets overall volume.
 NONPAID_MIX = {"repeat": 0.58, "organic": 0.20,
                "word_of_mouth": 0.12, "membership": 0.10}
+
+
+def _dst_bounds(year: int) -> tuple[date, date]:
+    """US DST: second Sunday in March -> first Sunday in November."""
+    d = date(year, 3, 8)
+    while d.weekday() != 6:
+        d += timedelta(days=1)
+    start = d
+    d = date(year, 11, 1)
+    while d.weekday() != 6:
+        d += timedelta(days=1)
+    return start, d
+
+
+def local_offset(d: date) -> str:
+    """CallRail stamps company-local time WITH offset, not UTC. The offset moves
+    with DST, so a fixed-offset parser breaks across the boundary -- which is a
+    deliberate trap in the generated data."""
+    s, e = _dst_bounds(d.year)
+    return "-05:00" if s <= d < e else "-06:00"
 
 
 def month_index(d: date, start: date) -> int:
@@ -161,14 +181,14 @@ class World:
                 fam, legal = next(name_iter)
                 self.techs.append({"technician_id": self.nid("tech"), "name": fam,
                                    "legal_name": legal, "role": "Service Technician",
-                                   "hire_date": _hired_on(),
+                                   "hire_date": _hired_on(), "active": True,
                                    "terminated_date": None, "trade": "both"})
                 hired_s += 1
             for _ in range(i - hired_i):
                 fam, legal = next(name_iter)
                 self.techs.append({"technician_id": self.nid("tech"), "name": fam,
                                    "legal_name": legal, "role": "Install Technician",
-                                   "hire_date": _hired_on(),
+                                   "hire_date": _hired_on(), "active": True,
                                    "terminated_date": None, "trade": "both"})
                 hired_i += 1
             for _ in range(c - hired_c):
@@ -217,20 +237,29 @@ class World:
             dup["created_on"] = d + timedelta(days=self.rng.randint(1, 60))
             self.out["customers"].append(dup)
 
-        # equipment, partially populated
+        # Equipment: incompleteness is FIELD-level, not row-level. A technician
+        # creates the record and fills the easy fields; serial and warranty are what
+        # get skipped. ServiceTitan itself flags this and recommends tracking
+        # completeness as a KPI. The per-field rates below are assumptions, not
+        # researched figures -- no published number exists.
         if self.rng.random() < C.EQUIPMENT_COVERAGE:
             inst = d - timedelta(days=self.rng.randint(200, 5200))
+            def keep(pr):
+                return self.rng.random() < pr
             self.out["equipment"].append({
                 "equipment_id": self.nid("equipment"), "location_id": loc_id,
-                "make": self.rng.choice(C.EQUIPMENT_MAKES),
-                "model": f"{self.rng.choice('ABCGHR')}{self.rng.randint(10,99)}"
-                         f"{self.rng.choice(['XV','SE','HE','VS'])}{self.rng.randint(10,60)}",
-                "serial": f"{self.rng.randint(1000,9999)}{self.rng.choice('ABCDEFGH')}"
-                          f"{self.rng.randint(100000,999999)}",
-                "install_date": inst,
-                "warranty_expiry": inst + timedelta(days=365 * self.rng.choice([5, 10])),
+                "manufacturer": self.rng.choice(C.EQUIPMENT_MAKES) if keep(0.88) else None,
+                "model": (f"{self.rng.choice('ABCGHR')}{self.rng.randint(10,99)}"
+                          f"{self.rng.choice(['XV','SE','HE','VS'])}{self.rng.randint(10,60)}"
+                          if keep(0.70) else None),
+                "serial_number": (f"{self.rng.randint(1000,9999)}{self.rng.choice('ABCDEFGH')}"
+                                  f"{self.rng.randint(100000,999999)}" if keep(0.50) else None),
+                "install_date": inst if keep(0.60) else None,
+                "warranty_expiration": (inst + timedelta(days=365 * self.rng.choice([5, 10]))
+                                        if keep(0.30) else None),
                 "equipment_type": self.rng.choice(["Air Conditioner", "Furnace",
                                                    "Heat Pump", "Water Heater"]),
+                "cost": round(self.rng.uniform(1800, 6500), 2) if keep(0.20) else None,
             })
         return cust, loc
 
@@ -263,11 +292,15 @@ class World:
                                     "plan": plan["name"], "price": plan["price"],
                                     "term_months": plan["term_months"], "sold_on": sold,
                                     "sold_by_id": None, "state": "Active"}
-            for st in ("Sold", "Active"):
-                self.out["membership_events"].append({
-                    "event_id": self.nid("mevent"), "agreement_id": aid,
-                    "customer_id": cid, "plan": plan["name"], "status": st,
-                    "changed_at": sold, "price": plan["price"]})
+            self.out["membership_status_changes"].append({
+                "id": self.nid("mevent"), "membership_id": aid, "customer_id": cid,
+                "plan": plan["name"], "event_type": "New Sale",
+                "activation_method": "Imported from Previous Software",
+                "from_status": None, "to_status": "Active",
+                "status_change_as_of": sold,
+                "duration_months": plan["term_months"],
+                "billing_frequency": "Upfront",
+                "renewed_from_membership_id": None, "price": plan["price"]})
 
     def run(self):
         self._plan_spikes()
@@ -328,8 +361,8 @@ class World:
             season = (self.seasonal(d, "hvac") + self.seasonal(d, "plumbing")) / 2
             spend = daily * (0.85 + 0.3 * self.rng.random()) * min(season, 2.0)
             n = self._poisson(spend / cpl)
-            self._record_spend(d, ch, spend, n, phase)
-            paid += [ch] * n
+            contacted = self._record_spend(d, ch, spend, n, phase)
+            paid += [ch] * contacted
 
         # ---- 2. demand targets; non-paid streams fill whatever paid doesn't cover
         svc_t, inst_t = self._target_demand(d, phase)
@@ -382,7 +415,11 @@ class World:
             return "hvac_install" if hvac else "plumb_install"
         return "hvac_service" if hvac else "plumb_service"
 
-    def _record_spend(self, d: date, ch: str, spend: float, leads: int, phase: C.Phase):
+    def _record_spend(self, d: date, ch: str, spend: float, leads: int,
+                      phase: C.Phase) -> int:
+        """Emit the channel's own records and return how many leads were actually
+        worked. For purchased-lead channels a large share are never contacted at all
+        (E5b) -- and the dominant reasons are not creditable, so the money is gone."""
         if ch == "google_ads":
             camps = [("Brand", .10), ("AC Repair - Exact", .26),
                      ("Furnace Repair - Exact", .18), ("Drain Cleaning", .16),
@@ -396,19 +433,28 @@ class World:
                     "clicks": int(cs / self.rng.uniform(7.5, 14.0)),
                     "conversions": int(round(leads * share))})
         elif ch == "google_lsa":
+            worked = 0
             for _ in range(leads):
                 disputed = self.rng.random() < 0.07
+                contacted = self.rng.random() < 0.78
+                worked += contacted
                 self.out["lsa_leads"].append({
                     "lead_id": self.nid("lsa"), "date": d,
                     "lead_type": self.rng.choice(["PHONE_CALL", "MESSAGE", "BOOKING"]),
                     "charge": round(self._cpl("google_lsa", month_index(d, self.start)), 2),
                     "disputed": disputed,
                     "credited": disputed and self.rng.random() < 0.72,
+                    "contacted": contacted,
                     "category": self.rng.choice(["hvac_contractor", "plumber"]),
                     "zip": self.rng.choice(C.ZIPS)})
+            return worked
         elif ch == "marketplace":
             e5 = C.EVENTS["E5_marketplace"]
+            worked = 0
             for _ in range(leads):
+                # E5b: contractors reach only 30-50% of purchased marketplace leads
+                contacted = self.rng.random() < 0.58
+                worked += contacted
                 self.out["marketplace_leads"].append({
                     "lead_id": self.nid("mkt"), "date": d,
                     "cost": round(e5["lead_cost"] * self.rng.uniform(0.75, 1.35), 2),
@@ -416,8 +462,11 @@ class World:
                                              "Drain clog", "Water heater install"]),
                     "duplicate": self.rng.random() < e5["dup_share"],
                     "out_of_area": self.rng.random() < e5["out_of_area_share"],
-                    "shared_with": self.rng.randint(2, 5),
+                    "contacted": contacted,
+                    "credited": False,
+                    "shared_with": self.rng.randint(3, 5),
                     "zip": self.rng.choice(C.ZIPS)})
+            return worked
         elif ch == "offline":
             if d.day == 1:
                 self.out["offline_spend"].append({
@@ -425,10 +474,21 @@ class World:
                     "campaign": self.rng.choice(["Spring postcard", "Truck wrap - 3 vans",
                                                  "Door hangers Brentwood", "Little League banner"]),
                     "spend": round(phase.channels["offline"] * self.rng.uniform(0.8, 1.2), 2)})
+            return leads
+        return leads
 
     # ------------------------------------------------------------- bookings
     def _handle_lead(self, d: date, phase: C.Phase, ch: str, trade: str, cap: int):
         m = month_index(d, self.start)
+        if ch == "membership":
+            # Scheduled maintenance under an agreement: proactively booked by the
+            # office, so there is no inbound call record for it at all.
+            sched = self._next_slot(d, phase)
+            if sched is not None:
+                cust, _ = self._existing_customer(d, phase)
+                self._book_job(d, sched, phase, trade, cust,
+                               {"call_id": None, "_channel": "membership"})
+            return
         src = CALL_SOURCES[ch]
         unattrib = self.rng.random() < phase.unattributed_call_share
         answered = self.rng.random() < 0.88
@@ -459,26 +519,79 @@ class World:
             cust, loc = self._new_customer(d, phase) if self.rng.random() < 0.72 \
                 else self._existing_customer(d, phase)
 
-        call = {"call_id": self.nid("call"), "started_at": datetime.combine(
-                    d, time(self.rng.randint(7, 19), self.rng.randint(0, 59))),
-                "duration_seconds": int(abs(self.rng.gauss(180, 110))) + 15 if answered else 0,
-                "direction": "inbound", "answered": answered,
-                "source": "unknown" if unattrib else src,
-                "campaign": None if unattrib else f"{src}:{trade}",
-                "tracking_number": f"615{self.rng.randint(5000000, 5999999)}",
-                "customer_phone": cust["phone"] if cust else f"615{self.rng.randint(2000000, 9999999)}",
-                "first_time_caller": self.rng.random() < 0.74,
-                "csr": csr["name"] if csr else None,
-                "booked": bool(want), "unbooked_reason": reason,
-                "channel": ch}
+        # Answer status is three-state in CallRail; voicemail is NOT "answered == false"
+        if answered:
+            status = "answered"
+        else:
+            status = "voicemail" if self.rng.random() < 0.32 else "missed"
+
+        # Two distinct attribution failures, and neither is the string "Unknown"
+        # (that is only a UI label): null means no visitor session existed at all,
+        # "Direct" means a session existed but its origin was unidentifiable.
+        if unattrib:
+            if self.rng.random() < 0.6:
+                source, landing = None, None
+            else:
+                source, landing = "Direct", self.rng.choice(["/", "/schedule"])
+        elif src == "Main Line":
+            source, landing = "Main Line", None      # source tracker: no web session
+        else:
+            source = src
+            landing = self.rng.choice(["/ac-repair", "/schedule", "/", "/furnace-repair"])
+
+        # There is no first-class booked field. It is a manually applied tag, so a
+        # share of genuinely booked calls simply lack it -- that inconsistency is a
+        # selling point rather than noise.
+        tags = []
+        if want and self.rng.random() < 0.86:
+            tags.append("Booked Appointment")
+        if status == "answered" and self.rng.random() < 0.08:
+            tags.append("Price Shopper")
+
+        dur = (int(abs(self.rng.gauss(300 if want else 170, 120))) + 20 if status == "answered"
+               else (int(abs(self.rng.gauss(50, 20))) + 5 if status == "voicemail" else 0))
+        ts = datetime.combine(d, time(self.rng.randint(7, 19), self.rng.randint(0, 59),
+                                      self.rng.randint(0, 59)))
+
+        call = {"call_id": self.nid("call"),
+                "start_time": ts.isoformat(timespec="milliseconds") + local_offset(d),
+                "duration": dur, "direction": "inbound",
+                "answered": status == "answered", "voicemail": status == "voicemail",
+                "answer_status": status,
+                "source": source,
+                "source_name": ("Website pool" if source in (None, "Direct")
+                                else ("Main Line" if source == "Main Line" else src)),
+                "medium": (None if source in (None, "Direct", "Main Line")
+                           else ("cpc" if "paid" in src or src == "google_lsa" else "organic")),
+                "campaign": (None if source in (None, "Direct", "Main Line")
+                             else f"{src}:{trade}"),
+                "landing_page_url": landing,
+                "tracking_phone_number": f"+1615{self.rng.randint(5000000, 5999999)}",
+                "customer_phone_number": ("+1" + (cust["phone"] if cust
+                                          else f"615{self.rng.randint(2000000, 9999999)}")),
+                "first_call": self.rng.random() < 0.74,
+                "prior_calls": 0,
+                "agent_email": (f"{csr['name'].split()[0].lower()}@ridgelinehome.example"
+                                if csr and status == "answered" else None),
+                "lead_status": ("good_lead" if want else
+                                self.rng.choice(["not_a_lead", None, "good_lead"])),
+                "tags": tags,
+                # internal only -- stripped by the writer, since no such field exists
+                "_booked_truth": bool(want), "_unbooked_reason": reason, "_channel": ch}
+        if not call["first_call"]:
+            call["prior_calls"] = self.rng.randint(1, 6)
         self.out["calls"].append(call)
 
         if ch in ("google_ads", "organic") and self.rng.random() < 0.18:
             self.out["form_submissions"].append({
-                "form_id": self.nid("form"), "submitted_at": call["started_at"],
-                "source": call["source"], "landing_page": self.rng.choice(
+                "form_submission_id": self.nid("form"),
+                "submitted_at": call["start_time"],
+                "source": call["source"], "source_name": call["source_name"],
+                "landing_page_url": self.rng.choice(
                     ["/ac-repair", "/schedule", "/", "/water-heaters", "/furnace-repair"]),
-                "customer_phone": call["customer_phone"]})
+                "customer_phone_number": call["customer_phone_number"],
+                "form_name": self.rng.choice(["Schedule Service", "Request Estimate",
+                                              "Contact Us"])})
 
         if want:
             self._book_job(d, sched, phase, trade, cust, call)
@@ -531,7 +644,7 @@ class World:
             "business_unit": loc["business_unit"] if loc else "Main",
             "job_type": self.rng.choice(types[trade]), "trade": trade, "line": line,
             "created_on": call_day, "scheduled_date": sched,
-            "call_id": call["call_id"], "channel": call["channel"]})
+            "call_id": call["call_id"], "channel": call["_channel"]})
 
     # ---------------------------------------------------------- do the work
     def _execute_scheduled(self, d: date, phase: C.Phase):
@@ -683,11 +796,16 @@ class World:
                                 "plan": plan["name"], "price": plan["price"],
                                 "term_months": plan["term_months"], "sold_on": d,
                                 "sold_by_id": tech["technician_id"], "state": "Active"}
-        for st in ("Sold", "Active"):
-            self.out["membership_events"].append({
-                "event_id": self.nid("mevent"), "agreement_id": aid,
-                "customer_id": job["customer_id"], "plan": plan["name"],
-                "status": st, "changed_at": d, "price": plan["price"]})
+        self.out["membership_status_changes"].append({
+            "id": self.nid("mevent"), "membership_id": aid,
+            "customer_id": job["customer_id"], "plan": plan["name"],
+            "event_type": "New Sale", "activation_method": "New Sale",
+            "from_status": None, "to_status": "Active",
+            "status_change_as_of": d,          # a DATE, not a timestamp
+            "duration_months": plan["term_months"],
+            "billing_frequency": "Upfront",
+            "renewed_from_membership_id": None,
+            "price": plan["price"]})
         # FSM recognises the agreement at point of sale...
         inv_id = self.nid("invoice")
         self.out["invoices"].append({
@@ -740,17 +858,38 @@ class World:
             m = month_index(due, self.start)
             rate = e7["renewal_rate"] if m >= e7["from_month"] else 0.74
             renewed = self.rng.random() < rate
-            self.out["membership_events"].append({
-                "event_id": self.nid("mevent"), "agreement_id": a["agreement_id"],
+            # The original always expires. A renewal then opens a NEW linked
+            # membership rather than extending the old one -- so a renewal is two
+            # rows, not one, and auto-renew can fire before the term end.
+            self.out["membership_status_changes"].append({
+                "id": self.nid("mevent"), "membership_id": a["agreement_id"],
                 "customer_id": a["customer_id"], "plan": a["plan"],
-                "status": "Renewed" if renewed else "Expired",
-                "changed_at": due, "price": a["price"]})
-            if not renewed and self.rng.random() < 0.3:
-                self.out["membership_events"].append({
-                    "event_id": self.nid("mevent"), "agreement_id": a["agreement_id"],
+                "event_type": "Renewal" if renewed else "Expiration",
+                "activation_method": None,
+                "from_status": "Active", "to_status": "Expired",
+                "status_change_as_of": due,
+                "duration_months": a["term_months"], "billing_frequency": "Upfront",
+                "renewed_from_membership_id": None, "price": a["price"]})
+            if renewed:
+                new_id = self.nid("agreement")
+                self.out["membership_status_changes"].append({
+                    "id": self.nid("mevent"), "membership_id": new_id,
                     "customer_id": a["customer_id"], "plan": a["plan"],
-                    "status": "Cancelled", "changed_at": due + timedelta(days=self.rng.randint(1, 40)),
+                    "event_type": "Renewal", "activation_method": "Renewal",
+                    "from_status": None, "to_status": "Active",
+                    "status_change_as_of": due - timedelta(days=self.rng.randint(0, 90)),
+                    "duration_months": a["term_months"], "billing_frequency": "Upfront",
+                    "renewed_from_membership_id": a["agreement_id"],
                     "price": a["price"]})
+            elif self.rng.random() < 0.3:
+                self.out["membership_status_changes"].append({
+                    "id": self.nid("mevent"), "membership_id": a["agreement_id"],
+                    "customer_id": a["customer_id"], "plan": a["plan"],
+                    "event_type": "Cancellation", "activation_method": None,
+                    "from_status": "Expired", "to_status": "Canceled",
+                    "status_change_as_of": due + timedelta(days=self.rng.randint(1, 40)),
+                    "duration_months": a["term_months"], "billing_frequency": "Upfront",
+                    "renewed_from_membership_id": None, "price": a["price"]})
 
     def _payroll(self):
         d = self.start
@@ -779,12 +918,13 @@ class World:
         for pr in self.out["payroll"]:
             by[pr["period_end"].replace(day=1)]["6000 Wages"] -= pr["gross_pay"] + pr["employer_burden"]
         # amortise deferred membership revenue
-        for ev in self.out["membership_events"]:
-            if ev["status"] != "Active":
+        for ev in self.out["membership_status_changes"]:
+            if ev["to_status"] != "Active":
                 continue
             per = ev["price"] / 12.0
             for k in range(12):
-                mo = (ev["changed_at"].replace(day=1) + timedelta(days=31 * k)).replace(day=1)
+                mo = (ev["status_change_as_of"].replace(day=1)
+                      + timedelta(days=31 * k)).replace(day=1)
                 if mo > self.end:
                     break
                 by[mo]["4200 Membership Revenue"] += per

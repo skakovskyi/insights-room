@@ -34,3 +34,23 @@ was a modelling error, not a tuning knob:
 | Membership revenue missing | agreements posted to GL only, never invoiced | invoice at point of sale (FSM) *and* defer in GL (QuickBooks) — which is also the revenue-gap story |
 | Mix unreachable | 15–18% membership share implied a ~40% attach rate | membership is the agreement fee only: 2–7% of revenue |
 | P1 25% short | founding crew dated to span start, so every veteran was treated as a ramping new hire | staff present at span open get pre-span hire dates |
+
+## Validation
+
+`python3 validate.py` — 24 checks over the generated dataset: referential integrity,
+and the source-specific semantics the format research turned up. Notably it asserts
+the things that would mark the data as fake to someone who knows these systems:
+
+- membership `to_status` uses only the real enum (`Active|Suspended|Expired|Canceled|Deleted`) — `Sold` and `Renewed` are event types, not statuses
+- a renewal opens a **new linked** membership rather than extending the old one
+- jobs hang off `location_id`, not `customer_id`
+- CallRail never emits the UI label `Unknown`; both real attribution failures appear (`null` and `Direct`), and `source_name` stays `Website pool` on both
+- answer status is three-state; voicemail is not `answered == false`
+- call timestamps carry company-local offsets that shift with DST
+- every `cost_micros` is a whole number of cents (a multiple of 10,000); rates are fractions, not percents
+- the LSA campaign appears in the Ads file with cost but **no clicks**
+- `credit_details` is absent on normal leads, and no rejected state exists — so a dispute approval rate is genuinely uncomputable from this data
+- purchased-lead sources have **no rows at all** before their start month
+
+The validator itself has to skip the QuickBooks report preamble to read the GL, which
+is the generated messiness doing its job.

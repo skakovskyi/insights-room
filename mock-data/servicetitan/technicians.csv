@@ -1,0 +1,26 @@
+technician_id,name,role,hire_date,active
+1,Bob Sanchez,Service Technician,2017-12-21,true
+2,Mike Delgado,Service Technician,2019-01-16,true
+3,Tony Brooks,Service Technician,2021-12-14,true
+4,Dave Whitaker,Service Technician,2022-06-25,true
+5,Chris Pham,Service Technician,2021-09-30,true
+6,Will Okafor,Service Technician,2018-12-07,true
+7,Jim Castellano,Install Technician,2021-10-13,true
+8,Rick Mendoza,Install Technician,2019-03-19,true
+9,Steve Boyd,Install Technician,2018-10-16,true
+10,Dan Reyes,Service Technician,2024-12-12,true
+11,Matt Kowalski,Service Technician,2024-12-12,true
+12,Joe Trujillo,Service Technician,2024-12-12,true
+13,Nate Brennan,Service Technician,2024-12-12,true
+14,Alex Duong,Service Technician,2024-12-12,true
+15,Ben Castillo,Service Technician,2025-06-03,true
+16,Sam Whitfield,Install Technician,2025-06-03,true
+17,Tom Iverson,Service Technician,2025-11-30,true
+18,Ray Okonkwo,Service Technician,2025-11-30,true
+19,Phil Marchetti,Service Technician,2026-06-01,true
+20,Gus Ramirez,Service Technician,2026-06-01,true
+21,Ed Lindqvist,Service Technician,2026-06-01,true
+22,Vic Obando,Service Technician,2026-06-01,true
+23,Kenny Brandt,Service Technician,2026-06-01,true
+24,Lou Ferraro,Service Technician,2026-06-01,true
+25,Hank Osei,Install Technician,2026-06-01,true
