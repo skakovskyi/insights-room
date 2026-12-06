@@ -1,154 +1,139 @@
-# Meta Plan — what needs planning before implementation
+# Meta Plan — getting to a business
 
-**Purpose:** inventory the planning work, in dependency order. This file holds
-*questions and who can answer them*, not answers.
+A business needs clients and a working product. Clients need a sales process, an
+offer, and something to show. So the plan is sales-first, with the demo as the
+centre of gravity — and the demo doubles as the first real increment of product.
 
-**Settled so far:** the concept model — concepts, connections, invariants, a
-consistency pass, five open items (`docs/concept-model.md`). That's the *what*. None
-of the *how*, and none of the business shape, is planned.
+**Settled:** the concept model (`docs/concept-model.md`) — concepts, connections,
+invariants, consistency pass, five open items.
 
-Legend: **[R]** only you can answer · **[W]** we can work out here · **[C]** needs a
-real customer case
-
----
-
-## Tier 0 — decide first; each one changes the shape of everything after
-
-### 0.1 Build-vs-buy boundary **[R/W]**
-
-The highest-leverage question, and the one that could halve the project.
-
-The concept model describes two very different kinds of thing:
-
-| Genuinely novel | Commodity |
-|---|---|
-| Temporal metric engine: event/state data at declared grain, mergeable state, rollup ladder | Charting, dashboard layout |
-| Row-level provenance + drill-through re-derivability | Auth, users, sessions |
-| Config-as-the-product, AI-authored | Job scheduling, retries |
-| Pack instantiation across deployments | File transport (SFTP/S3) |
-
-Nothing off-the-shelf does the left column well — that's why building is defensible.
-The right column is a solved problem many times over. **Decide explicitly which
-parts get written**, rather than defaulting to writing all of it. Worth a real look
-at what a semantic-layer or BI tool gives for free, including whether an existing
-dashboard layer can sit on top of our metric engine.
-
-### 0.2 What v1 actually delivers **[R/C]**
-
-Blocks nearly all technical planning. Can't design the ingest runtime without
-knowing whether v1 has scheduled SFTP or only manual upload; can't scope the
-expression language without knowing which metrics must work.
-
-Needs anchoring to a **first real engagement** — their data, their dashboards, their
-file formats. A v1 defined in the abstract will be wrong in both directions.
-
-### 0.3 Compliance and data posture **[R]**
-
-Raised twice, still unanswered. Is this PHI / regulated PII? It determines hosting
-constraints, contracts and subprocessors, whether the AI may see real rows, and how
-operator access must be logged. Cheap to decide now, structurally expensive later.
-
-### 0.4 Stack **[R/W]**
-
-Previously leaned C# backend + TypeScript/React UI, on .NET fluency plus a
-compiler/planner/worker-shaped engine. Never confirmed. Blocks writing code, nothing
-conceptual.
-
-### 0.5 Target onboarding cost **[R]**
-
-G1 is "minimise marginal cost of customer N+1" with no number attached. What should
-onboarding customer 5 cost — days? hours? Which steps are allowed to need a person?
-Without a target, there is no way to tell whether the config surface is finished.
+Legend: **[R]** only you can answer · **[W]** we can work out here
 
 ---
 
-## Tier 1 — design work; needs Tier 0 settled
+## 1. Offer **[R/W]**
 
-### 1.1 Expression language **[W]** ← the big one
+The initial offer, and the persona it's aimed at. These co-evolve: the offer is only
+definable against a specific kind of business, and the demo is the offer made
+concrete. So persona and offer first, demo second.
 
-Already open item 2 in the concept model, and the largest unplanned technical chunk.
-Everything "configurable" bottoms out here. Needs: grammar, type system, the
-primitive set, time arithmetic and interval-bound access (§5.9), how far it goes
-before it is a programming language (§5.8), and how it compiles.
+Includes **pricing**, which is worth treating as its own problem rather than a line
+in the offer — it's what the sales call turns on, and it constrains the hosting model
+(per-customer deployments have per-customer cost).
 
-Scope follows from 0.2 and 2.1 — don't design it in the abstract.
+## 2. Lead work **[R]**
 
-### 1.2 Storage design **[W]**
+Build the list, the persona, gather info.
 
-The concept model names concepts, not tables. Needs: config storage shape in
-Postgres (per-type tables vs. JSONB, versioning, provenance columns), fact table
-layout in ClickHouse, bucket table design, and how `source_version` is tracked.
+Worth adding explicitly: **qualification criteria, including who to decline.** The
+first client shapes the product more than any later one, so one with unusual data
+shapes or unusual demands is expensive in a way that doesn't show up until month
+three. Knowing what a bad fit looks like is as useful as the list.
 
-### 1.3 Compiler and planners **[W]**
+## 3. Sales process **[R/W]**
 
-Config → typed AST → dependency graph → SQL. Plus the two planners: config-change
-impact, and cheapest-coverage query/cache planning. Depends on 1.1 and 1.2.
+Call/meeting planning, and the demo presentation plan.
 
-### 1.4 Ingest runtime **[W]**
+One gap: **what happens after a yes.** With no product, the dangerous outcome isn't
+failing to close — it's closing and then owing a delivery you can't make. Worth a
+deliberate answer to "what can we actually commit to on day one," because that
+answer belongs in the offer.
 
-Delivery state machine, scheduling, transport adapters, retry and quarantine
-policy, schema-drift detection, watermarks. Scope set by 0.2.
-
-### 1.5 Deployment and operations **[R/W]**
-
-Single-tenant, hosted per customer, by you. Needs: how a deployment is provisioned,
-upgraded, backed up, monitored, and what one costs to run. This is the cost driver
-that decides whether per-customer hosting is viable at N customers, so it is
-business planning as much as technical.
-
----
-
-## Tier 2 — needed before customer 2, not customer 1
-
-### 2.1 Standard Pack content **[R/C]**
-
-What *are* the standard metrics and dashboards for this market? This is domain IP,
-it's yours, and it feeds back into 1.1 by determining which primitives must exist.
-Derive it from the first two engagements rather than inventing it.
-
-### 2.2 Pack mechanics **[W]**
-
-Open items 4 and 5: upgrade-vs-override conflict resolution, and metric-contract
-validation.
-
-### 2.3 Onboarding playbook **[R/W]**
-
-The actual sequence for a new customer, and which steps are config vs. conversation.
-Becomes the spec for what to automate next, and the measurement against 0.5.
-
----
-
-## Dependencies
+## 4. Demo **[W]** ← the centre
 
 ```
-0.1 build-vs-buy ──┐
-0.3 compliance ────┼──> 1.5 deployment & ops
-0.2 v1 scope ──────┼──> 1.4 ingest runtime
-     ▲             │
-     │             └──> 1.1 expression language ──> 1.3 compiler & planners
-  anchored to                   ▲                        ▲
-  first customer                │                        │
-     │                     2.1 Pack content         1.2 storage
-     └──────────────────────────┘
-0.4 stack ──> (blocks coding, not design)
-0.5 cost target ──> 2.3 onboarding playbook
+mock business
+    └── mock data
+          └── metrics, measures, views  = the offer, implemented
+                └── presentation plan
 ```
 
-Critical path: **0.2 → 1.1 → 1.3**. Everything else can run alongside.
+### 4.1 What's real and what's faked
+
+The useful question isn't "how much of the product is built" but **which layers a
+prospect can actually falsify.** Ranked by that:
+
+| Layer | Real? | Why |
+|---|---|---|
+| **Drill-down / provenance** | **Real** | The differentiator, and the most falsifiable thing in the demo. Click a number, see the rows, see the source file. Also: faking consistent lineage is *harder* than building it |
+| **Metric definition + query** | **Real** | "Can you show that by carrier instead?" is the likeliest request in any demo. Answering by editing config live *is* the pitch. Pre-rendered screens fail here |
+| **Import + delivery tracking** | **Real** | The "will it handle my data" proof, and the cheapest of these to make real. Drop a file, watch it land, see counts and rejects |
+| **Rollup cache, buckets, invalidation** | **Skip entirely** | Invisible at mock-data volumes. Query straight from rows. This is most of the hard engineering and none of the demo value |
+| **Access control, Packs, AI config** | **Talk about it** | Describe; don't build. Nothing in a demo probes them |
+
+So the line is: **the correctness path is real; the performance path doesn't exist
+yet.**
+
+That makes "build the demo properly" far cheaper than it sounds, because the
+expensive machinery — buckets, cheapest-coverage planning, temporal invalidation —
+is exactly what's deferrable.
+
+### 4.2 Why this doesn't create rework
+
+Normally demo-first risks locking in throwaway architecture. Here it doesn't, and
+that's structural: the concept model already says Buckets are **derived and
+discardable** (§2), and that drill-down **always resolves from rows, never from a
+bucket** (I5). So a rows-only implementation is the real architecture minus its
+cache. The cache is additive later, not a rewrite.
+
+Worth knowing this is luck rather than foresight — but it means the instinct to build
+the demo for real is safe.
+
+### 4.3 Mock data should be realistically messy
+
+If the mock data is pristine, the demo can't show the things that differentiate it.
+Deliberately include a malformed file, a late file, a duplicate upload, a row that
+fails a quality check. Showing a prospect that you've modelled *their* reality —
+where files arrive wrong — is more persuasive than a clean dashboard.
+
+### 4.4 The strong version: demo on the prospect's own data
+
+Because ingest and mapping are configuration rather than code, a sample file
+requested before the call can be mapped into the demo and shown with **their**
+carriers, their agents, their volumes. That is a different conversation from any
+mock business.
+
+It's also the most honest possible demo of the actual product claim — "we configure
+to your data" — because it *is* that, performed live. Worth designing the mock
+business so this swap is cheap, and worth deciding whether to ask for a file as a
+standard pre-call step.
 
 ---
 
-## Deliberately not planned yet
+## 5. What the demo forces us to build
 
-- Where the primitive set starts — decide from real cases (open item 3)
-- Stock metric sourcing — needs a real source to inspect (open item 1)
-- Chart library, branding, anything cosmetic
-- Multi-tenancy — single-tenant holds until the fleet is large enough to hurt
+The technical planning that was previously abstract now has a scope: whatever the
+demo needs, and nothing else.
 
-## Biggest risk in this plan
+| Area | Demo needs | Deferred |
+|---|---|---|
+| **Expression language** | Only the primitives the offer's metrics use | Everything else — derive from real cases |
+| **Storage** | Config in Postgres, facts queryable | Bucket tables, `source_version` tracking |
+| **Compiler** | Config → SQL, rows-only | Query planner, cache planner |
+| **Ingest** | Manual upload, schema validation, delivery records | Scheduling, SFTP/S3, retry, quarantine |
+| **UI** | Dashboards, drill-down, import screen | Config editor (edit YAML directly), admin |
 
-**0.2 is a chicken-and-egg.** Scoping v1 well needs a real customer; getting a
-customer may need something to show. The usual resolution is a design partner who
-accepts a narrow first version in exchange for influence, or a first engagement
-delivered semi-manually behind the platform while it is built. Which path is taken
-changes what v1 means, so it's worth deciding deliberately rather than drifting.
+**Stack** still needs confirming **[R]** — previously leaned C# backend +
+TypeScript/React UI. Blocks writing code, nothing else.
+
+**Build-vs-buy** is now a narrower question: the novel part (temporal metric engine,
+provenance, drill-down) is clearly ours; charting and auth are clearly not. Worth
+deciding before the UI work rather than during.
+
+---
+
+## 6. Still open from before
+
+- **Compliance posture [R]** — is this regulated data? Affects hosting, contracts,
+  and whether a prospect will even hand over a sample file for §4.4. This one now
+  sits on the critical path for the demo, not after it.
+- **Target onboarding cost [R]** — no number attached to G1 yet.
+- The five concept-model open items — none block the demo.
+
+## 7. Main risk
+
+The demo is scoped from the offer, and the offer is scoped from the persona. If the
+persona is wrong, the demo is wrong *and* Pack v0 is wrong — the cost of a bad
+persona choice compounds through everything downstream. Which argues for doing §2
+lead work far enough to validate the persona **before** building the demo, even
+though the demo is the more interesting work.
