@@ -460,3 +460,16 @@ configuration.
    non-blocking, so it can be decided from real cases rather than up front.
 4. **Pack upgrade semantics.** Provenance is in the model; what happens when an
    upgraded Pack object conflicts with a local override isn't defined.
+5. **The metric contract is not validated.** §5.9 establishes that Views and
+   Dashboards bind only to a metric's name, dimensions, semantics, grain and
+   aggregation, while `source` and `expression` vary per deployment — which is what
+   lets one Pack dashboard work across customers with differently shaped data.
+
+   What's missing is enforcement. If a deployment's `MemberMonths` exposes
+   `Carrier` but not `Plan`, every Pack dashboard slicing by Plan is broken, and
+   nothing currently catches it. The rule to define: a metric's declared contract is
+   checked at config-apply time, so a mismatch fails the apply with a clear message
+   rather than surfacing as a query error in front of a customer.
+
+   Also pending: restate that part of §5.9 as a same/different table rather than the
+   word "interface", which didn't communicate.
