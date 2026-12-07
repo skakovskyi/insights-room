@@ -1,3 +1,4 @@
+<meta charset="utf-8">
 <title>Ridgeline Insights</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
@@ -779,6 +780,95 @@ V.money={t:'Money',build(){
   return out;}};
 function legend_(ss){return $('div',{class:'lg'},ss.map(s=>$('div',{html:`<i style="background:${s.c}"></i>${s.n}`})));}
 
+V.cash={t:'Cash',build(){
+  const out=$('div',{class:'grid'});
+  const r=range(S.per);
+  // The cash series is monthly and comes out of the ledger and the payment
+  // applications, neither of which carries a trade, unit or channel key. So this
+  // view ignores the dimension filters -- saying so is better than quietly
+  // showing numbers that do not answer the filter.
+  const inR=(mk)=>{const s=new Date(mk+'-01'), e=new Date(s.getFullYear(),s.getMonth()+1,0);
+    return Math.round((s-DAY0)/864e5)>=r[0]&&Math.round((e-DAY0)/864e5)<=r[1];};
+  const win=D.cash.slice(0,-1).filter(x=>inR(x.m));          // complete months only
+  const cur=win.length?win[win.length-1]:D.cash[D.cash.length-2];
+  const prev=win.length>1?win[win.length-2]:null;
+  const ccc=(cur.dso!=null&&cur.dpo!=null)?cur.dso-cur.dpo:null;
+  const billed=win.reduce((a,x)=>a+x.billed,0), coll=win.reduce((a,x)=>a+x.collected,0);
+
+  const tg=$('div',{class:'temps'});
+  const tile=(k,v,now,was)=>{
+    const el=$('button',{class:'t',type:'button'});
+    el.append($('div',{class:'k',text:k}),$('div',{class:'v',text:v}));
+    const d=$('div',{class:'d'});
+    if(now!=null&&was){const ch=(now-was)/Math.abs(was)*100;
+      d.append($('span',{class:'dl '+(Math.abs(ch)<1?'flat':ch>0?'up':'dn'),text:pc(ch)}),
+               $('span',{class:'base',text:'vs prior month'}));}
+    else d.append($('span',{class:'base',text:'month end '+cur.m}));
+    el.append(d);return el;};
+  tg.append(tile('Open receivables',fd(cur.ar),cur.ar,prev?prev.ar:null));
+  tg.append(tile('Days sales outstanding',cur.dso!=null?cur.dso.toFixed(1)+'d':'—',cur.dso,prev?prev.dso:null));
+  tg.append(tile('Open payables',fd(cur.ap),cur.ap,prev?prev.ap:null));
+  tg.append(tile('Days payable outstanding',cur.dpo!=null?cur.dpo.toFixed(1)+'d':'—',cur.dpo,prev?prev.dpo:null));
+  tg.append(tile('Cash conversion cycle',ccc!=null?(ccc>0?'+':'')+ccc.toFixed(1)+'d':'—',null,null));
+  tg.append(tile('Collected vs invoiced',billed?(coll/billed*100).toFixed(1)+'%':'—',null,null));
+  out.append(tg);
+
+  out.append(card('What the cash cycle is saying',null,
+    [$('p',{class:'base',style:'margin:0',
+      html:`Receivables turn over in <b>${cur.dso!=null?cur.dso.toFixed(1):'—'} days</b> while supplier bills are paid in
+        <b>${cur.dpo!=null?cur.dpo.toFixed(1):'—'}</b>, so the cycle runs at
+        <b>${ccc!=null?(ccc>0?'+':'')+ccc.toFixed(1)+' days':'—'}</b>.
+        A negative cycle means customers fund the work before the suppliers are paid — the business grows on its
+        own float rather than on borrowed money. It is the normal shape for residential service, and it is the
+        first thing to watch if the commercial side grows, because commercial work carries terms and residential
+        work does not. There is no inventory term here: no stock ledger is delivered, so this is receivable days
+        less payable days only.`})]));
+
+  out.append(card('Receivables by age',
+    `As at ${D.span.d1}. Buckets count days since the invoice date.`,
+    [meter(D.ar.aging.map((b,i)=>({k:b.k==='current'?'Current (0-30 days)':b.k+' days',v:b.v,
+        c:['var(--s1)','var(--warn)','var(--serious)','var(--crit)'][i]})),{fmt:fd}),
+     $('p',{class:'base',style:'margin:8px 0 0',
+       html:`Written off over the full arc: <b>${fd(D.ar.writeoffs)}</b>. Everything past 60 days is one of two
+         things — a commercial account on terms that has drifted, or a residential balance that will not be
+         collected. The split below says which.`})]));
+
+  const tot=D.ar.segment.reduce((a,s)=>a+s.v,0)||1;
+  const com=D.ar.segment.find(s=>s.k==='Commercial');
+  out.append(card('Receivables by customer type',
+    'The same split, cut by who owes it rather than how old it is.',
+    [meter(D.ar.segment.map((s,i)=>({k:s.k,v:s.v,c:['var(--s2)','var(--s1)'][i]||'var(--seq-4)',
+        sub:`<div class="r"><span>Share of open AR</span><b>${(s.v/tot*100).toFixed(1)}%</b></div>
+             <div class="r"><span>Share of revenue</span><b>${s.revshare}%</b></div>`})),{fmt:fd}),
+     com?$('p',{class:'base',style:'margin:8px 0 0',
+       html:`Commercial work is <b>${com.revshare}%</b> of revenue and <b>${(com.v/tot*100).toFixed(1)}%</b> of
+         what is outstanding. That is the whole story of this view: a small, slow-paying part of the book ties up
+         roughly half the cash held in receivables. It is not a problem at this size. It becomes one at the point
+         someone decides to chase commercial contracts for the revenue without pricing the terms in.`}):null]));
+
+  // The first months are dropped: DSO here is a trailing-90-day figure, and until
+  // the dataset is 90 days old that window is not full, which reads as a spike
+  // that never happened.
+  const allC=D.cash.slice(3,-1);
+  const labs=allC.map(x=>{const d=new Date(x.m+'-01');return MONN[d.getMonth()]+" '"+String(d.getFullYear()).slice(2);});
+  const ds=[{n:'DSO',v:allC.map(x=>x.dso),c:'var(--s1)'},{n:'DPO',v:allC.map(x=>x.dpo),c:'var(--s4)'}];
+  out.append(card('Collection and payment days across the whole arc',
+    'Both are days, trailing 90 days, so they share an axis. Shown for the full dataset rather than the selected period, because the trend is the point.',
+    [lineC(ds,labs,{zero:false,fmt:v=>v==null?'—':v.toFixed(1)+'d',ytick:v=>v.toFixed(0)+'d',h:185}),legend_(ds),
+     $('p',{class:'base',style:'margin:8px 0 0',
+       text:'Neither line is going anywhere: collection has sat near eight days for three years while the business doubled, which is the point - it scaled without the cash cycle deteriorating. The number to watch is not this trend but the mix underneath it, below.'})]));
+
+  const cs=[{n:'Invoiced',v:win.map(x=>x.billed),c:'var(--s1)'},{n:'Collected',v:win.map(x=>x.collected),c:'var(--s3)'}];
+  out.append(card('Invoiced against collected, by month',
+    'Within the selected period, complete months only. The gap is the change in receivables.',
+    win.length?[lineC(cs,win.map(x=>{const d=new Date(x.m+'-01');
+        return MONN[d.getMonth()]+" '"+String(d.getFullYear()).slice(2);}),{fmt:fk,ytick:fk,h:175}),legend_(cs)]
+      :[$('p',{class:'base',style:'margin:0',text:'The selected period does not contain a complete month.'})]));
+
+  out.append($('p',{class:'base',style:'margin:0;grid-column:1/-1',
+    text:'This view is not affected by the trade, unit or channel filters. Payments and supplier bills are delivered without a job key, so there is nothing to filter them on.'}));
+  return out;}};
+
 V.customers={t:'Customers',build(){
   const out=$('div',{class:'grid'});
   const r=range(S.per),M=D.memb;
@@ -969,7 +1059,7 @@ V.growth={t:'Growth',build(){
   return out;}};
 
 /* ---------------- shell ---------------- */
-const ORDER=['pulse','demand','delivery','money','customers','growth','signals'];
+const ORDER=['pulse','demand','delivery','money','cash','customers','growth','signals'];
 const rail=document.getElementById('rail'),main=document.getElementById('main');
 function show(k){
   if(!V[k])k='pulse';

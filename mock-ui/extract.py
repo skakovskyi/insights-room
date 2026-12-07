@@ -35,6 +35,8 @@ cust=load("servicetitan/customers.csv"); pay=load("quickbooks/payroll.csv")
 calls=load("callrail/calls.csv"); ads=load("google-ads/google_ads_daily.csv")
 lsa=load("google-lsa/lsa_leads.csv"); mkt=load("marketplace/marketplace_leads.csv")
 gl=load("quickbooks/gl_transactions.csv","Account")
+papp=load("servicetitan/payment_applications.csv")
+vbil=load("servicetitan/vendor_bills.csv")
 
 days=[pd(j["scheduledDate"]) for j in jobs if pd(j["scheduledDate"])]
 D0,D1=min(days),max(days)
@@ -264,6 +266,58 @@ for g in gl:
     elif a.startswith("5"): pl[m][1]-=v
     elif a.startswith("6"): pl[m][2]-=v
 
+# ---------------- receivables, payables, and the cash cycle
+# Month-end AR has to be replayed from invoices and the payments applied against
+# them: the export gives a balance as at the export date, not a history.
+paid_on=defaultdict(list)
+for a in papp:
+    d=pd(a["appliedOn"])
+    if d: paid_on[a["invoiceId"]].append((d,f(a["amount"])))
+inv_meta=[(pd(i["invoiceDate"]),i["id"],f(i["total"]),i["customer.id"]) for i in inv
+          if pd(i["invoiceDate"])]
+ctype={c["id"]:c["type"] for c in cust}
+months=sorted({d.strftime("%Y-%m") for d,_,_,_ in inv_meta})
+CASH=[]
+for mk in months:
+    y,mo=int(mk[:4]),int(mk[5:])
+    eom=date(y+(mo==12), (mo%12)+1, 1)-timedelta(days=1)
+    som=date(y,mo,1)
+    ar=0.0
+    for d,iid,tot,_ in inv_meta:
+        if d>eom: continue
+        ar+=tot-sum(a for pday,a in paid_on.get(iid,()) if pday<=eom)
+    billed=sum(tot for d,_,tot,_ in inv_meta if som<=d<=eom)
+    collected=sum(a for iid,lst in paid_on.items() for pday,a in lst if som<=pday<=eom)
+    # DSO on a trailing 90-day basis, which is what a contractor's accountant uses
+    w0=eom-timedelta(days=89)
+    rev90=sum(tot for d,_,tot,_ in inv_meta if w0<=d<=eom)
+    ap=sum(f(b["amount"]) for b in vbil
+           if pd(b["billDate"]) and pd(b["billDate"])<=eom
+           and (not b["paidOn"] or pd(b["paidOn"])>eom))
+    cogs90=sum(f(b["amount"]) for b in vbil
+               if pd(b["billDate"]) and w0<=pd(b["billDate"])<=eom)
+    CASH.append({"m":mk,"ar":round(ar),"ap":round(ap),
+                 "billed":round(billed),"collected":round(collected),
+                 "dso":round(ar/rev90*90,1) if rev90 else None,
+                 "dpo":round(ap/cogs90*90,1) if cogs90 else None})
+
+end=max(d for d,_,_,_ in inv_meta)
+AGE=defaultdict(float); AGESEG=defaultdict(float)
+for d,iid,tot,cid in inv_meta:
+    b=tot-sum(a for pday,a in paid_on.get(iid,()) if pday<=end)
+    if b<=0.5: continue
+    a=(end-d).days
+    AGE["current" if a<=30 else "31-60" if a<=60 else "61-90" if a<=90 else "90+"]+=b
+    AGESEG[ctype.get(cid,"?")]+=b
+SEGREV=defaultdict(float)
+for d,iid,tot,cid in inv_meta: SEGREV[ctype.get(cid,"?")]+=tot
+_tr=sum(SEGREV.values()) or 1
+AR={"aging":[{"k":k,"v":round(AGE[k])} for k in ["current","31-60","61-90","90+"]],
+    "segment":[{"k":k,"v":round(v),"revshare":round(SEGREV[k]/_tr*100,1)}
+               for k,v in sorted(AGESEG.items())],
+    "writeoffs":round(sum(f(p["total"]) for p in load("servicetitan/payments.csv")
+                          if p["typeId"]=="Write-off"))}
+
 # ---------------- reconciliation + completeness
 fsm=sum(f(i["total"]) for i in inv)
 qb=sum(f(g["Amount"]) for g in gl if g["Account"].startswith("4"))
@@ -278,7 +332,7 @@ OUTD={
  "dims":{"trade":TRADE,"line":LINE,"bu":BU,"channel":CH,"jobtype":JT,"tech":TK,
          "mstatus":ST,"mevent":EV,"estatus":SS},
  "jobs":J,"calls":C,"spend":S,"memb":M,"est":E,"odd":ODD,
- "cohorts":COH,
+ "cohorts":COH,"cash":CASH,"ar":AR,
  "newcust":[{"m":m,"n":n} for m,n in sorted(newc.items())],
  "pl":[{"m":m,"rev":round(v[0]),"cogs":round(v[1]),"opex":round(v[2])}
        for m,v in sorted(pl.items())],
@@ -297,4 +351,6 @@ print(f"  job facts {len(J['d']):,} · call-days {len(C['d']):,} · spend-days {
 print(f"  memb events {len(M['d']):,} · estimates {len(E['d']):,}")
 print(f"  oddities: " + ", ".join(f"{k}={v.get('n')}" for k,v in ODD.items()))
 print(f"  cohorts {len(COH)} · new customers {sum(newc.values()):,} · P&L months {len(pl)}")
+print(f"  cash months {len(CASH)} · latest DSO {CASH[-2]['dso']} · DPO {CASH[-2]['dpo']} · "
+      f"AR ${CASH[-2]['ar']:,} · AP ${CASH[-2]['ap']:,}")
 print(f"  first-job share of facts: {sum(J['f'])/len(J['f'])*100:.0f}%")

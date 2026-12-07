@@ -70,15 +70,21 @@ def write_csv(path: Path, rows: list[dict], cols: list[str], preamble: list[str]
 def servicetitan(out: dict, root: Path):
     import config as C
     d = root / "servicetitan"
+    # Balance as at the export date, which is what a real export gives you: the
+    # snapshot, not the history. Reconstructing aging needs the payment dates too.
+    paid = {}
+    for a in out["payment_applications"]:
+        paid[a["invoice_id"]] = paid.get(a["invoice_id"], 0.0) + a["amount"]
 
     write_csv(d / "customers.csv",
               [{"id": c["customer_id"], "name": c["name"], "type": c["type"],
                 "createdOn": _utc_midnight(c["created_on"]),
                 "address.street": c["street"], "address.city": c["city"],
                 "address.state": c["state"], "address.zip": c["zip"],
+                "termsDays": c.get("terms_days", 0),
                 "active": True} for c in out["customers"]],
               ["id", "name", "type", "createdOn", "address.street", "address.city",
-               "address.state", "address.zip", "active"])
+               "address.state", "address.zip", "termsDays", "active"])
 
     # Phone and email are a separate contacts resource, not customer fields.
     # Flattening them onto the customer is exactly why phone matching against
@@ -171,11 +177,14 @@ def servicetitan(out: dict, root: Path):
                 "referenceNumber": str(100000 + i["job_id"]),
                 "invoiceDate": _utc_midnight(i["invoice_date"]),
                 "subTotal": _money(i["subtotal"]), "salesTax": _money(i["tax"]),
-                "total": _money(i["total"]), "balance": _money(0.0),
+                "dueOn": _utc_midnight(i.get("due_on")),
+                "total": _money(i["total"]),
+                "balance": _money(round(i["total"] - paid.get(i["invoice_id"], 0.0), 2)),
                 "businessUnit": i["business_unit"], "active": True}
                for i in out["invoices"]],
               ["id", "job.id", "customer.id", "referenceNumber", "invoiceDate",
-               "subTotal", "salesTax", "total", "balance", "businessUnit", "active"])
+               "dueOn", "subTotal", "salesTax", "total", "balance", "businessUnit",
+               "active"])
     write_csv(d / "invoice_items.csv",
               [{"id": it["invoice_item_id"], "invoiceId": it["invoice_id"],
                 "skuName": it["task_code"], "description": it["description"],
@@ -197,6 +206,13 @@ def servicetitan(out: dict, root: Path):
                 "typeId": str(p["method"]), "active": True} for p in out["payments"]],
               ["id", "customerId", "paidOn", "total", "unappliedAmount", "typeId",
                "active"])
+    write_csv(d / "vendor_bills.csv",
+              [{"id": b["bill_id"], "vendor": b["vendor"],
+                "billDate": _utc_midnight(b["bill_date"]),
+                "dueDate": _utc_midnight(b["due_date"]),
+                "paidOn": _utc_midnight(b["paid_on"]),
+                "amount": _money(b["amount"])} for b in out["vendor_bills"]],
+              ["id", "vendor", "billDate", "dueDate", "paidOn", "amount"])
     write_csv(d / "payment_applications.csv",
               [{"paymentId": a["payment_id"], "invoiceId": a["invoice_id"],
                 "amount": _money(a["amount"]),

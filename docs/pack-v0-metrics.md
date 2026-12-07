@@ -76,7 +76,7 @@ The angle the offer leads with, because it's the one no single system can answer
 | Revenue per technician per year | flow | ratio | invoices + technicians | ✓ |
 | Net margin | flow | ratio | P&L | ✓ |
 | Zero-cost labour lines | flow | ratio | invoice_items | ✓ *the discoverable defect* |
-| AR aging / DSO | stock | LAST | — | ✗ *invoice balance is 0 in our data* |
+| AR aging / DSO | stock | LAST | invoices + payment_applications | ✓ *see §6c* |
 
 ## 5. "Are customers staying?"
 
@@ -131,7 +131,7 @@ of it.
 | Overhead as % of revenue | flow | ratio | ledger 6xxx | ✓ |
 | Revenue growth, YoY | flow | ratio | invoices | ✓ |
 | Backlog (scheduled, not done) | stock | LAST | jobs | ✓ |
-| DSO / cash conversion | stock | LAST | — | ✗ *invoice balance is 0 in our data* |
+| DSO / cash conversion | stock | LAST | invoices + payments + vendor_bills | ✓ *see §6c* |
 
 ### CAC is not cost per booked job
 
@@ -194,6 +194,63 @@ per head — the most common way a shop this size gets into trouble, and exactly
 kind of thing that is invisible in any single period. It is a planted consequence of
 the low revenue-per-technician figure, not a generator fault, and the Growth view
 shows the margin arc so it reads as a finding rather than noise.
+
+## 6c. Receivables and the cash cycle
+
+Both rows above used to read ✗ for the same reason: every invoice settled in full on
+the day it was raised, so `balance` was always 0 and there was no such thing as an
+open receivable. A DSO of zero is not a low DSO, it is an absent measure.
+
+Fixing it meant giving payment a **shape** rather than an instant, which is the same
+point the concept model makes about flow and stock: an invoice is a stock that decays
+as payments arrive against it, and how fast it decays is the measure.
+
+### What now drives payment behaviour
+
+| Segment | Share | Terms | Behaviour |
+|---|---|---|---|
+| Residential service | ~92% of revenue | none | paid at the door, 0–17 days |
+| Residential install | — | none | deposit 25–50% up front, balance on completion; **41% financed** |
+| Commercial | 8.1% of revenue | net 30/45/60 | terms + 9 days typical, 9% of invoices drift 30–95 days further |
+
+Write-offs run 0.4% (install) to 2.5% (commercial) and land 95–150 days out, which is
+what puts anything in the 90+ bucket that is not simply late.
+
+### Resulting figures
+
+| | |
+|---|---|
+| Open AR | $78.0k |
+| DSO (trailing 90) | 7.2 days |
+| Aging | 59.5% current, 21.9% 31–60, 8.1% 61–90, 10.5% 90+ |
+| Open AP | $109.4k |
+| DPO | 36.7 days |
+| **Cash conversion cycle** | **−29.5 days** |
+
+There is no inventory term: no stock ledger is delivered, so the cycle is receivable
+days less payable days only. That is worth stating in the UI rather than quietly
+computing a two-term cycle and calling it three.
+
+### Two things this exposed
+
+**A negative cash cycle is the finding, not a rounding artefact.** Customers pay
+before suppliers do, so growth is funded by the business's own float. It is the normal
+shape for residential service and it is why a shop this size can double revenue without
+a credit line. It also means the single most dangerous growth decision available to
+this owner is chasing commercial contracts: commercial is **8.1% of revenue and 47.7%
+of open receivables**. Growing it without pricing the terms in converts a self-funding
+business into one that needs working capital.
+
+**Financed installs looked like bad debt until the mechanism was right.** The lender
+was paying `total × (1 − dealer fee)`, which left the fee sitting as a permanent open
+balance and buried the aging report — 71% of AR in the 90+ bucket. The lender in fact
+settles in full and keeps the fee, which is posted as an expense (`6800 Financing and
+Merchant Fees`). This is mechanism #7 from the QuickBooks format research — *FSM books
+gross, the bank deposits net* — arrived at a second time from the wrong answer.
+
+The trailing-90 DSO is also undefined for the first three months of the dataset, where
+the window is not yet full. The UI drops those months rather than drawing a spike that
+never happened.
 
 ## 7. Seasonality — not an angle, a lens on all of them
 

@@ -218,9 +218,19 @@ class World:
         zp = self.rng.choice(C.ZIPS)
         addr = f"{self.rng.randint(100, 9899)} {self.rng.choice(STREETS)} {self.rng.choice(SUFFIX)}"
         phone = f"615{self.rng.randint(2000000, 9999999)}"
+        commercial = self.rng.random() < 0.075
+        if commercial:
+            nm = self.rng.choice(["Harpeth", "Cumberland", "Belle Meade", "Germantown",
+                                  "Donelson", "Hillsboro", "Antioch", "Berry Hill"]) + " " + \
+                 self.rng.choice(["Properties", "Dental", "Management LLC", "Storage",
+                                  "Auto Group", "Clinic", "Apartments", "Church"])
         cust = {"customer_id": cid, "name": nm, "phone": phone,
-                "email": f"{nm.split()[0].lower()}.{nm.split()[1].lower()}@example.com",
-                "type": "Residential", "created_on": d, "zip": zp,
+                "email": f"{nm.split()[0].lower()}@example.com",
+                "type": "Commercial" if commercial else "Residential",
+                # Terms are the whole reason receivables exist. Residential work is
+                # collected at the door; commercial carries net terms.
+                "terms_days": self.rng.choice([30, 30, 45, 60]) if commercial else 0,
+                "created_on": d, "zip": zp,
                 "street": addr, "city": "Nashville", "state": "TN"}
         loc_id = self.nid("location")
         loc = {"location_id": loc_id, "customer_id": cid, "name": nm,
@@ -318,6 +328,7 @@ class World:
             d += timedelta(days=1)
         self._finish_memberships()
         self._payroll()
+        self._vendor_bills()
         self._ledger_overhead()
         self._monthly_pl()
         return self.out
@@ -841,7 +852,7 @@ class World:
             items.append({"invoice_item_id": self.nid("invitem"), "invoice_id": inv_id,
                           "task_code": code, "description": desc, "quantity": qty,
                           "unit_price": round(price, 2), "unit_cost": round(cost, 2),
-                          "technician_id": line_tech,
+                          "technician_id": line_tech, "_d": d,
                           "total": round(price * qty, 2)})
             subtotal += price * qty
         refund = self.rng.random() < C.MESS["refund_invoice_share"]
@@ -858,31 +869,116 @@ class World:
             if refund:
                 it["unit_price"] = -it["unit_price"]; it["total"] = -it["total"]
             self.out["invoice_items"].append(it)
-        pay_day = d + timedelta(days=self.rng.choice([0, 0, 0, 1, 2, 7, 14]))
-        if pay_day <= self.end:
-            method = self.rng.choice(["Credit Card", "Check", "Cash", "Financing"])
-            if job["line"] == "install" and self.rng.random() < 0.41:
-                method = "Financing"        # this is how "financed" is derivable
-            unapplied = (round(abs(self.rng.gauss(0, 40)), 2)
-                         if self.rng.random() < 0.04 else 0.0)
-            pid = self.nid("payment")
-            self.out["payments"].append({
-                "payment_id": pid, "paid_on": pay_day,
-                "total": round(inv["total"] + unapplied, 2),
-                "unapplied_amount": unapplied, "method": method,
-                "customer_id": job["customer_id"]})
-            self.out["payment_applications"].append({
-                "payment_id": pid, "invoice_id": inv_id,
-                "amount": inv["total"], "applied_on": pay_day})
-        self.out["gl"].append({"date": pay_day, "account": "4000 Service Revenue"
+        self._settle(inv, job, d, refund)
+        # Accrual basis: revenue and its cost post on the INVOICE date. Cash is a
+        # separate story now that receivables exist, and the gap between the two is
+        # exactly what DSO measures.
+        self.out["gl"].append({"date": d, "account": "4000 Service Revenue"
                                if job["line"] == "service" else "4100 Installation Revenue",
                                "amount": round(sign * subtotal, 2),
                                "memo": f"Job {job['job_number']}",
                                "business_unit": job["business_unit"]})
-        self.out["gl"].append({"date": pay_day, "account": "5000 Materials and Equipment",
+        self.out["gl"].append({"date": d, "account": "5000 Materials and Equipment",
                                "amount": -round(sum(i["unit_cost"] for i in items), 2),
                                "memo": f"Job {job['job_number']} cost",
                                "business_unit": job["business_unit"]})
+
+    def _settle(self, inv, job, d, refund):
+        """Emit the payments against an invoice, and leave a balance where one would
+        really be left. This is the only reason DSO and an aging report can exist:
+        without varied settlement every invoice closes the day it is raised."""
+        cust = self.customers.get(job["customer_id"], {})
+        terms = cust.get("terms_days", 0)
+        total = inv["total"]
+        inv["due_on"] = inv["invoice_date"] + timedelta(days=terms)
+        if refund:
+            pid = self.nid("payment")
+            self.out["payments"].append({
+                "payment_id": pid, "paid_on": d, "total": total,
+                "unapplied_amount": 0.0, "method": "Refund",
+                "customer_id": job["customer_id"]})
+            self.out["payment_applications"].append({
+                "payment_id": pid, "invoice_id": inv["invoice_id"],
+                "amount": total, "applied_on": d})
+            return
+
+        parts = []
+        financed = False
+        if job["line"] == "install":
+            financed = self.rng.random() < 0.41
+            if financed:
+                # The lender settles the invoice IN FULL and keeps a dealer fee, so
+                # the contractor banks less than the invoice while the invoice still
+                # closes. Booking only the net left the fee sitting in receivables
+                # forever and buried the aging report under it.
+                fee = round(total * self.rng.uniform(0.03, 0.09), 2)
+                parts.append((d + timedelta(days=self.rng.randint(4, 12)), total, "Financing"))
+                self.out["gl"].append({
+                    "date": d, "account": "6800 Financing and Merchant Fees",
+                    "amount": -fee, "memo": f"Dealer fee, job {job['job_number']}",
+                    "business_unit": job["business_unit"]})
+            else:
+                dep = round(total * self.rng.uniform(0.25, 0.5), 2)
+                parts.append((d - timedelta(days=self.rng.randint(2, 14)), dep, "Deposit"))
+                parts.append((d + timedelta(days=self.rng.randint(0, 9)),
+                              round(total - dep, 2), self.rng.choice(["Credit Card", "Check"])))
+        elif terms:                       # commercial: net terms, and often later
+            lag = terms + int(abs(self.rng.gauss(9, 16)))
+            if self.rng.random() < 0.09:
+                lag += self.rng.randint(30, 95)        # the slow ones
+            parts.append((d + timedelta(days=lag), total,
+                          self.rng.choice(["Check", "ACH"])))
+        else:                             # residential service: paid at the door
+            parts.append((d + timedelta(days=self.rng.choice([0, 0, 0, 0, 1, 2, 6, 17])),
+                          total, self.rng.choice(["Credit Card", "Check", "Cash"])))
+
+        # A small share never settle, at rates that differ sharply by segment: an
+        # install carries a deposit or a lender behind it, commercial carries the
+        # most risk. And they do not sit in receivables forever -- a bookkeeper
+        # writes them off, which is why a real aging report is mostly current
+        # rather than a three-year graveyard.
+        default_rate = 0.025 if terms else (0.004 if job["line"] == "install" else 0.018)
+        if self.rng.random() < default_rate:
+            parts = parts[:-1] if len(parts) > 1 else []
+            wo = d + timedelta(days=self.rng.randint(95, 150))
+            if wo <= self.end:
+                owed = total - sum(a for _, a, _ in parts)
+                parts.append((wo, round(owed, 2), "Write-off"))
+
+        for pay_day, amt, method in parts:
+            if pay_day > self.end:
+                continue
+            unapplied = (round(abs(self.rng.gauss(0, 40)), 2)
+                         if self.rng.random() < 0.03 else 0.0)
+            pid = self.nid("payment")
+            self.out["payments"].append({
+                "payment_id": pid, "paid_on": pay_day,
+                "total": round(amt + unapplied, 2), "unapplied_amount": unapplied,
+                "method": method, "customer_id": job["customer_id"]})
+            self.out["payment_applications"].append({
+                "payment_id": pid, "invoice_id": inv["invoice_id"],
+                "amount": round(amt, 2), "applied_on": pay_day})
+
+    def _vendor_bills(self):
+        """Materials bought on net terms. Without payables there is no DPO, and
+        without DPO the cash conversion cycle is only half a number."""
+        by_month = defaultdict(float)
+        for it in self.out["invoice_items"]:
+            by_month[it.get("_d", self.start).replace(day=1)] += it["unit_cost"] * it["quantity"]
+        for mo in sorted(by_month):
+            n = self.rng.randint(5, 9)
+            for _ in range(n):
+                amt = by_month[mo] / n * self.rng.uniform(0.75, 1.25)
+                bd = mo + timedelta(days=self.rng.randint(0, 27))
+                terms = self.rng.choice([15, 30, 30, 45])
+                paid = bd + timedelta(days=terms + int(abs(self.rng.gauss(4, 9))))
+                self.out["vendor_bills"].append({
+                    "bill_id": self.nid("bill"),
+                    "vendor": self.rng.choice(["Ferguson", "Watsco", "Baker Distributing",
+                                               "SupplyHouse", "Johnstone Supply", "Winsupply"]),
+                    "bill_date": bd, "due_date": bd + timedelta(days=terms),
+                    "paid_on": paid if paid <= self.end else None,
+                    "amount": round(amt, 2)})
 
     def _timesheet(self, d, job, tech, ramp):
         base = 8.0 if job["line"] == "install" else self.rng.uniform(1.2, 3.2)

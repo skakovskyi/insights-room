@@ -29,6 +29,11 @@ ServiceTitan and a worse copy of their ops tool is not the offer. Three tiers:
 - **Highlights** — what moved further than the business as a whole moved
 - **Signals** — records that do not fit the pattern, shown as evidence
 
+The eight views are Pulse, Demand, Delivery, Money, **Cash**, Customers, Growth and
+Signals. Cash is the only one the dimension filters do not reach: payments and
+supplier bills are delivered without a job key, so there is nothing to filter them
+on, and the view says so at the foot rather than silently ignoring the selection.
+
 Click any of them and the drawer decomposes it: volume against price, then
 contribution by channel, trade, line, job type and technician, with a provenance
 footer naming the sources and the join.
