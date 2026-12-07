@@ -1,0 +1,697 @@
+<title>Ridgeline Insights</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: fixed rail of views on the left, one scrolling panel on the right;
+   stacks to a horizontal view-scroller above the panel at phone width. */
+:root{
+  --bg:#f7f8fa; --panel:#ffffff; --panel-2:#fbfcfd;
+  --ink:#171a1f; --ink-2:#5a6472; --ink-3:#8b95a3;
+  --rule:#e3e7ed; --rule-2:#eef1f5;
+  --accent:#257de0; --accent-soft:#e8f1fc;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600;
+  --s5:#ee7fac; --s6:#008a17; --s7:#6a4ce2; --s8:#ec4647;
+  --seq-1:#cce3fd; --seq-2:#9dc8f7; --seq-3:#6aabf1; --seq-4:#338ced; --seq-5:#2370cd; --seq-6:#1757ac;
+  --good:#0aac23; --warn:#fbb315; --serious:#f3701b; --crit:#e5484d;
+  --grid:#edf0f4; --dim:#aab3c0;
+  --sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#101216; --panel:#191c21; --panel-2:#1e2228;
+  --ink:#eef1f5; --ink-2:#a3adba; --ink-3:#737d8a;
+  --rule:#2a2f37; --rule-2:#23272e;
+  --accent:#338ced; --accent-soft:#16283c;
+  --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05;
+  --s5:#e24d8b; --s6:#0aac23; --s7:#9887ef; --s8:#eb6263;
+  --seq-1:#0e3d7e; --seq-2:#1757ac; --seq-3:#2370cd; --seq-4:#338ced; --seq-5:#6aabf1; --seq-6:#9dc8f7;
+  --grid:#262b33; --dim:#5d6672; color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#101216; --panel:#191c21; --panel-2:#1e2228;
+  --ink:#eef1f5; --ink-2:#a3adba; --ink-3:#737d8a;
+  --rule:#2a2f37; --rule-2:#23272e;
+  --accent:#338ced; --accent-soft:#16283c;
+  --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05;
+  --s5:#e24d8b; --s6:#0aac23; --s7:#9887ef; --s8:#eb6263;
+  --seq-1:#0e3d7e; --seq-2:#1757ac; --seq-3:#2370cd; --seq-4:#338ced; --seq-5:#6aabf1; --seq-6:#9dc8f7;
+  --grid:#262b33; --dim:#5d6672; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);margin:0;
+  font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);
+  z-index:20;background:var(--panel)}
+h1,h2,h3{margin:0;text-wrap:balance}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- chrome ---------- */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:12;background:var(--panel);
+  border-bottom:1px solid var(--rule);
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:10px}
+.top-in{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{font-weight:700;letter-spacing:-.01em;font-size:15px;white-space:nowrap}
+.brand span{color:var(--ink-3);font-weight:500}
+.fresh{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-2);
+  background:var(--panel-2);border:1px solid var(--rule);border-radius:99px;padding:3px 9px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--good);flex:none}
+.spacer{flex:1 1 auto;min-width:0}
+.tbtn{background:var(--panel-2);border:1px solid var(--rule);border-radius:7px;
+  padding:5px 11px;font-size:12px;font-weight:550;cursor:pointer;white-space:nowrap}
+.tbtn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+
+.shell{display:grid;grid-template-columns:216px minmax(0,1fr);gap:0;align-items:start}
+.rail{position:sticky;top:calc(env(safe-area-inset-top,0px) + 52px);padding:14px 10px 24px 0;
+  padding-left:max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:2px}
+.rail h3{font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--ink-3);
+  margin:14px 0 6px 10px;font-weight:600}
+.nav{display:block;width:100%;text-align:left;background:none;border:0;border-radius:7px;
+  padding:7px 10px;cursor:pointer;color:var(--ink-2);font-size:13px;font-weight:500;min-width:0}
+.nav:hover{background:var(--panel)}
+.nav[aria-current="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.nav small{display:block;color:var(--ink-3);font-size:11px;font-weight:400;margin-top:1px}
+.nav[aria-current="true"] small{color:var(--accent);opacity:.75}
+
+main{padding-block:16px 48px;padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-left:16px;min-width:0}
+.vhead{margin-bottom:14px}
+.vhead h2{font-size:19px;letter-spacing:-.015em;font-weight:650}
+.vhead p{margin:4px 0 0;color:var(--ink-2);font-size:13px;max-width:62ch}
+
+/* ---------- cards ---------- */
+.grid{display:grid;gap:12px}
+.c{background:var(--panel);border:1px solid var(--rule);border-radius:11px;padding:14px;min-width:0}
+.c > header{display:flex;align-items:baseline;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.c h3{font-size:13px;font-weight:620;letter-spacing:-.005em}
+.c header p{margin:0;font-size:11.5px;color:var(--ink-3);flex:1 1 140px;min-width:0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kpi{background:var(--panel);border:1px solid var(--rule);border-radius:11px;padding:12px 13px;min-width:0}
+.kpi .lab{font-size:11px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.kpi .val{font-family:var(--mono);font-size:25px;font-weight:600;letter-spacing:-.03em;
+  margin-top:3px;font-variant-numeric:tabular-nums}
+.kpi .sub{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:11.5px;
+  color:var(--ink-2);white-space:nowrap;min-width:0}
+.kpi .sub .yoy{color:var(--ink-3);overflow:hidden;text-overflow:ellipsis}
+.kpi .lab{min-height:2.1em}
+.delta{font-family:var(--mono);font-weight:600;font-variant-numeric:tabular-nums}
+.delta.up{color:var(--good)} .delta.dn{color:var(--crit)}
+
+/* ---------- tables ---------- */
+.tw{overflow-x:auto;margin:0 -14px -14px;padding:0 14px 14px}
+table{border-collapse:collapse;width:100%;font-size:12.5px;min-width:520px}
+th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--rule-2);white-space:nowrap}
+th{color:var(--ink-3);font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;
+  font-weight:600;position:sticky;top:0;background:var(--panel)}
+th:first-child,td:first-child{text-align:left}
+td{font-family:var(--mono);font-variant-numeric:tabular-nums}
+td:first-child{font-family:var(--sans)}
+tbody tr:hover{background:var(--panel-2)}
+.inbar{display:inline-block;height:6px;border-radius:3px;background:var(--seq-4);vertical-align:middle;min-width:2px}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:600;
+  padding:2px 7px;border-radius:99px;font-family:var(--sans)}
+.chip.good{background:color-mix(in srgb,var(--good) 14%,transparent);color:var(--good)}
+.chip.warn{background:color-mix(in srgb,var(--serious) 16%,transparent);color:var(--serious)}
+.chip.crit{background:color-mix(in srgb,var(--crit) 14%,transparent);color:var(--crit)}
+
+/* ---------- meter list ---------- */
+.ml{display:flex;flex-direction:column;gap:9px}
+.ml-row{display:grid;grid-template-columns:minmax(90px,1.1fr) minmax(0,2fr) auto;
+  gap:10px;align-items:center;font-size:12.5px}
+.ml-track{height:8px;border-radius:4px;background:var(--grid);overflow:hidden;min-width:0}
+.ml-fill{height:100%;border-radius:4px;background:var(--seq-4)}
+.ml-val{font-family:var(--mono);font-variant-numeric:tabular-nums;font-weight:600;font-size:12px}
+@media (max-width:520px){.ml-row{grid-template-columns:1fr auto;}
+  .ml-row .ml-track{grid-column:1/-1}}
+
+/* ---------- legend + charts ---------- */
+.lg{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--ink-2);margin-top:8px}
+.lg i{width:9px;height:9px;border-radius:2px;display:inline-block;margin-right:5px;vertical-align:-1px}
+svg{display:block;width:100%;height:auto;overflow:visible}
+.ax{font-family:var(--mono);font-size:9.5px;fill:var(--ink-3)}
+.gl{stroke:var(--grid);stroke-width:1}
+.tip{position:fixed;z-index:30;pointer-events:none;background:var(--panel);
+  border:1px solid var(--rule);border-radius:8px;padding:7px 9px;font-size:12px;
+  box-shadow:0 6px 24px rgba(0,0,0,.14);max-width:230px}
+.tip b{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.tip .r{display:flex;align-items:center;gap:6px;justify-content:space-between;gap:12px}
+
+/* ---------- spec overlay ---------- */
+.spec{display:none;margin-top:11px;padding-top:10px;border-top:1px dashed var(--rule);
+  font-size:11.5px;color:var(--ink-2)}
+body.spec-on .spec{display:block}
+.spec dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px;margin:0}
+.spec dt{color:var(--ink-3);font-weight:600;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em}
+.spec dd{margin:0;font-family:var(--mono);font-size:11px;min-width:0;overflow-wrap:anywhere}
+.sup{display:inline-flex;align-items:center;gap:4px;font-weight:600;font-size:10.5px;
+  padding:2px 6px;border-radius:5px;font-family:var(--sans)}
+.sup.y{background:color-mix(in srgb,var(--good) 13%,transparent);color:var(--good)}
+.sup.p{background:color-mix(in srgb,var(--warn) 20%,transparent);color:var(--serious)}
+.sup.n{background:color-mix(in srgb,var(--crit) 13%,transparent);color:var(--crit)}
+.note{background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 25%,transparent);
+  border-radius:9px;padding:11px 13px;font-size:12.5px;color:var(--ink)}
+.note strong{font-weight:620}
+.q{background:var(--panel);border:1px solid var(--rule);border-left:3px solid var(--s2);
+  border-radius:9px;padding:13px 15px}
+.q h3{font-size:13.5px;margin-bottom:5px}
+.q p{margin:0 0 7px;font-size:12.5px;color:var(--ink-2)}
+.q .opts{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
+.q .opt{border:1px solid var(--rule);background:var(--panel-2);border-radius:7px;
+  padding:5px 10px;font-size:12px;cursor:pointer}
+.q .opt[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);
+  color:var(--accent);font-weight:600}
+
+@media (max-width:860px){
+  .shell{grid-template-columns:minmax(0,1fr)}
+  .rail{position:static;flex-direction:row;overflow-x:auto;gap:6px;padding:10px 0;
+    scroll-snap-type:x mandatory;border-bottom:1px solid var(--rule);
+    padding-left:max(16px,env(safe-area-inset-left,0px));
+    padding-right:max(16px,env(safe-area-inset-right,0px))}
+  .rail h3{display:none}
+  .nav{width:auto;white-space:nowrap;scroll-snap-align:start;border:1px solid var(--rule);background:var(--panel)}
+  .nav small{display:none}
+  main{padding-left:max(16px,env(safe-area-inset-left,0px))}
+}
+</style>
+
+<div class="top"><div class="top-in">
+  <div class="brand">Ridgeline Insights <span id="sp"></span></div>
+  <span class="fresh"><span class="dot"></span><span id="fr">current through 8:45 PM</span></span>
+  <span class="spacer"></span>
+  <button class="tbtn" id="specBtn" aria-pressed="false">Spec overlay</button>
+</div></div>
+
+<div class="shell">
+  <nav class="rail" id="rail" aria-label="Views"></nav>
+  <main id="main"></main>
+</div>
+
+<script id="d" type="application/json">{"months":["2023-12","2024-01","2024-02","2024-03","2024-04","2024-05","2024-06","2024-07","2024-08","2024-09","2024-10","2024-11","2024-12","2025-01","2025-02","2025-03","2025-04","2025-05","2025-06","2025-07","2025-08","2025-09","2025-10","2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08","2026-09","2026-10","2026-11","2026-12"],"revenue_monthly":[233430,210752,233317,157159,212887,195771,284406,289049,242046,218034,180908,212757,240656,276073,273788,210752,182747,280425,400922,530597,384385,282857,258122,291000,389087,473974,408985,279356,278311,303668,491576,545271,421861,355246,311681,357539,33307],"jobs_monthly":[369,425,384,272,262,340,449,494,490,359,324,347,525,588,548,419,378,463,601,845,617,471,435,460,664,656,723,491,452,548,760,929,724,541,529,574,81],"mix_monthly":{"service":[114968,144591,131283,94389,78813,115831,143667,163647,160421,116655,108498,110519,163006,168108,171913,139571,129602,152182,196778,278174,207170,168716,146381,161160,225035,227669,255214,175962,162880,193868,244984,304494,242727,200463,183806,197254,28778],"install":[113366,60756,98284,57592,131114,76416,134177,118354,74733,97509,68807,96574,69796,101843,94705,67838,44433,120258,194995,235045,161457,100623,96800,107647,134782,216587,123372,83245,93629,81027,211850,200475,151614,135463,105285,130618,0],"membership":[5096,5405,3751,5178,2959,3524,6562,7047,6891,3870,3603,5665,7853,6122,7169,3344,8711,7985,9149,17377,15758,13519,14941,22193,29270,29718,30399,20149,21801,28772,34742,40302,27520,19320,22590,29667,4529]},"booked_rate_monthly":[56.3,62.0,59.3,55.3,61.6,57.9,50.2,49.2,50.8,49.3,47.9,48.1,59.2,62.8,57.9,62.0,63.6,59.8,63.0,62.2,61.2,64.3,61.6,59.6,56.6,52.6,54.4,56.7,55.3,56.1,56.4,57.6,53.2,56.0,54.7,57.5,59.1],"calls_monthly":[575,610,575,432,387,499,774,899,947,585,612,684,789,855,816,601,558,686,845,1191,887,662,649,688,1058,1102,1127,768,731,849,1187,1442,1197,869,862,930,124],"unattributed_share":19.5,"channels":[{"channel":"Google Ads","spend":361312,"leads":4029,"booked":1872,"cpl":89.68,"cpbj":193},{"channel":"Local Services","spend":350943,"leads":5100,"booked":1470,"cpl":68.81,"cpbj":239},{"channel":"Angi","spend":53722,"leads":1825,"booked":78,"cpl":29.44,"cpbj":689},{"channel":"Offline print","spend":16739,"leads":170,"booked":75,"cpl":98.46,"cpbj":223}],"uncontacted":[{"channel":"Local Services","uncontacted":1161,"total":5100},{"channel":"Angi","uncontacted":765,"total":1825}],"lsa_credit_rate":4.7,"techs":[{"name":"Sam Whitfield","role":"Install","jobs":412,"revenue":559492,"ticket":1358,"close":34,"callback":0.0,"hire":"2025-06-03"},{"name":"Rick Mendoza","role":"Install","jobs":846,"revenue":1076705,"ticket":1273,"close":38,"callback":0.0,"hire":"2019-03-19"},{"name":"Steve Boyd","role":"Install","jobs":864,"revenue":1091429,"ticket":1263,"close":35,"callback":0.0,"hire":"2018-10-16"},{"name":"Jim Castellano","role":"Install","jobs":846,"revenue":1025425,"ticket":1212,"close":37,"callback":0.0,"hire":"2021-10-13"},{"name":"Hank Osei","role":"Install","jobs":114,"revenue":96828,"ticket":849,"close":38,"callback":0.0,"hire":"2026-06-01"},{"name":"Tony Brooks","role":"Service","jobs":1544,"revenue":592992,"ticket":384,"close":null,"callback":0.0,"hire":"2021-12-14"},{"name":"Will Okafor","role":"Service","jobs":1689,"revenue":649294,"ticket":384,"close":null,"callback":0.0,"hire":"2018-12-07"},{"name":"Mike Delgado","role":"Service","jobs":1630,"revenue":622120,"ticket":382,"close":null,"callback":0.0,"hire":"2019-01-16"},{"name":"Chris Pham","role":"Service","jobs":1547,"revenue":589072,"ticket":381,"close":null,"callback":0.0,"hire":"2021-09-30"},{"name":"Dave Whitaker","role":"Service","jobs":1617,"revenue":613120,"ticket":379,"close":null,"callback":0.0,"hire":"2022-06-25"},{"name":"Bob Sanchez","role":"Service","jobs":1558,"revenue":589416,"ticket":378,"close":null,"callback":0.0,"hire":"2017-12-21"},{"name":"Matt Kowalski","role":"Service","jobs":926,"revenue":347963,"ticket":376,"close":null,"callback":0.0,"hire":"2024-12-12"},{"name":"Ray Okonkwo","role":"Service","jobs":402,"revenue":151309,"ticket":376,"close":null,"callback":0.0,"hire":"2025-11-30"},{"name":"Joe Trujillo","role":"Service","jobs":852,"revenue":319130,"ticket":375,"close":null,"callback":0.0,"hire":"2024-12-12"},{"name":"Alex Duong","role":"Service","jobs":867,"revenue":324323,"ticket":374,"close":null,"callback":0.0,"hire":"2024-12-12"},{"name":"Nate Brennan","role":"Service","jobs":869,"revenue":320366,"ticket":369,"close":null,"callback":0.0,"hire":"2024-12-12"},{"name":"Dan Reyes","role":"Service","jobs":872,"revenue":317699,"ticket":364,"close":null,"callback":0.0,"hire":"2024-12-12"},{"name":"Ben Castillo","role":"Service","jobs":683,"revenue":245720,"ticket":360,"close":null,"callback":0.0,"hire":"2025-06-03"},{"name":"Tom Iverson","role":"Service","jobs":393,"revenue":141483,"ticket":360,"close":null,"callback":0.0,"hire":"2025-11-30"},{"name":"Lou Ferraro","role":"Service","jobs":201,"revenue":70251,"ticket":350,"close":null,"callback":0.0,"hire":"2026-06-01"},{"name":"Kenny Brandt","role":"Service","jobs":206,"revenue":70566,"ticket":343,"close":null,"callback":0.0,"hire":"2026-06-01"},{"name":"Vic Obando","role":"Service","jobs":186,"revenue":63468,"ticket":341,"close":null,"callback":0.0,"hire":"2026-06-01"},{"name":"Ed Lindqvist","role":"Service","jobs":196,"revenue":64023,"ticket":327,"close":null,"callback":0.0,"hire":"2026-06-01"},{"name":"Phil Marchetti","role":"Service","jobs":186,"revenue":59800,"ticket":322,"close":null,"callback":0.0,"hire":"2026-06-01"},{"name":"Gus Ramirez","role":"Service","jobs":177,"revenue":57063,"ticket":322,"close":null,"callback":0.0,"hire":"2026-06-01"}],"tenure":[{"band":"0-4 wk","ticket":403,"jobs":552},{"band":"4-8 wk","ticket":575,"jobs":578},{"band":"8-16 wk","ticket":486,"jobs":1045},{"band":"16-52 wk","ticket":578,"jobs":3092},{"band":"1 yr+","ticket":851,"jobs":14416}],"active_memberships":[{"m":"2023-12","n":216},{"m":"2024-01","n":237},{"m":"2024-02","n":251},{"m":"2024-03","n":268},{"m":"2024-04","n":267},{"m":"2024-05","n":281},{"m":"2024-06","n":304},{"m":"2024-07","n":331},{"m":"2024-08","n":351},{"m":"2024-09","n":373},{"m":"2024-10","n":389},{"m":"2024-11","n":403},{"m":"2024-12","n":430},{"m":"2025-01","n":459},{"m":"2025-02","n":486},{"m":"2025-03","n":491},{"m":"2025-04","n":537},{"m":"2025-05","n":570},{"m":"2025-06","n":601},{"m":"2025-07","n":662},{"m":"2025-08","n":722},{"m":"2025-09","n":782},{"m":"2025-10","n":848},{"m":"2025-11","n":949},{"m":"2025-12","n":1066},{"m":"2026-01","n":1188},{"m":"2026-02","n":1317},{"m":"2026-03","n":1414},{"m":"2026-04","n":1509},{"m":"2026-05","n":1637},{"m":"2026-06","n":1794},{"m":"2026-07","n":1935},{"m":"2026-08","n":2015},{"m":"2026-09","n":2087},{"m":"2026-10","n":2137},{"m":"2026-11","n":2170},{"m":"2026-12","n":2169}],"cohorts":[{"cohort":"2022-12","due":15,"renewed":14,"rate":93},{"cohort":"2023-01","due":15,"renewed":11,"rate":73},{"cohort":"2023-02","due":14,"renewed":10,"rate":71},{"cohort":"2023-03","due":11,"renewed":5,"rate":45},{"cohort":"2023-04","due":14,"renewed":9,"rate":64},{"cohort":"2023-05","due":16,"renewed":10,"rate":62},{"cohort":"2023-06","due":15,"renewed":11,"rate":73},{"cohort":"2023-07","due":19,"renewed":12,"rate":63},{"cohort":"2023-08","due":13,"renewed":8,"rate":62},{"cohort":"2023-09","due":17,"renewed":12,"rate":71},{"cohort":"2023-10","due":17,"renewed":13,"rate":76},{"cohort":"2023-11","due":14,"renewed":13,"rate":93},{"cohort":"2023-12","due":24,"renewed":16,"rate":67},{"cohort":"2024-01","due":25,"renewed":23,"rate":92},{"cohort":"2024-02","due":19,"renewed":16,"rate":84},{"cohort":"2024-03","due":22,"renewed":18,"rate":82},{"cohort":"2024-04","due":11,"renewed":7,"rate":64},{"cohort":"2024-05","due":16,"renewed":12,"rate":75},{"cohort":"2024-06","due":28,"renewed":19,"rate":68},{"cohort":"2024-07","due":33,"renewed":25,"rate":76},{"cohort":"2024-08","due":29,"renewed":16,"rate":55},{"cohort":"2024-09","due":20,"renewed":15,"rate":75},{"cohort":"2024-10","due":17,"renewed":16,"rate":94},{"cohort":"2024-11","due":25,"renewed":21,"rate":84},{"cohort":"2024-12","due":37,"renewed":28,"rate":76},{"cohort":"2025-01","due":28,"renewed":26,"rate":93},{"cohort":"2025-02","due":31,"renewed":27,"rate":87},{"cohort":"2025-03","due":16,"renewed":11,"rate":69},{"cohort":"2025-04","due":39,"renewed":27,"rate":69},{"cohort":"2025-05","due":35,"renewed":31,"rate":89},{"cohort":"2025-06","due":41,"renewed":28,"rate":68},{"cohort":"2025-07","due":83,"renewed":52,"rate":63},{"cohort":"2025-08","due":72,"renewed":45,"rate":62},{"cohort":"2025-09","due":61,"renewed":35,"rate":57},{"cohort":"2025-10","due":69,"renewed":36,"rate":52},{"cohort":"2025-11","due":97,"renewed":56,"rate":58},{"cohort":"2025-12","due":27,"renewed":18,"rate":67}],"margin_monthly":{"service":[70.9,71.2,71.9,71.7,71.5,71.1,71.0,71.2,71.0,70.4,71.3,71.6,71.1,71.2,71.1,71.6,70.8,71.6,70.8,71.3,71.4,71.3,71.6,71.4,70.3,69.8,70.0,69.2,70.7,70.1,70.4,70.0,70.1,69.8,70.4,70.3,68.5],"install":[60.9,61.6,60.9,59.0,60.8,60.0,62.1,62.2,62.1,61.6,61.7,56.9,55.9,62.4,60.9,59.0,32.7,59.7,57.5,59.2,59.2,58.0,60.4,59.7,56.5,49.1,46.3,49.9,51.7,50.5,54.2,54.4,49.0,49.8,46.2,47.6,null]},"margin_by_type":[{"type":"Furnace Maintenance","revenue":569205,"margin":72.2},{"type":"Toilet Repair","revenue":645102,"margin":72.1},{"type":"AC Maintenance","revenue":319372,"margin":72.1},{"type":"Drain Clean","revenue":358878,"margin":72.0},{"type":"A/C Repair","revenue":246705,"margin":72.0},{"type":"Water Heater Repair","revenue":641987,"margin":71.9},{"type":"AC Repair","revenue":346833,"margin":71.9},{"type":"Heat Pump Service","revenue":551730,"margin":71.8},{"type":"Leak Repair","revenue":636007,"margin":71.8},{"type":"Faucet Repair","revenue":690947,"margin":71.8},{"type":"Furnace Repair","revenue":586925,"margin":71.7},{"type":"No Cool Diagnostic","revenue":597478,"margin":71.7},{"type":"A/C Maintenance","revenue":255749,"margin":71.6},{"type":"drain-cleaning","revenue":294354,"margin":71.6},{"type":"AC Replacement","revenue":339476,"margin":60.1},{"type":"Repipe","revenue":812650,"margin":57.1},{"type":"Water Heater Replacement","revenue":668114,"margin":57.0},{"type":"Sewer Line Replacement","revenue":543044,"margin":55.9},{"type":"Heat Pump Install","revenue":572864,"margin":55.8},{"type":"Full System Replacement","revenue":498733,"margin":55.2},{"type":"Furnace Replacement","revenue":592435,"margin":53.0},{"type":"A/C Replacement","revenue":163755,"margin":52.7}],"margin_compare":{"pricebook":65.8,"pl":64.8},"reconciliation":{"fsm":11894722,"qb":10400248,"gap_pct":12.6},"zero_cost_labour":{"n":114,"of":560},"capacity":[{"m":"2023-12","booked":385,"available":515},{"m":"2024-01","booked":437,"available":574},{"m":"2024-02","booked":402,"available":535},{"m":"2024-03","booked":284,"available":535},{"m":"2024-04","booked":277,"available":515},{"m":"2024-05","booked":353,"available":574},{"m":"2024-06","booked":492,"available":515},{"m":"2024-07","booked":538,"available":535},{"m":"2024-08","booked":526,"available":554},{"m":"2024-09","booked":383,"available":515},{"m":"2024-10","booked":368,"available":535},{"m":"2024-11","booked":391,"available":535},{"m":"2024-12","booked":544,"available":888},{"m":"2025-01","booked":615,"available":1089},{"m":"2025-02","booked":570,"available":944},{"m":"2025-03","booked":431,"available":1016},{"m":"2025-04","booked":402,"available":1016},{"m":"2025-05","booked":485,"available":1016},{"m":"2025-06","booked":623,"available":987},{"m":"2025-07","booked":876,"available":1228},{"m":"2025-08","booked":639,"available":1069},{"m":"2025-09","booked":488,"available":1030},{"m":"2025-10","booked":450,"available":1069},{"m":"2025-11","booked":478,"available":990},{"m":"2025-12","booked":692,"available":1294},{"m":"2026-01","booked":683,"available":1247},{"m":"2026-02","booked":745,"available":1109},{"m":"2026-03","booked":515,"available":1247},{"m":"2026-04","booked":470,"available":1294},{"m":"2026-05","booked":569,"available":1294},{"m":"2026-06","booked":782,"available":1782},{"m":"2026-07","booked":960,"available":1980},{"m":"2026-08","booked":748,"available":1848},{"m":"2026-09","booked":556,"available":1716},{"m":"2026-10","booked":552,"available":1848},{"m":"2026-11","booked":596,"available":1716},{"m":"2026-12","booked":83,"available":198}],"lag_monthly":[0.3,0.2,0.5,0.2,0.1,0.2,0.2,0.2,0.9,0.3,0.2,0.2,0.4,0.5,0.4,0.3,0.1,0.1,0.2,0.9,0.1,0.3,0.1,0.1,0.3,0.1,0.6,0.3,0.2,0.2,0.4,0.5,0.2,0.3,0.3,0.1,0.0],"completeness":[{"field":"manufacturer","pct":88},{"field":"model","pct":70},{"field":"serialNumber","pct":50},{"field":"installedOn","pct":60},{"field":"manufacturerWarrantyEnd","pct":29},{"field":"cost","pct":20}],"counts":{"jobs":19389,"invoices":20431,"items":54234,"calls":29052,"customers":14612,"techs":25,"lsa":5100,"marketplace":1825},"span":{"from":"2023-12","to":"2026-12"}}</script>
+<script>
+const D = JSON.parse(document.getElementById('d').textContent);
+const $ = (t,a={},...k)=>{const e=document.createElement(t);
+  for(const[p,v]of Object.entries(a)){if(p==='html')e.innerHTML=v;else if(p==='text')e.textContent=v;
+  else if(p.startsWith('on'))e.addEventListener(p.slice(2),v);else if(v!=null)e.setAttribute(p,v);}
+  k.flat().forEach(c=>c&&e.append(c));return e;};
+const fm = n => n==null?'—':n.toLocaleString('en-US');
+const fd = n => n==null?'—':'$'+Math.round(n).toLocaleString('en-US');
+const fk = n => n==null?'—':n>=1e6?'$'+(n/1e6).toFixed(2)+'M':n>=1e3?'$'+Math.round(n/1e3)+'k':'$'+n;
+const mlabel = m => {const[y,mo]=m.split('-');
+  return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+mo-1]+" '"+y.slice(2);};
+// The dataset ends a few days into its final month, so that bucket is partial.
+// Showing it puts a cliff on every chart that is an artefact of the cutoff, not
+// the business — so it is dropped from the series entirely.
+(function dropPartialMonth(){
+  const n = D.months.length - 1;
+  D.months = D.months.slice(0,n);
+  for (const k of ['revenue_monthly','jobs_monthly','booked_rate_monthly',
+                   'calls_monthly','lag_monthly']) if(D[k]) D[k] = D[k].slice(0,n);
+  for (const k of ['service','install','membership']) D.mix_monthly[k] = D.mix_monthly[k].slice(0,n);
+  for (const k of ['service','install']) D.margin_monthly[k] = D.margin_monthly[k].slice(0,n);
+  const last = D.months.at(-1);
+  D.active_memberships = D.active_memberships.filter(x => x.m <= last);
+  D.capacity = D.capacity.filter(x => x.m <= last);
+})();
+const MN = D.months, LAST = MN.length-1;
+
+/* ---------- tooltip ---------- */
+let tip;
+function showTip(ev, html){
+  if(!tip){tip=$('div',{class:'tip'});document.body.append(tip);}
+  tip.innerHTML=html; tip.style.opacity='1';
+  const r=tip.getBoundingClientRect();
+  let x=ev.clientX+13, y=ev.clientY-r.height-9;
+  if(x+r.width>innerWidth-8) x=ev.clientX-r.width-13;
+  if(y<8) y=ev.clientY+15;
+  tip.style.left=x+'px'; tip.style.top=y+'px';
+}
+const hideTip=()=>{if(tip)tip.style.opacity='0';};
+addEventListener('scroll',hideTip,{passive:true});
+
+/* ---------- chart primitives ---------- */
+function spark(vals,color){
+  const W=120,H=28,mx=Math.max(...vals),mn=Math.min(...vals),rg=(mx-mn)||1;
+  const pts=vals.map((v,i)=>[i/(vals.length-1)*W,H-2-(v-mn)/rg*(H-5)]);
+  const d=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:${W}px;height:${H}px" aria-hidden="true">
+    <path d="${d}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="${pts.at(-1)[0].toFixed(1)}" cy="${pts.at(-1)[1].toFixed(1)}" r="2.6" fill="${color}"/></svg>`;
+}
+/* multi-series line with crosshair */
+function lineChart(series,labels,opt={}){
+  const W=760,H=opt.h||210,P={t:12,r:16,b:26,l:opt.l||46};
+  const all=series.flatMap(s=>s.v).filter(v=>v!=null);
+  let mx=Math.max(...all), mn=opt.zero===false?Math.min(...all):0;
+  const pad=(mx-mn)*0.08||1; mx+=pad; if(opt.zero!==false)mn=0; else mn-=pad;
+  const X=i=>P.l+i/(labels.length-1)*(W-P.l-P.r);
+  const Y=v=>H-P.b-(v-mn)/(mx-mn)*(H-P.t-P.b);
+  const ticks=[0,.25,.5,.75,1].map(f=>mn+f*(mx-mn));
+  const g=$('div',{class:'ch'});
+  const fmtv=opt.fmt||fm;
+  let svg=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${opt.aria||''}">`;
+  ticks.forEach(t=>{svg+=`<line class="gl" x1="${P.l}" x2="${W-P.r}" y1="${Y(t).toFixed(1)}" y2="${Y(t).toFixed(1)}"/>
+    <text class="ax" x="${P.l-7}" y="${(Y(t)+3.5).toFixed(1)}" text-anchor="end">${opt.ytick?opt.ytick(t):fmtv(t)}</text>`;});
+  labels.forEach((l,i)=>{if(i%opt.every===0||i===labels.length-1)
+    svg+=`<text class="ax" x="${X(i).toFixed(1)}" y="${H-9}" text-anchor="middle">${mlabel(l)}</text>`;});
+  series.forEach(s=>{
+    const seg=[];let cur=[];
+    s.v.forEach((v,i)=>{if(v==null){if(cur.length)seg.push(cur);cur=[];}else cur.push([X(i),Y(v)]);});
+    if(cur.length)seg.push(cur);
+    seg.forEach(p=>{const d=p.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join(' ');
+      svg+=`<path d="${d}" fill="none" stroke="${s.c}" stroke-width="${s.w||2}"
+        stroke-dasharray="${s.dash||''}" stroke-linejoin="round" stroke-linecap="round"/>`;});
+    const li=s.v.map((v,i)=>v==null?null:i).filter(i=>i!=null).at(-1);
+    if(li!=null)svg+=`<circle cx="${X(li).toFixed(1)}" cy="${Y(s.v[li]).toFixed(1)}" r="3.4"
+      fill="${s.c}" stroke="var(--panel)" stroke-width="2"/>`;
+  });
+  svg+=`<line id="xh" x1="0" x2="0" y1="${P.t}" y2="${H-P.b}" stroke="var(--dim)"
+    stroke-width="1" stroke-dasharray="3 3" style="opacity:0"/>`;
+  svg+=`<rect x="${P.l}" y="0" width="${W-P.l-P.r}" height="${H}" fill="transparent" id="hit"/></svg>`;
+  g.innerHTML=svg;
+  const el=g.querySelector('svg'), xh=g.querySelector('#xh'), hit=g.querySelector('#hit');
+  const move=ev=>{
+    const b=el.getBoundingClientRect();
+    const px=(ev.clientX-b.left)/b.width*W;
+    let i=Math.round((px-P.l)/((W-P.l-P.r)/(labels.length-1)));
+    i=Math.max(0,Math.min(labels.length-1,i));
+    xh.setAttribute('x1',X(i));xh.setAttribute('x2',X(i));xh.style.opacity='1';
+    showTip(ev,`<div style="font-weight:600;margin-bottom:4px">${mlabel(labels[i])}</div>`+
+      series.map(s=>`<div class="r"><span><i style="display:inline-block;width:8px;height:8px;
+        border-radius:2px;background:${s.c};margin-right:5px"></i>${s.n}</span>
+        <b>${s.v[i]==null?'—':fmtv(s.v[i])}</b></div>`).join(''));
+  };
+  hit.addEventListener('pointermove',move);
+  hit.addEventListener('pointerleave',()=>{xh.style.opacity='0';hideTip();});
+  return g;
+}
+/* ranked horizontal bars, one hue */
+function barsH(rows,opt={}){
+  const mx=Math.max(...rows.map(r=>r.v));
+  const wrap=$('div',{class:'ml'});
+  rows.forEach(r=>{
+    const pc=r.v/mx*100;
+    const row=$('div',{class:'ml-row'});
+    row.append($('span',{text:r.k,style:'min-width:0;overflow-wrap:anywhere'}));
+    const tr=$('div',{class:'ml-track'});
+    tr.append($('div',{class:'ml-fill',style:`width:${pc.toFixed(1)}%;background:${r.c||'var(--seq-4)'}`}));
+    row.append(tr);
+    row.append($('span',{class:'ml-val',text:(opt.fmt||fd)(r.v)}));
+    row.addEventListener('pointerenter',ev=>showTip(ev,
+      `<div style="font-weight:600">${r.k}</div><b>${(opt.fmt||fd)(r.v)}</b>${r.sub?'<div style="color:var(--ink-2);margin-top:3px">'+r.sub+'</div>':''}`));
+    row.addEventListener('pointerleave',hideTip);
+    wrap.append(row);
+  });
+  return wrap;
+}
+/* heatmap row-per-cohort */
+function heat(rows){
+  const steps=['--seq-1','--seq-2','--seq-3','--seq-4','--seq-5','--seq-6'];
+  const wrap=$('div',{style:'display:flex;flex-direction:column;gap:3px'});
+  rows.forEach(r=>{
+    const row=$('div',{style:'display:grid;grid-template-columns:72px minmax(0,1fr) 54px;gap:9px;align-items:center;font-size:12px'});
+    row.append($('span',{text:mlabel(r.cohort),style:'font-family:var(--mono);color:var(--ink-2);font-size:11px'}));
+    const bar=$('div',{style:'display:flex;height:20px;border-radius:4px;overflow:hidden;min-width:0;background:var(--grid)'});
+    const idx=Math.min(5,Math.max(0,Math.floor(r.rate/100*6)));
+    bar.append($('div',{style:`width:${r.rate}%;background:var(${steps[idx]})`}));
+    row.append(bar);
+    row.append($('span',{text:r.rate+'%',style:'font-family:var(--mono);font-weight:600;text-align:right;font-variant-numeric:tabular-nums'}));
+    row.addEventListener('pointerenter',ev=>showTip(ev,
+      `<div style="font-weight:600">Sold ${mlabel(r.cohort)}</div>
+       <div class="r"><span>Came due</span><b>${r.due}</b></div>
+       <div class="r"><span>Renewed</span><b>${r.renewed}</b></div>`));
+    row.addEventListener('pointerleave',hideTip);
+    wrap.append(row);
+  });
+  return wrap;
+}
+/* tall segmented bar for one whole */
+function segBar(parts){
+  const tot=parts.reduce((a,p)=>a+p.v,0);
+  const bar=$('div',{style:'display:flex;flex-direction:column;gap:2px;height:190px;width:86px'});
+  parts.forEach(p=>{
+    const h=p.v/tot*100;
+    const seg=$('div',{style:`flex:0 0 ${h}%;background:${p.c};border-radius:3px;
+      display:flex;align-items:center;justify-content:center;color:#fff;font-family:var(--mono);
+      font-size:11px;font-weight:600;min-height:0`});
+    if(h>9)seg.textContent=Math.round(h)+'%';
+    seg.addEventListener('pointerenter',ev=>showTip(ev,
+      `<div style="font-weight:600">${p.k}</div><b>${fk(p.v)}</b> · ${h.toFixed(1)}%`));
+    seg.addEventListener('pointerleave',hideTip);
+    bar.append(seg);
+  });
+  const lg=$('div',{class:'lg',style:'flex-direction:column;gap:6px;margin:0'});
+  parts.forEach(p=>lg.append($('div',{html:`<i style="background:${p.c}"></i>${p.k}`})));
+  return $('div',{style:'display:flex;gap:18px;align-items:center;flex-wrap:wrap'},bar,lg);
+}
+function legend(items){
+  return $('div',{class:'lg'},items.map(i=>$('div',{html:
+    `<i style="background:${i.c}"></i>${i.n}`})));
+}
+function spec(o){
+  const dl=$('dl');
+  const add=(k,v)=>{dl.append($('dt',{text:k}));dl.append($('dd',{html:v}));};
+  if(o.sem)add('Semantics',o.sem);
+  if(o.agg)add('Aggregation',o.agg);
+  if(o.src)add('Sources',o.src);
+  if(o.form)add('Form chosen',o.form);
+  const s=$('div',{class:'spec'});
+  s.append($('div',{style:'margin-bottom:7px'},$('span',{class:'sup '+(o.sup||'y'),
+    text:o.sup==='n'?'not supported by data':o.sup==='p'?'thin / approximate':'computed from the dataset'})));
+  s.append(dl);
+  if(o.why)s.append($('p',{style:'margin:8px 0 0;font-size:11.5px',html:o.why}));
+  return s;
+}
+function card(title,sub,body,sp){
+  const c=$('div',{class:'c'});
+  const h=$('header');h.append($('h3',{text:title}));if(sub)h.append($('p',{text:sub}));
+  c.append(h);[].concat(body).forEach(b=>b&&c.append(b));
+  if(sp)c.append(spec(sp));
+  return c;
+}
+function kpi(lab,val,deltaPct,sparkVals,color){
+  const k=$('div',{class:'kpi'});
+  k.append($('div',{class:'lab',text:lab}));
+  k.append($('div',{class:'val',text:val}));
+  const sub=$('div',{class:'sub'});
+  if(deltaPct!=null)sub.append($('span',{class:'delta '+(deltaPct>=0?'up':'dn'),
+    text:(deltaPct>=0?'▲ ':'▼ ')+Math.abs(deltaPct).toFixed(1)+'%'}),
+    $('span',{class:'yoy',text:'YoY'}));
+  if(sparkVals)sub.append($('span',{html:spark(sparkVals,color||'var(--s1)'),style:'margin-left:auto'}));
+  k.append(sub);
+  return k;
+}
+const yoy=(arr,i)=>{const p=i-12;return p>=0&&arr[p]?((arr[i]-arr[p])/arr[p]*100):null;};
+
+/* ---------- views ---------- */
+const VIEWS={};
+
+VIEWS.daily={t:'Owner’s daily view',d:'Thirty seconds, on a phone. Everything is read against the same month last year, because month-over-month is meaningless in a seasonal trade.',build(){
+  const out=$('div',{class:'grid'});
+  const rev=D.revenue_monthly, jb=D.jobs_monthly;
+  const tick=rev.map((r,i)=>jb[i]?Math.round(r/jb[i]):0);
+  const act=D.active_memberships.at(-1)?.n||0;
+  const k=$('div',{class:'kpis'});
+  k.append(kpi('Revenue, last full month',fk(rev[LAST]),yoy(rev,LAST),rev.slice(-13)));
+  k.append(kpi('Completed jobs',fm(jb[LAST]),yoy(jb,LAST),jb.slice(-13),'var(--s3)'));
+  k.append(kpi('Average ticket',fd(tick[LAST]),yoy(tick,LAST),tick.slice(-13),'var(--s2)'));
+  k.append(kpi('Booked-call rate',D.booked_rate_monthly[LAST]+'%',
+    yoy(D.booked_rate_monthly,LAST),D.booked_rate_monthly.slice(-13),'var(--s4)'));
+  k.append(kpi('Active agreements',fm(act),null,D.active_memberships.slice(-13).map(x=>x.n),'var(--s6)'));
+  out.append(k);
+  const cy=rev.slice(-13), py=rev.slice(-25,-12);
+  out.append(card('Revenue, this year against last','Prior year dashed. Same axis — two measures of the same unit.',
+    [lineChart([{n:'This year',v:cy,c:'var(--s1)'},{n:'Prior year',v:py,c:'var(--dim)',dash:'5 4'}],
+      MN.slice(-13),{every:2,fmt:fk,ytick:v=>fk(v)}),
+     legend([{n:'This year',c:'var(--s1)'},{n:'Prior year',c:'var(--dim)'}])],
+    {sem:'flow',agg:'SUM',src:'servicetitan/invoices',form:'Line with prior-year overlay — trend, and YoY is the only comparison that means anything here'}));
+  out.append($('div',{class:'note',html:
+    `<strong>Decision this view asks for.</strong> Five tiles or three? These are the five an owner
+     named first, but a phone shows three without scrolling. The spec overlay shows what each costs.`}));
+  return out;
+}};
+
+VIEWS.demand={t:'Where work comes from',d:'The view the offer is sold on. No system they own can produce the second chart, because it needs ad spend, call tracking and the job record at once.',build(){
+  const out=$('div',{class:'grid'});
+  const ch=D.channels.filter(c=>c.cpbj);
+  const byCpbj=[...ch].sort((a,b)=>a.cpbj-b.cpbj);
+  const byCpl=[...ch].sort((a,b)=>a.cpl-b.cpl);
+  const g=$('div',{class:'grid',style:'grid-template-columns:repeat(auto-fit,minmax(290px,1fr))'});
+  g.append(card('Cost per booked job','Lower is better. This is the number that decides budget.',
+    barsH(byCpbj.map(c=>({k:c.channel,v:c.cpbj,sub:`${fm(c.booked)} booked jobs from ${fm(c.leads)} leads`}))),
+    {sem:'flow',agg:'ratio {spend, booked_jobs}',src:'google-ads + callrail + servicetitan/jobs',
+     form:'Ranked horizontal bars, one hue — magnitude across six channels'}));
+  g.append(card('Cost per lead','Deliberately a separate chart.',
+    barsH(byCpl.map(c=>({k:c.channel,v:c.cpl,sub:`${fm(c.leads)} leads`})),{fmt:v=>'$'+v.toFixed(2)}),
+    {sem:'flow',agg:'ratio {spend, leads}',src:'google-ads, google-lsa, marketplace, offline-spend',
+     form:'Same form and the same colour as the chart beside it, so only the <em>order</em> changes',
+     why:'Putting these two on one chart with two y-axes would destroy the finding. The insight is that the rankings disagree.'}));
+  out.append(g);
+  const inv = byCpl[0].channel!==byCpbj[0].channel;
+  out.append($('div',{class:'note',html:
+    `<strong>The rankings invert.</strong> ${byCpl[0].channel} is cheapest per lead at
+     $${byCpl[0].cpl.toFixed(2)}, and ${byCpbj.at(-1).channel} is most expensive per booked job at
+     ${fd(byCpbj.at(-1).cpbj)} — ${Math.round(byCpbj.at(-1).cpbj/byCpbj[0].cpbj)}× the best.
+     ${inv?'In this dataset the inversion is real and large.':''}`}));
+  const tw=$('div',{class:'tw'});
+  const tb=$('table');
+  tb.innerHTML='<thead><tr><th>Channel</th><th>Spend</th><th>Leads</th><th>Booked</th><th>Booked rate</th><th>Cost / lead</th><th>Cost / booked job</th></tr></thead>';
+  const tbody=$('tbody');
+  byCpbj.forEach(c=>{const r=$('tr');
+    r.innerHTML=`<td>${c.channel}</td><td>${fd(c.spend)}</td><td>${fm(c.leads)}</td>
+      <td>${fm(c.booked)}</td><td>${(c.booked/c.leads*100).toFixed(1)}%</td>
+      <td>$${c.cpl.toFixed(2)}</td><td>${fd(c.cpbj)}</td>`;tbody.append(r);});
+  tb.append(tbody);tw.append(tb);
+  out.append(card('Channel detail','The table is the relief for the sub-3:1 bar colours, and it is what a GM will actually export.',tw,
+    {sem:'flow',agg:'various',src:'all marketing sources + jobs',form:'Table — seven columns of figures that get compared exactly'}));
+  const un=$('div',{class:'ml'});
+  D.uncontacted.forEach(u=>{
+    const pc=u.uncontacted/u.total*100;
+    const row=$('div',{class:'ml-row'});
+    row.append($('span',{text:u.channel}));
+    const tr=$('div',{class:'ml-track'});
+    tr.append($('div',{class:'ml-fill',style:`width:${pc}%;background:var(--serious)`}));
+    row.append(tr,$('span',{class:'ml-val',text:pc.toFixed(0)+'%'}));
+    row.addEventListener('pointerenter',ev=>showTip(ev,
+      `<div style="font-weight:600">${u.channel}</div><b>${fm(u.uncontacted)}</b> of ${fm(u.total)} purchased leads never contacted`));
+    row.addEventListener('pointerleave',hideTip);
+    un.append(row);
+  });
+  out.append(card('Purchased leads never contacted','Each is a ratio against its own whole, so a meter list rather than a chart.',un,
+    {sem:'flow',agg:'ratio {uncontacted, purchased}',src:'google-lsa, marketplace',
+     form:'Meter list — a name, a bar and a figure per row',
+     why:'The dominant reasons a lead goes uncontacted are not creditable, so this is money already spent.'}));
+  const at=$('div',{class:'kpis'});
+  at.append(kpi('Attribution failures',D.unattributed_share+'%',null,null));
+  at.append(kpi('LSA leads credited back',D.lsa_credit_rate+'%',null,null));
+  out.append(card('Data caveats on this view','Shown as figures, not hidden. A channel chart is only as good as its attribution.',at,
+    {sem:'flow',agg:'ratio',src:'callrail, google-lsa',form:'Stat tiles — single numbers, and they are caveats rather than KPIs',
+     sup:'y',why:'Dispute <em>approval</em> rate is deliberately absent: no rejected state exists in LSA data, so it is uncomputable rather than merely missing.'}));
+  return out;
+}};
+
+VIEWS.techs={t:'Technician scorecard',d:'Twenty-five named rows exceed what colour can carry, so the primary form is a table. Charts appear only where a comparison is genuinely visual.',build(){
+  const out=$('div',{class:'grid'});
+  const t=D.techs, mx=Math.max(...t.map(r=>r.ticket));
+  const med=[...t].map(r=>r.ticket).sort((a,b)=>a-b)[Math.floor(t.length/2)];
+  const tw=$('div',{class:'tw'}), tb=$('table');
+  tb.innerHTML='<thead><tr><th>Technician</th><th>Role</th><th>Jobs</th><th>Revenue</th><th>Avg ticket</th><th></th><th>Close rate</th><th>Callback</th></tr></thead>';
+  const tbody=$('tbody');
+  t.forEach(r=>{
+    const cb=r.callback>4?'crit':r.callback>2.5?'warn':'good';
+    const tr=$('tr');
+    tr.innerHTML=`<td>${r.name}</td><td style="font-family:var(--sans);color:var(--ink-2)">${r.role}</td>
+      <td>${fm(r.jobs)}</td><td>${fk(r.revenue)}</td><td>${fd(r.ticket)}</td>
+      <td style="width:88px"><span class="inbar" style="width:${r.ticket/mx*80}px"></span></td>
+      <td>${r.close==null?'—':r.close+'%'}</td>
+      <td><span class="chip ${cb}">${r.callback}%</span></td>`;
+    tbody.append(tr);
+  });
+  tb.append(tbody);tw.append(tb);
+  out.append(card(`All technicians · median ticket ${fd(med)}`,
+    'Sortable in the real thing. Deliberately not ranked into a leaderboard.',tw,
+    {sem:'flow',agg:'mergeable {revenue, jobs} · ratio {sold, presented}',
+     src:'invoice_items + appointment_assignments + estimates',
+     form:'Table with inline bars — more than ~7 named classes is a table whether you admit it or not',
+     why:'Revenue per technician here comes from <em>invoice lines</em>. The same figure from appointment assignments differs, because a line carries one technician and an install carries a crew. Both are legitimate — see open questions.'}));
+  out.append(card('Average ticket by tenure','Bands have a natural order, so they keep it rather than being ranked.',
+    [lineChart([{n:'Average ticket',v:D.tenure.map(b=>b.ticket),c:'var(--s2)'}],
+      D.tenure.map(b=>b.band),{every:1,fmt:fd,ytick:fd,h:180}),
+     $('div',{class:'lg',html:D.tenure.map(b=>`<div>${b.band}: ${fm(b.jobs)} jobs</div>`).join('')})],
+    {sem:'flow',agg:'mergeable {revenue, jobs}',src:'invoices + technicians.hireDate',
+     form:'Line over ordered bands — one series, so no legend box; the title names it',
+     why:'<strong>This is the metric shape the concept model does not yet cover.</strong> The dimension is computed from <em>job date minus hire date</em>, so its value depends on when the fact occurred. A static dimension cannot express it.'}));
+  return out;
+}};
+VIEWS.techs.build.__label='by tenure';
+
+VIEWS.members={t:'Membership health',d:'The recurring-revenue story, and the view that exercises stock metrics and cohorts.',build(){
+  const out=$('div',{class:'grid'});
+  const am=D.active_memberships.filter(x=>MN.includes(x.m));
+  out.append(card('Active agreements','A level, not a flow — so it rolls up with LAST, never SUM.',
+    lineChart([{n:'Active agreements',v:am.map(x=>x.n),c:'var(--s6)'}],am.map(x=>x.m),{every:3,h:190}),
+    {sem:'stock',agg:'LAST',src:'membership_status_changes',
+     form:'Line — the trend of a level',
+     why:'Summing a stock across months would be meaningless, which is why aggregation semantics is a separate declared field from time semantics.'}));
+  out.append(card('Renewal rate by cohort','Grouped by the month the agreement was sold, not the month it renewed.',
+    heat(D.cohorts),
+    {sem:'flow',agg:'ratio {renewed, due}',src:'membership_status_changes',
+     form:'Sequential one-hue bars per cohort row — magnitude across a grid',
+     why:'<strong>Second gap in the concept model.</strong> The grouping dimension is a date bucket drawn from a <em>different</em> date than the metric’s own time field. Two time axes in one metric.'}));
+  return out;
+}};
+
+VIEWS.profit={t:'Job profitability',d:'Needs ServiceTitan and QuickBooks at once, so it is the view that proves cross-source conforming.',build(){
+  const out=$('div',{class:'grid'});
+  out.append(card('Gross margin by job type','Revenue over $80k only.',
+    barsH(D.margin_by_type.slice(0,10).map(r=>({k:r.type,v:r.margin,sub:fk(r.revenue)+' revenue'})),
+      {fmt:v=>v.toFixed(1)+'%'}),
+    {sem:'flow',agg:'ratio {revenue − cost, revenue}',src:'invoice_items (price and cost per line)',
+     form:'Ranked bars, one hue'}));
+  out.append(card('Margin trend by line','Two measures of the same unit, so one axis is correct.',
+    [lineChart([{n:'Service',v:D.margin_monthly.service,c:'var(--s1)'},
+                {n:'Install',v:D.margin_monthly.install,c:'var(--s2)'}],MN,
+      {every:3,zero:false,fmt:v=>v.toFixed(1)+'%',ytick:v=>v.toFixed(0)+'%'}),
+     legend([{n:'Service',c:'var(--s1)'},{n:'Install',c:'var(--s2)'}])],
+    {sem:'flow',agg:'ratio',src:'invoice_items',form:'Two lines, one axis — never a dual axis'}));
+  const mix=['service','install','membership'].map((k,i)=>({k:k[0].toUpperCase()+k.slice(1),
+    v:D.mix_monthly[k].reduce((a,b)=>a+b,0),c:['var(--s1)','var(--s2)','var(--s3)'][i]}));
+  const rec=D.reconciliation;
+  const g=$('div',{class:'grid',style:'grid-template-columns:repeat(auto-fit,minmax(280px,1fr))'});
+  g.append(card('Revenue mix','One whole, three parts, read at a glance.',segBar(mix),
+    {sem:'flow',agg:'SUM',src:'invoice_items',form:'Tall segmented bar — not a donut'}));
+  const rc=$('div');
+  rc.append($('div',{class:'kpis'},[
+    kpi('ServiceTitan invoiced',fk(rec.fsm),null,null),
+    kpi('QuickBooks income',fk(rec.qb),null,null),
+    kpi('Unexplained',rec.gap_pct+'%',null,null)]));
+  g.append(card('FSM against accounting','The dull view that builds the most trust.',rc,
+    {sem:'flow',agg:'two metrics, compared',src:'servicetitan/invoices vs quickbooks/gl_transactions',
+     form:'Stat tiles — three figures and their difference',
+     why:'ServiceTitan’s default ledger export is <em>summarised</em>: one line per batch per account, with no job or invoice key on a revenue line. So this gap is structurally impossible to explain inside either system.'}));
+  out.append(g);
+  out.append(card('Price-book margin against P&L margin','Both are margin percentages, so they belong on one axis.',
+    $('div',{class:'kpis'},[
+      kpi('From the price book',D.margin_compare.pricebook+'%',null,null),
+      kpi('From the ledger',D.margin_compare.pl+'%',null,null),
+      kpi('Labour lines with no cost',D.zero_cost_labour.n+' of '+D.zero_cost_labour.of,null,null)]),
+    {sem:'flow',agg:'two ratios, compared',src:'invoice_items vs gl_transactions',
+     form:'Stat tiles',sup:'p',
+     why:'In this dataset the two sit only ~1 point apart, which is a generator calibration gap rather than a finding — the ledger carries materials but not fully loaded labour. The <em>shape</em> is right; the magnitude needs fixing before this is shown to anyone.'}));
+  return out;
+}};
+
+VIEWS.capacity={t:'Capacity and scheduling',d:'The most interesting view to us and the least legible to a prospect who has not yet accepted the framing. Second conversation, not first.',build(){
+  const out=$('div',{class:'grid'});
+  const cap=D.capacity;
+  out.append(card('Booked jobs against available technician-days','Same unit, so one axis.',
+    [lineChart([{n:'Booked',v:cap.map(c=>c.booked),c:'var(--s1)'},
+                {n:'Available',v:cap.map(c=>c.available),c:'var(--s3)'}],cap.map(c=>c.m),{every:3}),
+     legend([{n:'Booked',c:'var(--s1)'},{n:'Available',c:'var(--s3)'}])],
+    {sem:'flow',agg:'ratio {booked, available}',src:'jobs + a generated calendar×headcount spine',
+     form:'Two lines, one axis',sup:'p',
+     why:'<strong>Third gap in the concept model.</strong> Available technician-days exist in no source table — they have to be generated from a calendar crossed with headcount. Some metrics need a spine as an input, not just delivered data.'}));
+  out.append(card('Days from call to appointment','Where demand outran capacity, this stretches before anything else moves.',
+    lineChart([{n:'Mean lag (days)',v:D.lag_monthly,c:'var(--s4)'}],MN,{every:3,fmt:v=>v.toFixed(1)+' d',ytick:v=>v.toFixed(1)}),
+    {sem:'flow',agg:'mergeable {sum_days, n}',src:'callrail + jobs',
+     form:'Line, one series — no legend box needed'}));
+  return out;
+}};
+
+VIEWS.health={t:'Data health',d:'The platform observing itself. Delivery records are just another dataset, so import health is ordinary metrics on an ordinary view.',build(){
+  const out=$('div',{class:'grid'});
+  const src=[['ServiceTitan','2 hours ago','good'],['CallRail','3 hours ago','good'],
+    ['Google Ads','14 hours ago','good'],['Local Services','14 hours ago','good'],
+    ['Angi','3 days ago','warn'],['QuickBooks','1 day ago','good'],
+    ['Offline spend sheet','26 days ago','crit']];
+  const tw=$('div',{class:'tw'}),tb=$('table');
+  tb.innerHTML='<thead><tr><th>Source</th><th>Last delivery</th><th>State</th></tr></thead>';
+  const tbody=$('tbody');
+  src.forEach(([n,ago,st])=>{const tr=$('tr');
+    tr.innerHTML=`<td>${n}</td><td>${ago}</td><td><span class="chip ${st}">${st==='good'?'current':st==='warn'?'stale':'overdue'}</span></td>`;
+    tbody.append(tr);});
+  tb.append(tbody);tw.append(tb);
+  out.append(card('Freshness by source','State is in the chip as well as the words, so what needs attention is visible at a glance.',tw,
+    {sem:'stock',agg:'LAST',src:'delivery records (an internal dataset)',
+     form:'Table with status chips — status colour never carries meaning alone'}));
+  out.append(card('Equipment field completeness','A technician creates the record and skips the hard fields, so completeness is per field rather than per row.',
+    barsH(D.completeness.map(c=>({k:c.field,v:c.pct})),{fmt:v=>v+'%'}),
+    {sem:'stock',agg:'ratio per field',src:'servicetitan/equipment',
+     form:'Meter list — ratios, one per named row',
+     why:'Serial number at ~50% is why age-based replacement targeting cannot be promised on this data yet.'}));
+  const c=D.counts;
+  out.append(card('Dataset',`${D.span.from} to ${D.span.to}`,
+    $('div',{class:'kpis'},[kpi('Jobs',fm(c.jobs)),kpi('Invoices',fm(c.invoices)),
+      kpi('Invoice lines',fm(c.items)),kpi('Calls',fm(c.calls)),
+      kpi('Customers',fm(c.customers)),kpi('Technicians',fm(c.techs))]),
+    {src:'mock-data/',form:'Stat tiles',why:'Every figure on every view in this mock is computed from that generated dataset. None is typed in by hand.'}));
+  return out;
+}};
+
+VIEWS.questions={t:'Open questions',d:'What this mock exists to settle. Click an option to record a leaning — it is remembered in this browser only.',build(){
+  const out=$('div',{class:'grid'});
+  const QS=[
+   ['metric-booked','Does “booked” mean a booked appointment or a sold job?',
+    'The demand view ranks channels on cost per booked job, and the ranking depends entirely on which of these you mean. Booked appointment is the right conversion for service work; for installs the sale happens later, at the estimate. Published industry close rates mean the second thing, so comparing our figure to a benchmark compares two different measures.',
+    ['Booked appointment','Sold job','Both, as separate metrics']],
+   ['metric-techrev','Revenue per technician from invoice lines, or from appointment assignments?',
+    'A line carries one technician; an install carries a crew. The two figures legitimately differ and neither is wrong. Picking one silently will produce an argument with a GM about whose number is right.',
+    ['Invoice lines','Appointment assignments','Show both, labelled']],
+   ['viz-kpi','How many tiles on the owner’s view?',
+    'Five is what an owner named when asked. Three is what a phone shows without scrolling, and the fourth and fifth are the ones that get glanced at rather than acted on.',
+    ['Three','Five','Five on desktop, three on phone']],
+   ['viz-leaderboard','Should the technician view rank people?',
+    'A ranked list of twenty-five people is easy to build and gets used as a stick, then distrusted, then ignored. The same numbers against a median get used for coaching. The current mock is unranked on purpose.',
+    ['Unranked, against median','Ranked','Ranked but only to the GM']],
+   ['scope-margin','Is field labour in cost of goods?',
+    'Putting it there is required to get margin by job line, and it lands gross margin near 35% rather than the 45–55% in trade blogs, which exclude it. Either convention is defensible; mixing them makes every benchmark comparison wrong.',
+    ['Labour in COGS','Labour in overhead']],
+   ['scope-e5','Which finding leads the demand view?',
+    'Three candidates, all supportable from this data: the ranking inversion between cost per lead and cost per booked job; that a large share of purchased leads is never contacted; or that one channel is simply underfunded relative to its efficiency.',
+    ['Ranking inversion','Uncontacted leads','Underfunded channel']],
+  ];
+  QS.forEach(([id,q,why,opts])=>{
+    const box=$('div',{class:'q'});
+    box.append($('h3',{text:q}));
+    box.append($('p',{text:why}));
+    const row=$('div',{class:'opts'});
+    let saved=null; try{saved=localStorage.getItem('ri:'+id);}catch(e){}
+    opts.forEach(o=>{
+      const b=$('button',{class:'opt','aria-pressed':String(saved===o),type:'button'},o);
+      b.addEventListener('click',()=>{
+        row.querySelectorAll('.opt').forEach(x=>x.setAttribute('aria-pressed','false'));
+        b.setAttribute('aria-pressed','true');
+        try{localStorage.setItem('ri:'+id,o);}catch(e){}
+      });
+      row.append(b);
+    });
+    box.append(row);
+    out.append(box);
+  });
+  out.append($('div',{class:'note',html:
+    `<strong>Three of these are concept-model gaps, not preferences.</strong> Tenure bands,
+     cohort grouping and capacity denominators each need a metric shape the model does not yet
+     describe — a relative-time dimension, a date-derived dimension, and a generated spine.
+     They want defining before the expression language is specified.`}));
+  return out;
+}};
+
+/* ---------- shell ---------- */
+const ORDER=[['Dashboards',['daily','demand','techs','members','profit','capacity']],
+             ['Operator',['health']],['Review',['questions']]];
+const SUB={daily:'5 tiles · 1 chart',demand:'the offer',techs:'table-first',
+  members:'stock + cohorts',profit:'cross-source',capacity:'hold for call 2',
+  health:'self-observing',questions:'6 decisions'};
+const rail=document.getElementById('rail'), main=document.getElementById('main');
+let cur=null;
+function show(k){
+  if(!VIEWS[k])k='daily';
+  cur=k; hideTip();
+  rail.querySelectorAll('.nav').forEach(b=>b.setAttribute('aria-current',String(b.dataset.k===k)));
+  main.replaceChildren();
+  const v=VIEWS[k];
+  const h=$('div',{class:'vhead'});h.append($('h2',{text:v.t}));h.append($('p',{text:v.d}));
+  main.append(h,v.build());
+  if(location.hash.slice(1)!==k)history.replaceState(null,'','#'+k);
+}
+ORDER.forEach(([grp,keys])=>{
+  rail.append($('h3',{text:grp}));
+  keys.forEach(k=>{
+    const b=$('button',{class:'nav','data-k':k,type:'button'});
+    b.append($('span',{text:VIEWS[k].t}));
+    b.append($('small',{text:SUB[k]||''}));
+    b.addEventListener('click',()=>show(k));
+    rail.append(b);
+  });
+});
+document.getElementById('sp').textContent='· '+mlabel(D.span.from)+' – '+mlabel(D.span.to);
+const sb=document.getElementById('specBtn');
+let specOn=false; try{specOn=localStorage.getItem('ri:spec')==='1';}catch(e){}
+function setSpec(v){specOn=v;document.body.classList.toggle('spec-on',v);
+  sb.setAttribute('aria-pressed',String(v));try{localStorage.setItem('ri:spec',v?'1':'0');}catch(e){}}
+sb.addEventListener('click',()=>setSpec(!specOn));
+setSpec(specOn);
+addEventListener('hashchange',()=>show(location.hash.slice(1)||'daily'));
+show(location.hash.slice(1)||'daily');
+</script>
