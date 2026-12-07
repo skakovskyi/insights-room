@@ -1,285 +1,248 @@
-"""Aggregate mock-data into the figures the mock UI needs."""
+"""Build the fact table the prototype aggregates client-side.
+
+Columnar rather than row-objects: the UI needs arbitrary period, grain, filter and
+decomposition, which means group-by in the browser, and columnar arrays are both
+smaller on the wire and faster to scan.
+"""
 import csv, json, re
 from pathlib import Path
 from collections import defaultdict, Counter
-from datetime import date, datetime
+from datetime import date, timedelta
 
-R = Path("/home/user/insights-room/mock-data")
+R = Path(__file__).resolve().parent.parent / "mock-data"
+OUT = Path(__file__).resolve().parent / "data.json"
 
-def load(p, header_contains=None):
+def load(p, hdr=None):
     rows = list(csv.reader((R / p).open(encoding="utf-8")))
-    s = 0
-    if header_contains:
-        s = next(i for i, r in enumerate(rows) if header_contains in r)
+    s = next(i for i, r in enumerate(rows) if hdr in r) if hdr else 0
     h = rows[s]
     return [dict(zip(h, r)) for r in rows[s+1:] if any(r)]
 
-def ym(s):
-    return s[:7] if s and len(s) >= 7 and s[4] == "-" else None
-
-
 def pd(s):
-    """Defensive date parse: the dataset deliberately contains one impossible date
-    and one column-shifted row (see mock-data/_MESS.md)."""
-    try:
-        return date.fromisoformat(s[:10])
-    except Exception:
-        return None
+    try: return date.fromisoformat(s[:10])
+    except Exception: return None
 
 def f(v, d=0.0):
     try: return float(v)
-    except: return d
+    except Exception: return d
 
-jobs = load("servicetitan/jobs.csv")
-inv  = load("servicetitan/invoices.csv")
-items= load("servicetitan/invoice_items.csv")
-est  = load("servicetitan/estimates.csv")
-asg  = load("servicetitan/appointment_assignments.csv")
-appt = load("servicetitan/appointments.csv")
-techs= load("servicetitan/technicians.csv")
-jt   = load("servicetitan/job_types.csv")
-msc  = load("servicetitan/membership_status_changes.csv")
-pay  = load("servicetitan/payments.csv")
-papp = load("servicetitan/payment_applications.csv")
-eq   = load("servicetitan/equipment.csv")
-calls= load("callrail/calls.csv")
-ads  = load("google-ads/google_ads_daily.csv")
-lsa  = load("google-lsa/lsa_leads.csv")
-mkt  = load("marketplace/marketplace_leads.csv")
-off  = load("offline-spend/offline_spend.csv")
-gl   = load("quickbooks/gl_transactions.csv", "Account")
+jobs=load("servicetitan/jobs.csv"); inv=load("servicetitan/invoices.csv")
+items=load("servicetitan/invoice_items.csv"); est=load("servicetitan/estimates.csv")
+asg=load("servicetitan/appointment_assignments.csv"); appt=load("servicetitan/appointments.csv")
+techs=load("servicetitan/technicians.csv"); jt=load("servicetitan/job_types.csv")
+msc=load("servicetitan/membership_status_changes.csv"); eq=load("servicetitan/equipment.csv")
+cust=load("servicetitan/customers.csv"); pay=load("quickbooks/payroll.csv")
+calls=load("callrail/calls.csv"); ads=load("google-ads/google_ads_daily.csv")
+lsa=load("google-lsa/lsa_leads.csv"); mkt=load("marketplace/marketplace_leads.csv")
+gl=load("quickbooks/gl_transactions.csv","Account")
 
-D = {}
-jt_name = {j["id"]: j["name"] for j in jt}
-job_by_id = {j["id"]: j for j in jobs}
-inv_line = {}
+days=[pd(j["scheduledDate"]) for j in jobs if pd(j["scheduledDate"])]
+D0,D1=min(days),max(days)
+di=lambda d:(d-D0).days
+
+# ---------------- dimensions
+TRADE=["HVAC","Plumbing"]; LINE=["Service","Install","Membership"]
+jt_name={j["id"]:j["name"] for j in jt}
+JT=sorted(set(jt_name.values())); jt_i={n:i for i,n in enumerate(JT)}
+BU=["Main","Southeast"]; bu_i={n:i for i,n in enumerate(BU)}
+CH=["Google Ads","Local Services","Angi","Organic","Repeat / direct","Offline print","Unattributed"]
+ch_i={n:i for i,n in enumerate(CH)}
+campaign_ch={"google_ads":"Google Ads","google_lsa":"Local Services","marketplace":"Angi",
+  "organic":"Organic","repeat":"Repeat / direct","word_of_mouth":"Repeat / direct",
+  "membership":"Repeat / direct","offline":"Offline print","Unknown / Not Set":"Unattributed"}
+TK=[{"name":t["name"],"role":t["role"].replace(" Technician",""),
+     "hire":di(pd(t["hireDate"])) if pd(t["hireDate"]) else -400} for t in techs]
+tk_i={t["id"]:i for i,t in enumerate(techs)}
+
+def trade_of(name):
+    n=name.lower()
+    return 1 if any(k in n for k in ("drain","leak","toilet","faucet","water heater","repipe","sewer","plumb")) else 0
+
+# ---------------- job facts
+inv_by_job=defaultdict(lambda:[0.0,0.0])
+items_by_inv=defaultdict(list)
+for it in items: items_by_inv[it["invoiceId"]].append(it)
+inv_job={}
 for i in inv:
-    inv_line[i["id"]] = i
-
-# ---------- monthly revenue, jobs, ticket
-months = sorted({ym(i["invoiceDate"]) for i in inv if i["invoiceDate"]})
-rev_m = defaultdict(float); jobs_m = defaultdict(int); line_m = defaultdict(lambda: defaultdict(float))
+    inv_job[i["id"]]=i["job.id"]
+    its=items_by_inv.get(i["id"],[])
+    inv_by_job[i["job.id"]][0]+=sum(f(x["total"]) for x in its)
+    inv_by_job[i["job.id"]][1]+=sum(f(x["totalCost"]) for x in its)
+memb_jobs=set()
 for i in inv:
-    m = ym(i["invoiceDate"])
-    if not m: continue
-    rev_m[m] += f(i["subTotal"])
-for j in jobs:
-    if j["jobStatus"] == "Completed":
-        jobs_m[ym(j["scheduledDate"])] += 1
-# line from invoice items task code prefix
-line_of_code = {}
-for it in items:
-    sku = it["skuName"]
-    line_of_code[sku] = ("membership" if sku.startswith("MEM") else
-                         "install" if sku[1] == "I" else "service")
-for it in items:
-    i = inv_line.get(it["invoiceId"])
-    if not i or not i["invoiceDate"]: continue
-    line_m[ym(i["invoiceDate"])][line_of_code[it["skuName"]]] += f(it["total"])
-
-D["months"] = months
-D["revenue_monthly"] = [round(rev_m[m]) for m in months]
-D["jobs_monthly"] = [jobs_m[m] for m in months]
-D["mix_monthly"] = {k: [round(line_m[m][k]) for m in months]
-                    for k in ("service","install","membership")}
-
-# ---------- calls / booking
-booked_m = defaultdict(int); ans_m = defaultdict(int); calls_m = defaultdict(int)
-unattr_m = defaultdict(int)
-ch_leads = Counter(); ch_booked = Counter()
-src_to_ch = {"google_paid":"Google Ads","google_lsa":"Local Services","angi":"Angi",
-             "google_organic":"Organic","Main Line":"Repeat / direct",
-             "offline_print":"Offline print","Direct":"Unattributed","":"Unattributed"}
-for c in calls:
-    m = ym(c["start_time"]); calls_m[m]+=1
-    if c["answer_status"]=="answered": ans_m[m]+=1
-    bk = "Booked Appointment" in (c["tags"] or "")
-    if bk: booked_m[m]+=1
-    if c["source"] in ("","Direct"): unattr_m[m]+=1
-    ch = src_to_ch.get(c["source"], "Other")
-    ch_leads[ch]+=1
-    if bk: ch_booked[ch]+=1
-D["booked_rate_monthly"] = [round(booked_m[m]/ans_m[m]*100,1) if ans_m[m] else 0 for m in months]
-D["calls_monthly"] = [calls_m[m] for m in months]
-D["unattributed_share"] = round(sum(unattr_m.values())/max(1,sum(calls_m.values()))*100,1)
-
-# ---------- spend by channel
-spend = defaultdict(float)
-for a in ads:
-    ch = "Local Services" if a["campaign.advertising_channel_type"]=="LOCAL_SERVICES" else "Google Ads"
-    spend[ch] += int(a["metrics.cost_micros"])/1e6
-spend["Angi"] = sum(f(m["cost"]) for m in mkt)
-spend["Offline print"] = sum(f(re.sub(r"[^0-9.]","",o["Amount"] or "0")) for o in off)
-lsa_leads_n = len(lsa); lsa_credited = sum(1 for l in lsa if l["local_services_lead.credit_details.credit_state"]=="CREDITED")
-lsa_uncont = sum(1 for l in lsa if l["_contacted"]=="false")
-mkt_uncont = sum(1 for m in mkt if m["contacted"]=="false")
-
-paid_channels = ["Google Ads","Local Services","Angi","Offline print"]
-rows = []
-for ch in paid_channels:
-    leads = {"Google Ads": ch_leads["Google Ads"], "Local Services": lsa_leads_n,
-             "Angi": len(mkt), "Offline print": ch_leads["Offline print"]}[ch]
-    bk = ch_booked[ch] if ch in ("Google Ads","Offline print") else None
-    if ch == "Local Services": bk = ch_booked["Local Services"]
-    if ch == "Angi": bk = ch_booked["Angi"]
-    rows.append({"channel": ch, "spend": round(spend[ch]), "leads": leads,
-                 "booked": bk,
-                 "cpl": round(spend[ch]/leads,2) if leads else None,
-                 "cpbj": round(spend[ch]/bk) if bk else None})
-D["channels"] = rows
-D["uncontacted"] = [{"channel":"Local Services","uncontacted":lsa_uncont,"total":lsa_leads_n},
-                    {"channel":"Angi","uncontacted":mkt_uncont,"total":len(mkt)}]
-D["lsa_credit_rate"] = round(lsa_credited/max(1,lsa_leads_n)*100,1)
-
-# ---------- technicians
-tech_by_id = {t["id"]: t for t in techs}
-appt_job = {a["id"]: a["jobId"] for a in appt}
-job_tech = defaultdict(set)
+    if any(x["skuName"]=="MEM-AGR" for x in items_by_inv.get(i["id"],[])):
+        memb_jobs.add(i["job.id"])
+appt_job={a["id"]:a["jobId"] for a in appt}
+job_tech=defaultdict(list)
 for a in asg:
-    jid = appt_job.get(a["appointmentId"])
-    if jid: job_tech[jid].add(a["technicianId"])
-rev_by_tech = defaultdict(float); n_by_tech = defaultdict(int)
+    j=appt_job.get(a["appointmentId"])
+    if j: job_tech[j].append(a["technicianId"])
+line_of={}
 for it in items:
-    if it["technicianId"]:
-        rev_by_tech[it["technicianId"]] += f(it["total"])
+    s=it["skuName"]
+    line_of[s]=2 if s.startswith("MEM") else (1 if len(s)>1 and s[1]=="I" else 0)
+cb_jobs={j["id"] for j in jobs if jt_name.get(j["jobTypeId"])=="Warranty Callback"}
+
+J={k:[] for k in "dtlbcjkrxmv"}
 for j in jobs:
     if j["jobStatus"]!="Completed": continue
-    for t in job_tech.get(j["id"], ()):
-        n_by_tech[t]+=1
-cb_by_tech = defaultdict(int)
-for j in jobs:
-    if jt_name.get(j["jobTypeId"])=="Warranty Callback":
-        for t in job_tech.get(j["id"], ()): cb_by_tech[t]+=1
-est_by_tech = defaultdict(lambda:[0,0])
+    d=pd(j["scheduledDate"])
+    if not d: continue
+    rev,cost=inv_by_job.get(j["id"],[0.0,0.0])
+    its=[]
+    jtn=jt_name.get(j["jobTypeId"],"?")
+    ln=1 if "Replacement" in jtn or "Install" in jtn or "Repipe" in jtn else 0
+    tl=job_tech.get(j["id"],[])
+    J["d"].append(di(d)); J["t"].append(trade_of(jtn)); J["l"].append(ln)
+    J["b"].append(bu_i.get(j["businessUnit"],0))
+    J["c"].append(ch_i.get(campaign_ch.get(j["campaignId"],"Unattributed"),6))
+    J["j"].append(jt_i.get(jtn,0))
+    J["k"].append(tk_i.get(tl[0],-1) if tl else -1)
+    J["r"].append(round(rev)); J["x"].append(round(cost))
+    J["m"].append(1 if j["id"] in memb_jobs else 0)
+    J["v"].append(1 if j["id"] in cb_jobs else 0)
+
+# ---------------- calls, aggregated daily x channel x outcome
+src_ch={"google_paid":"Google Ads","google_lsa":"Local Services","angi":"Angi",
+  "google_organic":"Organic","Main Line":"Repeat / direct","offline_print":"Offline print",
+  "Direct":"Unattributed","":"Unattributed"}
+cagg=defaultdict(lambda:[0,0,0])   # calls, answered, booked
+for c in calls:
+    d=pd(c["start_time"])
+    if not d: continue
+    k=(di(d),ch_i.get(src_ch.get(c["source"],"Unattributed"),6))
+    cagg[k][0]+=1
+    if c["answer_status"]=="answered": cagg[k][1]+=1
+    if "Booked Appointment" in (c["tags"] or ""): cagg[k][2]+=1
+C={"d":[],"c":[],"n":[],"a":[],"b":[]}
+for (d,c),(n,a,b) in sorted(cagg.items()):
+    C["d"].append(d); C["c"].append(c); C["n"].append(n); C["a"].append(a); C["b"].append(b)
+
+# ---------------- spend + purchased leads, daily x channel
+sagg=defaultdict(lambda:[0.0,0,0])   # spend, leads, uncontacted
+for a in ads:
+    d=pd(a["segments.date"])
+    if not d: continue
+    ch="Local Services" if a["campaign.advertising_channel_type"]=="LOCAL_SERVICES" else "Google Ads"
+    sagg[(di(d),ch_i[ch])][0]+=int(a["metrics.cost_micros"])/1e6
+for l in lsa:
+    d=pd(l["local_services_lead.creation_date_time"])
+    if not d: continue
+    k=(di(d),ch_i["Local Services"]); sagg[k][1]+=1
+    if l["_contacted"]=="false": sagg[k][2]+=1
+for m in mkt:
+    d=pd(m["date"])
+    if not d: continue
+    k=(di(d),ch_i["Angi"]); sagg[k][0]+=f(m["cost"]); sagg[k][1]+=1
+    if m["contacted"]=="false": sagg[k][2]+=1
+S={"d":[],"c":[],"v":[],"l":[],"u":[]}
+for (d,c),(v,l,u) in sorted(sagg.items()):
+    S["d"].append(d); S["c"].append(c); S["v"].append(round(v,2)); S["l"].append(l); S["u"].append(u)
+
+# ---------------- memberships
+M={"d":[],"s":[],"e":[],"c":[]}   # day, to-status idx, event idx, cohort day
+ST=["Active","Expired","Canceled"]; EV=["New Sale","Renewal","Expiration","Cancellation"]
+sold={}
+for m in msc:
+    if m["toStatus"]=="Active": sold[m["membershipId"]]=m["statusChangeAsOf"]
+for m in sorted(msc,key=lambda x:x["statusChangeAsOf"]):
+    d=pd(m["statusChangeAsOf"])
+    if not d or m["toStatus"] not in ST: continue
+    co=pd(sold.get(m["membershipId"],"")) if sold.get(m["membershipId"]) else None
+    M["d"].append(di(d)); M["s"].append(ST.index(m["toStatus"]))
+    M["e"].append(EV.index(m["eventType"]) if m["eventType"] in EV else 0)
+    M["c"].append(di(co) if co else -1)
+
+# ---------------- estimates (aging)
+E={"d":[],"dec":[],"a":[],"s":[]}
+SS=["Open","Sold","Dismissed"]
 for e in est:
-    t = e["soldBy"]
-    est_by_tech[t][0]+=1
-    if e["status.name"]=="Sold": est_by_tech[t][1]+=1
-tech_rows=[]
-for t in techs:
-    i=t["id"]; n=n_by_tech[i]
-    if n<20: continue
-    pres,sold = est_by_tech[i]
-    tech_rows.append({"name":t["name"],"role":t["role"].replace(" Technician",""),
-        "jobs":n,"revenue":round(rev_by_tech[i]),
-        "ticket":round(rev_by_tech[i]/n) if n else 0,
-        "close":round(sold/pres*100) if pres else None,
-        "callback":round(cb_by_tech[i]/n*100,1),
-        "hire":t["hireDate"][:10]})
-tech_rows.sort(key=lambda r:-r["ticket"])
-D["techs"]=tech_rows
+    d=pd(e["createdOn"])
+    if not d: continue
+    dd=pd(e["decidedOn"]) if e.get("decidedOn") else None
+    E["d"].append(di(d)); E["dec"].append(di(dd) if dd else -1)
+    E["a"].append(round(f(e["subtotal"]))); E["s"].append(SS.index(e["status.name"]) if e["status.name"] in SS else 0)
 
-# tenure bands
-inv_by_job=defaultdict(float)
+# ---------------- oddities
+# Detection has to exclude the cases that are uninteresting by construction, or
+# the signals view fills with shrugs and stops being read.
+invoiced={i["job.id"] for i in inv}
+est_jobs={e["jobId"] for e in est}      # an estimate visit that didn't sell
+uninv=[j for j in jobs
+       if j["jobStatus"]=="Completed" and j["id"] not in invoiced
+       and jt_name.get(j["jobTypeId"]) != "Warranty Callback"    # warranty work is free
+       and j["id"] not in est_jobs]                              # no sale, so nothing to bill
+notech=[]
 for i in inv:
-    inv_by_job[i["job.id"]]+=f(i["subTotal"])
-band_rev=defaultdict(float); band_n=defaultdict(int)
+    its=items_by_inv.get(i["id"],[])
+    if not its or f(i["total"])<=0: continue
+    if all(x["skuName"]=="MEM-AGR" for x in its): continue        # agreements have no tech
+    if not any(x["technicianId"] for x in its):
+        notech.append(i)
+booked_calls={c["customer_phone_number"] for c in calls if "Booked Appointment" in (c["tags"] or "")}
+payroll_names={re.sub(r"\s+"," ",p["Employee"]).strip() for p in pay}
+tech_legal={t["name"] for t in techs}
+def flip(n):
+    if "," in n:
+        a,b=n.split(",",1); return (b.strip()+" "+a.strip()).strip()
+    return n
+# Two different problems hide behind "unmatched": a surname that exists in the
+# technician list means the NAME differs (reconcilable); a surname that does not
+# means the PERSON is absent from the FSM entirely (overhead labour an inner join
+# would silently drop). Only the second is a finding.
+tech_surnames={n.split()[-1].lower() for n in tech_legal}
+flipped={flip(n) for n in payroll_names}
+absent=sorted(n for n in flipped - tech_legal if n.split()[-1].lower() not in tech_surnames)
+namediff=sorted(n for n in flipped - tech_legal if n.split()[-1].lower() in tech_surnames)
+unmatched=absent
+jt_first=defaultdict(lambda:"9999")
 for j in jobs:
-    if j["jobStatus"]!="Completed" or not j["scheduledDate"]: continue
-    jd=pd(j["scheduledDate"])
-    if not jd: continue
-    for t in job_tech.get(j["id"], ()):
-        tt=tech_by_id.get(t)
-        if not tt: continue
-        hd=pd(tt["hireDate"])
-        if not hd: continue
-        wk=(jd-hd).days/7
-        b = "0-4 wk" if wk<4 else "4-8 wk" if wk<8 else "8-16 wk" if wk<16 else "16-52 wk" if wk<52 else "1 yr+"
-        band_rev[b]+=inv_by_job[j["id"]]; band_n[b]+=1
-order=["0-4 wk","4-8 wk","8-16 wk","16-52 wk","1 yr+"]
-D["tenure"]=[{"band":b,"ticket":round(band_rev[b]/band_n[b]) if band_n[b] else 0,"jobs":band_n[b]} for b in order]
+    n=jt_name.get(j["jobTypeId"],"?"); d=j["scheduledDate"][:7]
+    if d and d<jt_first[n]: jt_first[n]=d
+late_types=[{"type":n,"first":d} for n,d in sorted(jt_first.items(),key=lambda kv:kv[1]) if d>"2025-06"]
+# A shared name is not a duplicate -- with 14k customers, common names collide
+# constantly. A duplicate is the same household: name AND street.
+cust_keys=Counter((re.sub(r"\s+"," ",c["name"]).strip().lower(),
+                   c["address.street"].strip().lower()) for c in cust)
+dupes=sum(1 for k,n in cust_keys.items() if n>1)
 
-# ---------- memberships: active over time + cohort renewal
-ev=sorted(msc,key=lambda m:m["statusChangeAsOf"])
-active=0; act_m={}
-for e in ev:
-    if e["toStatus"]=="Active": active+=1
-    elif e["toStatus"] in ("Expired","Canceled"): active-=1
-    act_m[e["statusChangeAsOf"][:7]]=active
-D["active_memberships"]=[{"m":m,"n":act_m[m]} for m in sorted(act_m) if m in months]
-sold_month={}
-for e in msc:
-    if e["toStatus"]=="Active": sold_month[e["membershipId"]]=e["statusChangeAsOf"][:7]
-coh=defaultdict(lambda:[0,0])
-for e in msc:
-    if e["fromStatus"]=="Active" and e["toStatus"]=="Expired":
-        c=sold_month.get(e["membershipId"])
-        if not c: continue
-        coh[c][0]+=1
-        if e["eventType"]=="Renewal": coh[c][1]+=1
-D["cohorts"]=[{"cohort":c,"due":coh[c][0],"renewed":coh[c][1],
-               "rate":round(coh[c][1]/coh[c][0]*100) if coh[c][0] else 0}
-              for c in sorted(coh) if coh[c][0]>=8]
+ODD={
+ "uninvoiced":{"n":len(uninv),"value":round(sum(inv_by_job.get(j["id"],[0,0])[0] for j in uninv)),
+   "rows":[{"job":j["jobNumber"],"d":di(pd(j["scheduledDate"])) if pd(j["scheduledDate"]) else 0,
+            "bu":j["businessUnit"],"type":jt_name.get(j["jobTypeId"],"?")} for j in uninv[-40:]]},
+ "notech":{"n":len(notech),"value":round(sum(f(i["total"]) for i in notech)),
+   "rows":[{"inv":i["referenceNumber"],"d":di(pd(i["invoiceDate"])) if pd(i["invoiceDate"]) else 0,
+            "amt":round(f(i["total"]))} for i in notech[-40:]]},
+ "payroll_unmatched":{"n":len(unmatched),"rows":[{"name":n} for n in unmatched[:40]]},
+ "payroll_namediff":{"n":len(namediff),"rows":[{"name":n} for n in namediff[:40]]},
+ "new_job_types":{"n":len(late_types),"rows":late_types[:20]},
+ "duplicate_customers":{"n":dupes},
+}
 
-# ---------- margin
-mg=defaultdict(lambda:[0.0,0.0])
-for it in items:
-    i=inv_line.get(it["invoiceId"])
-    if not i or not i["invoiceDate"]: continue
-    m=ym(i["invoiceDate"]); ln=line_of_code[it["skuName"]]
-    mg[(m,ln)][0]+=f(it["total"]); mg[(m,ln)][1]+=f(it["totalCost"])
-D["margin_monthly"]={ln:[round((mg[(m,ln)][0]-mg[(m,ln)][1])/mg[(m,ln)][0]*100,1)
-                         if mg[(m,ln)][0] else None for m in months]
-                     for ln in ("service","install")}
-jtm=defaultdict(lambda:[0.0,0.0])
-for it in items:
-    i=inv_line.get(it["invoiceId"]);
-    if not i: continue
-    j=job_by_id.get(i["job.id"])
-    if not j: continue
-    n=jt_name.get(j["jobTypeId"],"?")
-    jtm[n][0]+=f(it["total"]); jtm[n][1]+=f(it["totalCost"])
-D["margin_by_type"]=sorted([{"type":k,"revenue":round(v[0]),
-                             "margin":round((v[0]-v[1])/v[0]*100,1)}
-                            for k,v in jtm.items() if v[0]>80000],
-                           key=lambda r:-r["margin"])
-# price-book vs P&L
-pb_rev=sum(f(i["total"]) for i in items); pb_cost=sum(f(i["totalCost"]) for i in items)
-gl_rev=sum(f(g["Amount"]) for g in gl if g["Account"].startswith("4"))
-gl_cogs=-sum(f(g["Amount"]) for g in gl if g["Account"].startswith("5"))
-D["margin_compare"]={"pricebook":round((pb_rev-pb_cost)/pb_rev*100,1),
-                     "pl":round((gl_rev-gl_cogs)/gl_rev*100,1)}
-fsm_total=sum(f(i["total"]) for i in inv)
-D["reconciliation"]={"fsm":round(fsm_total),"qb":round(gl_rev),
-                     "gap_pct":round((fsm_total-gl_rev)/fsm_total*100,1)}
-zc=sum(1 for i in items if i["skuName"].endswith("-LBR") and i["cost"]=="0.00")
-D["zero_cost_labour"]={"n":zc,"of":sum(1 for i in items if i["skuName"].endswith("-LBR"))}
+# ---------------- reconciliation + completeness
+fsm=sum(f(i["total"]) for i in inv)
+qb=sum(f(g["Amount"]) for g in gl if g["Account"].startswith("4"))
+rec_m=defaultdict(lambda:[0.0,0.0])
+for i in inv:
+    if i["invoiceDate"]: rec_m[i["invoiceDate"][:7]][0]+=f(i["total"])
+for g in gl:
+    if g["Account"].startswith("4") and g["Date"]: rec_m[g["Date"][:7]][1]+=f(g["Amount"])
 
-# ---------- capacity
-sched=Counter(j["scheduledDate"][:10] for j in jobs if j["scheduledDate"])
-hire=[h for h in (pd(t["hireDate"]) for t in techs if t["role"]=="Service Technician") if h]
-cap_m=defaultdict(lambda:[0,0])
-for ds,n in sched.items():
-    d0=pd(ds)
-    if not d0: continue
-    m=ds[:7]
-    avail=sum(1 for h in hire if h<=d0)*3.3
-    cap_m[m][0]+=n; cap_m[m][1]+=avail
-D["capacity"]=[{"m":m,"booked":cap_m[m][0],"available":round(cap_m[m][1])}
-               for m in months if m in cap_m]
-lag=defaultdict(lambda:[0,0])
-for j in jobs:
-    if not j["createdOn"] or not j["scheduledDate"]: continue
-    d1=pd(j["createdOn"]); d2=pd(j["scheduledDate"])
-    if not d1 or not d2: continue
-    m=j["createdOn"][:7]; lag[m][0]+=(d2-d1).days; lag[m][1]+=1
-D["lag_monthly"]=[round(lag[m][0]/lag[m][1],1) if m in lag and lag[m][1] else None for m in months]
-
-# ---------- data health
-D["completeness"]=[{"field":k,"pct":round(sum(1 for e in eq if e[k])/len(eq)*100)}
-                   for k in ["manufacturer","model","serialNumber","installedOn",
-                             "manufacturerWarrantyEnd","cost"]]
-D["counts"]={"jobs":len(jobs),"invoices":len(inv),"items":len(items),"calls":len(calls),
-             "customers":len(load("servicetitan/customers.csv")),"techs":len(techs),
-             "lsa":len(lsa),"marketplace":len(mkt)}
-D["span"]={"from":months[0],"to":months[-1]}
-
-out=Path("/home/user/insights-room/mock-ui/data.json")
-out.parent.mkdir(exist_ok=True)
-out.write_text(json.dumps(D,separators=(",",":")))
-print("wrote", out, f"{out.stat().st_size/1024:.0f} KB")
-for k in ("span","reconciliation","margin_compare","zero_cost_labour","unattributed_share","lsa_credit_rate"):
-    print(" ",k,D[k])
-print("  channels:")
-for r in D["channels"]: print("   ",r)
-print("  tenure:", D["tenure"])
+OUTD={
+ "span":{"d0":D0.isoformat(),"d1":D1.isoformat(),"days":di(D1)+1},
+ "dims":{"trade":TRADE,"line":LINE,"bu":BU,"channel":CH,"jobtype":JT,"tech":TK,
+         "mstatus":ST,"mevent":EV,"estatus":SS},
+ "jobs":J,"calls":C,"spend":S,"memb":M,"est":E,"odd":ODD,
+ "recon":{"fsm":round(fsm),"qb":round(qb),
+          "monthly":[{"m":m,"fsm":round(v[0]),"qb":round(v[1])} for m,v in sorted(rec_m.items())]},
+ "completeness":[{"field":k,"pct":round(sum(1 for e in eq if e[k])/len(eq)*100)}
+                 for k in ["manufacturer","model","serialNumber","installedOn",
+                           "manufacturerWarrantyEnd","cost"]],
+ "counts":{"jobs":len(J["d"]),"invoices":len(inv),"items":len(items),"calls":len(calls),
+           "customers":len(cust),"techs":len(techs)},
+}
+OUT.write_text(json.dumps(OUTD,separators=(",",":")))
+print(f"wrote {OUT} {OUT.stat().st_size/1024:.0f} KB")
+print(f"  job facts {len(J['d']):,} · call-days {len(C['d']):,} · spend-days {len(S['d']):,}")
+print(f"  memb events {len(M['d']):,} · estimates {len(E['d']):,}")
+print(f"  oddities: " + ", ".join(f"{k}={v.get('n')}" for k,v in ODD.items()))

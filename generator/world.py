@@ -594,7 +594,12 @@ class World:
                                               "Contact Us"])})
 
         if want:
-            self._book_job(d, sched, phase, trade, cust, call)
+            # A booked call that never becomes a job: re-booked under another
+            # number, cancelled before entry, or simply never written down.
+            if self.rng.random() < 0.031:
+                self.out["_booked_no_job"].append(call["call_id"])
+            else:
+                self._book_job(d, sched, phase, trade, cust, call)
 
     def _lead_book_rate(self, ch: str, phase: C.Phase, is_install: bool = False) -> float:
         """Probability this lead becomes a booked job. Single source of truth: the
@@ -716,20 +721,34 @@ class World:
 
             if j["line"] == "install":
                 won = self.rng.random() < phase.install_close_rate
+                # Decision lag stretches with ticket size; a share never decide at
+                # all, which is what makes "aging" a real population to describe.
+                amt = round(phase.avg_ticket_install * self.rng.uniform(0.6, 1.7), 2)
+                big = amt > phase.avg_ticket_install * 1.1
+                lag = int(abs(self.rng.gauss(11 if big else 4, 7 if big else 3)))
+                open_still = self.rng.random() < (0.17 if big else 0.08)
+                decided = None if open_still else d + timedelta(days=lag)
+                if decided and decided > self.end:
+                    decided, open_still = None, True
                 self.out["estimates"].append({
                     "estimate_id": self.nid("estimate"), "job_id": j["job_id"],
-                    "presented_on": d, "amount": round(phase.avg_ticket_install *
-                        self.rng.uniform(0.6, 1.7), 2),
-                    "status": "Sold" if won else "Dismissed",
+                    "presented_on": d, "decided_on": decided, "amount": amt,
+                    "status": "Open" if open_still else ("Sold" if won else "Dismissed"),
                     "sold_by_id": tech["technician_id"],
                     # no financing flag exists on a ServiceTitan estimate; only
                     # deposit fields. Financing shows up as a payment type.
                     "deposit_amount": (round(phase.avg_ticket_install * 0.10, 2)
                                        if self.rng.random() < 0.3 else None),
                     "require_deposit_on_signature": self.rng.random() < 0.3})
-                if not won:
+                if open_still or not won:
                     continue
 
+            # Completed but never invoiced: a real and common gap, and one of the
+            # oddities the product surfaces as evidence rather than as a task.
+            if self.rng.random() < 0.018:
+                self.out["_uninvoiced"].append(job["job_id"])
+                self._timesheet(d, job, tech, ramp)
+                continue
             self._invoice(d, phase, job, tech, ramp * degr, m)
             self._timesheet(d, job, tech, ramp)
             if j["line"] == "service":
@@ -760,6 +779,9 @@ class World:
         target = base_ticket * min(spread, 4.0) * mult
         book_sum = sum(b for _, _, b in picks) or 1.0
 
+        # ~1.2% of invoices end up with no technician on any line at all, so
+        # revenue-by-technician silently loses them.
+        no_tech = self.rng.random() < 0.012
         items, subtotal = [], 0.0
         for code, desc, base in picks:
             qty = 1
@@ -774,7 +796,7 @@ class World:
             # "revenue by technician" from items neither sums to the invoice total
             # nor agrees with the figure from appointment assignments. Both are
             # legitimate and they differ -- a modelling choice the demo should raise.
-            line_tech = (None if code.endswith(("-PRM", "-MAT"))
+            line_tech = (None if (code.endswith(("-PRM", "-MAT")) or no_tech)
                          else tech["technician_id"])
             # Many tenants never load labour cost into the price book, so a share of
             # labour lines carry cost 0. Price-book margin then overstates reality --
@@ -952,6 +974,10 @@ class World:
                     "duration_months": a["term_months"], "billing_frequency": "Upfront",
                     "renewed_from_membership_id": None, "price": a["price"]})
 
+    OFFICE = [("Marguerite Olanrewaju", "General Manager", 42.0),
+              ("Deborah Castellanos", "Office Manager", 27.0),
+              ("Yusuf Abdallah", "Dispatcher", 23.0)]
+
     def _payroll(self):
         d = self.start
         while d <= self.end:
@@ -968,6 +994,16 @@ class World:
                     "employee_name": t["legal_name"], "period_start": d,
                     "period_end": period_end, "hours": round(base, 2),
                     "gross_pay": round(gross, 2), "taxes": round(gross * 0.0765, 2),
+                    "net_pay": round(gross * 0.76, 2),
+                    "employer_burden": round(gross * 0.22, 2)})
+            # Office staff exist only in payroll -- an inner join to the technician
+            # list silently drops overhead labour.
+            for nm, role, rate in self.OFFICE:
+                gross = 80.0 * rate
+                self.out["payroll"].append({
+                    "employee_name": nm, "period_start": d, "period_end": period_end,
+                    "hours": 80.0, "gross_pay": round(gross, 2),
+                    "taxes": round(gross * 0.0765, 2),
                     "net_pay": round(gross * 0.76, 2),
                     "employer_burden": round(gross * 0.22, 2)})
             d = period_end + timedelta(days=1)

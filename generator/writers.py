@@ -156,12 +156,13 @@ def servicetitan(out: dict, root: Path):
               [{"id": e["estimate_id"], "jobId": e["job_id"],
                 "createdOn": _utc_midnight(e["presented_on"]),
                 "subtotal": round(e["amount"], 2), "status.name": e["status"],
+                "decidedOn": _utc_midnight(e.get("decided_on")),
                 "soldBy": e["sold_by_id"],
                 "depositAmount": (e["deposit_amount"] if e["deposit_amount"] else ""),
                 "requireDepositOnSignature": e["require_deposit_on_signature"],
                 "active": True} for e in out["estimates"]],
-              ["id", "jobId", "createdOn", "subtotal", "status.name", "soldBy",
-               "depositAmount", "requireDepositOnSignature", "active"])
+              ["id", "jobId", "createdOn", "decidedOn", "subtotal", "status.name",
+               "soldBy", "depositAmount", "requireDepositOnSignature", "active"])
 
     # accounting money is a STRING -- including quantity
     write_csv(d / "invoices.csv",

@@ -1,24 +1,24 @@
 id,name,active
-20100,Furnace Maintenance,true
+20100,No Cool Diagnostic,true
 20101,Toilet Repair,true
-20102,Drain Clean,true
+20102,Faucet Repair,true
 20103,Water Heater Repair,true
 20104,Furnace Repair,true
-20105,Heat Pump Service,true
-20106,Leak Repair,true
-20107,No Cool Diagnostic,true
-20108,AC Replacement,true
-20109,AC Maintenance,true
-20110,Water Heater Replacement,true
-20111,Faucet Repair,true
-20112,AC Repair,true
-20113,Warranty Callback,true
-20114,Repipe,true
-20115,Full System Replacement,true
-20116,Furnace Replacement,true
-20117,Sewer Line Replacement,true
-20118,Heat Pump Install,true
+20105,AC Maintenance,true
+20106,Furnace Maintenance,true
+20107,Leak Repair,true
+20108,Drain Clean,true
+20109,AC Repair,true
+20110,Full System Replacement,true
+20111,AC Replacement,true
+20112,Warranty Callback,true
+20113,Furnace Replacement,true
+20114,Heat Pump Service,true
+20115,Sewer Line Replacement,true
+20116,Heat Pump Install,true
+20117,Water Heater Replacement,true
+20118,Repipe,true
 20119,A/C Repair,true
 20120,A/C Maintenance,true
-20121,A/C Replacement,true
-20122,drain-cleaning,true
+20121,drain-cleaning,true
+20122,A/C Replacement,true
