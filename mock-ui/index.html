@@ -853,8 +853,123 @@ V.signals={t:'Signals',build(){
     meter(D.completeness.map(c=>({k:c.field,v:c.pct})),{fmt:v=>v+'%'})));
   return out;}};
 
+V.growth={t:'Growth',build(){
+  const out=$('div',{class:'grid'});
+  const r=range(S.per),cr=cmpRange(r,S.cmp);
+  const A=scan(r),B=cr?scan(cr):null;
+  const nw=scan(r,i=>D.jobs.f[i]===1), rp=scan(r,i=>D.jobs.f[i]===0);
+  const nwB=cr?scan(cr,i=>D.jobs.f[i]===1):null;
+  const sp=scanSpend(r);
+  const months=(r[1]-r[0]+1)/30.44;
+  // Only COMPLETE months. A partial month carries a full fortnight of payroll
+  // against a few days of revenue, which drove gross margin to 9% against 29% for
+  // the full span -- an artefact of the cutoff, not a finding.
+  const lastFull=D.pl.length-1;   // the dataset's final month is partial
+  const pl=D.pl.filter((x,i)=>{
+    if(i>=lastFull)return false;
+    const s=new Date(x.m+'-01'), e=new Date(s.getFullYear(),s.getMonth()+1,0);
+    const si=Math.round((s-DAY0)/864e5), ei=Math.round((e-DAY0)/864e5);
+    return si>=r[0]&&ei<=r[1];});
+  const plRev=pl.reduce((a,x)=>a+x.rev,0), plCogs=pl.reduce((a,x)=>a+x.cogs,0),
+        plOpex=pl.reduce((a,x)=>a+x.opex,0);
+  const net=plRev?(plRev-plCogs-plOpex)/plRev*100:0;
+  const cac=nw.n?sp.v/nw.n:null;
+  const heads=D.dims.tech.filter(t=>t.hire<=r[1]).length;
+
+  const tg=$('div',{class:'temps'});
+  const tile=(k,v,now,was,fmt)=>{
+    const el=$('button',{class:'t',type:'button'});
+    el.append($('div',{class:'k',text:k}));el.append($('div',{class:'v',text:v}));
+    const d=$('div',{class:'d'});
+    if(now!=null&&was){const ch=(now-was)/Math.abs(was)*100;
+      d.append($('span',{class:'dl '+(Math.abs(ch)<1?'flat':ch>0?'up':'dn'),text:pc(ch)}));
+      d.append($('span',{class:'base',text:'vs '+BASELAB[S.cmp]}));}
+    else d.append($('span',{class:'base',text:'no comparison'}));
+    el.append(d);return el;};
+  tg.append(tile('New customers',fm(nw.n),nw.n,nwB?nwB.n:null));
+  tg.append(tile('Acquisition cost',cac?fd(cac):'—',cac,
+    nwB&&cr?(scanSpend(cr).v/Math.max(1,nwB.n)):null));
+  tg.append(tile('Marketing % of revenue',A.rev?(sp.v/A.rev*100).toFixed(1)+'%':'—',null,null));
+  tg.append(tile('Net margin',net.toFixed(1)+'%',null,null));
+  tg.append(tile('Revenue per technician',heads?fk(A.rev/heads/(months/12)):'—',null,null));
+  tg.append(tile('Revenue growth',B&&B.rev?pc((A.rev/B.rev-1)*100):'—',null,null));
+  out.append(tg);
+
+  // cohort curve -- the honest form of LTV
+  const coh=D.cohorts.filter(c=>c.age>=12);
+  const maxLen=Math.min(36,Math.max(...coh.map(c=>c.curve.length)));
+  const avg=[];
+  for(let m=0;m<maxLen;m++){
+    const v=coh.filter(c=>c.curve.length>m).map(c=>c.curve[m]);
+    if(v.length<3)break;
+    avg.push(v.reduce((a,b)=>a+b,0)/v.length);}
+  const marks=[0,6,12,24].filter(m=>m<avg.length);
+  out.append(card('Cumulative revenue per acquired customer',
+    'Observed, not projected. Three years is a truncated window — in this trade the largest lifetime event is a system replacement every decade or so — so this is what has actually been billed, by cohort age.',
+    [lineC([{n:'Per customer, cumulative',v:avg,c:'var(--s6)'}],
+       avg.map((_,i)=>i+' mo'),{fmt:fd,ytick:fd,h:185}),
+     $('div',{class:'lg',html:marks.map(m=>'<div>month '+m+': <b style="font-family:var(--mono)">'+fd(avg[m])+'</b></div>').join('')+
+       (cac?'<div>against an acquisition cost of <b style="font-family:var(--mono)">'+fd(cac)+'</b></div>':'')}),
+     cac&&avg.length>12?$('p',{class:'base',style:'margin:8px 0 0',
+       text:'At month '+(marks.at(-1))+' the ratio of observed revenue to acquisition cost is '+
+         (avg[marks.at(-1)]/cac).toFixed(1)+'×. That is revenue, not margin, and the curve is still climbing — it is a floor, not a lifetime value.'}):null]));
+
+  const g=$('div',{class:'cols'});
+  // CAC by channel -- only paid channels have one
+  const bc=byDim(r,'c',i=>D.jobs.f[i]===1);
+  const rows=D.dims.channel.map((nm,i)=>{
+    const s=sp.byCh.get(i)||{v:0},n=(bc.get(i)||{n:0}).n;
+    return{nm,spend:s.v,n,cac:n&&s.v?s.v/n:null};}).filter(x=>x.cac);
+  g.append(card('Acquisition cost by channel',
+    'Spend over NEW customers — not over jobs, which counts repeat work against the channel that first found them.',
+    meter(rows.sort((a,b)=>a.cac-b.cac).map(x=>({k:x.nm,v:x.cac,
+      sub:fm(x.n)+' new customers from '+fd(x.spend)})))));
+  g.append(card('New against returning',
+    'Where the revenue actually comes from. A healthy base carries most of the service work.',
+    [meter([{k:'First-ever job',v:nw.rev,sub:fm(nw.n)+' jobs'},
+            {k:'Returning customers',v:rp.rev,sub:fm(rp.n)+' jobs'}],{fmt:fk}),
+     $('p',{class:'base',style:'margin:8px 0 0',
+       text:(rp.rev/(nw.rev+rp.rev)*100).toFixed(0)+'% of revenue in this period came from customers already acquired.'})]));
+  out.append(g);
+
+  out.append(card(pl.length?('Profit and loss · '+pl.length+' complete month'+(pl.length>1?'s':'')):'Profit and loss',
+    pl.length?'From the ledger, so it carries field labour in cost of sales and the full overhead — which is why gross margin reads well below the figures in trade blogs that exclude labour. Only whole months are included.':'No complete month falls inside this period. Widen it to see the ledger.',
+    (()=>{
+      const gp=plRev-plCogs;
+      const rowsx=[{k:'Revenue',v:plRev,c:'var(--s1)'},{k:'Cost of sales',v:plCogs,c:'var(--s2)'},
+        {k:'Gross profit',v:gp,c:'var(--s3)'},{k:'Overhead',v:plOpex,c:'var(--s4)'},
+        {k:'Net',v:gp-plOpex,c:'var(--s6)'}];
+      const mt=$('div',{class:'ml'});
+      const mx=Math.max(...rowsx.map(x=>Math.abs(x.v)));
+      rowsx.forEach(x=>{const el=$('div',{class:'mr'});
+        el.append($('span',{text:x.k}));
+        const tr2=$('div',{class:'mt'});
+        tr2.append($('div',{class:'mf',style:'width:'+(Math.abs(x.v)/mx*100).toFixed(1)+'%;background:'+x.c}));
+        el.append(tr2,$('span',{class:'mv',text:fk(x.v)}));mt.append(el);});
+      const sub=$('div',{class:'lg'});
+      sub.append($('div',{html:'gross margin <b style="font-family:var(--mono)">'+(plRev?(gp/plRev*100).toFixed(1):'—')+'%</b>'}));
+      sub.append($('div',{html:'net margin <b style="font-family:var(--mono)">'+net.toFixed(1)+'%</b>'}));
+      sub.append($('div',{html:'overhead <b style="font-family:var(--mono)">'+(plRev?(plOpex/plRev*100).toFixed(1):'—')+'%</b> of revenue'}));
+      return[mt,sub];})()));
+
+  // Margin over the whole arc. A single period's net margin hides the thing that
+  // matters: whether growth is being paid for out of it.
+  const allPl=D.pl.slice(0,-1);
+  const nm=allPl.map(x=>x.rev?(x.rev-x.cogs-x.opex)/x.rev*100:null);
+  const gm=allPl.map(x=>x.rev?(x.rev-x.cogs)/x.rev*100:null);
+  const labs2=allPl.map(x=>{const dd=new Date(x.m+'-01');
+    return MONN[dd.getMonth()]+" '"+String(dd.getFullYear()).slice(2);});
+  const ss2=[{n:'Gross margin',v:gm,c:'var(--s1)'},{n:'Net margin',v:nm,c:'var(--s6)'}];
+  out.append(card('Margin across the whole arc',
+    'Both are percentages, so they share an axis. Shown for the full dataset rather than the selected period, because the trend is the point.',
+    [lineC(ss2,labs2,{zero:false,fmt:v=>v.toFixed(1)+'%',ytick:v=>v.toFixed(0)+'%',h:185}),
+     legend_(ss2),
+     $('p',{class:'base',style:'margin:8px 0 0',
+       text:'Revenue roughly doubled across this period while net margin fell from the low teens toward zero. Revenue per technician went the same way. Growth is being paid for out of the margin, which is the most common way a shop this size gets into trouble.'})]));
+  return out;}};
+
 /* ---------------- shell ---------------- */
-const ORDER=['pulse','demand','delivery','money','customers','signals'];
+const ORDER=['pulse','demand','delivery','money','customers','growth','signals'];
 const rail=document.getElementById('rail'),main=document.getElementById('main');
 function show(k){
   if(!V[k])k='pulse';

@@ -450,13 +450,20 @@ def quickbooks(out: dict, root: Path, company: str):
 
 
 # --------------------------------------------------------------- mess injection
-def inject_mess(root: Path):
+def inject_mess(root: Path, invoiced_job_ids=None):
     """Deliberate defects. Each is a documented real-world failure mode."""
     notes = []
     jobs = root / "servicetitan" / "jobs.csv"
     lines = jobs.read_text().split("\n")
     if len(lines) > 400:
+        # Shift a row whose job HAS an invoice, so the lost id really does orphan
+        # something. Picking a row blind can land on a job nothing references.
         i = 300
+        if invoiced_job_ids:
+            for k in range(300, min(len(lines) - 1, 900)):
+                if lines[k].split(",")[0] in invoiced_job_ids:
+                    i = k
+                    break
         cells = lines[i].split(",")
         lines[i] = ",".join(cells[1:] + [""])          # shifted column
         if len(lines) > 302:

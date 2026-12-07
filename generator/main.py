@@ -25,7 +25,7 @@ def main():
     writers.marketplace(out, root)
     writers.offline(out, root)
     writers.quickbooks(out, root, C.COMPANY)
-    writers.inject_mess(root)
+    writers.inject_mess(root, {str(i["job_id"]) for i in out["invoices"]})
 
     print(f"{C.COMPANY} — {w.start} to {w.end}\n")
     for f in sorted(root.rglob("*")):

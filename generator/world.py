@@ -124,6 +124,8 @@ class World:
         self.capacity_used: dict[date, int] = defaultdict(int)
         self.spikes: set[date] = set()
         self._degraded_tech: int | None = None
+        self._recent: list[int] = []
+        self._member_custs: list[int] = []
         self._new_csr_start: date | None = None
 
     # ------------------------------------------------------------- helpers
@@ -281,6 +283,8 @@ class World:
             cust, loc = self._new_customer(d0, phase)
             cust["created_on"] = d0
             loc["business_unit"] = "Main"
+            if back < 760:
+                self._recent.append(cust["customer_id"])
         # a modest inherited membership base
         for _ in range(180):
             cid = self.rng.choice(list(self.customers.keys()))
@@ -292,6 +296,7 @@ class World:
                                     "plan": plan["name"], "price": plan["price"],
                                     "term_months": plan["term_months"], "sold_on": sold,
                                     "sold_by_id": None, "state": "Active"}
+            self._member_custs.append(cid)
             self.out["membership_status_changes"].append({
                 "id": self.nid("mevent"), "membership_id": aid, "customer_id": cid,
                 "plan": plan["name"], "event_type": "New Sale",
@@ -313,6 +318,7 @@ class World:
             d += timedelta(days=1)
         self._finish_memberships()
         self._payroll()
+        self._ledger_overhead()
         self._monthly_pl()
         return self.out
 
@@ -516,8 +522,15 @@ class World:
 
         cust = None
         if want:
-            cust, loc = self._new_customer(d, phase) if self.rng.random() < 0.72 \
-                else self._existing_customer(d, phase)
+            # Paid channels bring genuinely new customers; the repeat and membership
+            # streams are, by definition, the base calling back.
+            new_odds = 0.80 if ch in ("google_ads", "google_lsa", "marketplace",
+                                      "offline", "organic") else 0.12
+            if self.rng.random() < new_odds:
+                cust, loc = self._new_customer(d, phase)
+                self._touch(cust["customer_id"])
+            else:
+                cust, loc = self._existing_customer(d, phase)
 
         # Answer status is three-state in CallRail; voicemail is NOT "answered == false"
         if answered:
@@ -616,11 +629,33 @@ class World:
         return min(0.95, r)
 
     def _existing_customer(self, d: date, phase: C.Phase):
+        """Pick a returning customer with realistic recency and frequency.
+
+        A real shop's service work comes overwhelmingly from the base it already
+        has, and that base is not uniform: members call most, recent customers next,
+        and the long tail rarely. Choosing uniformly from every customer ever spreads
+        repeat visits so thin that the business reads as if it churns.
+        """
         if not self.customers:
             return self._new_customer(d, phase)
-        cid = self.rng.choice(list(self.customers.keys()))
+        r = self.rng.random()
+        cid = None
+        if r < 0.34 and self._member_custs:
+            cid = self.rng.choice(self._member_custs)          # members call most
+        elif r < 0.82 and self._recent:
+            cid = self.rng.choice(self._recent)                # seen in the last ~2 years
+        if cid is None or cid not in self.customers:
+            cid = self.rng.choice(list(self.customers.keys()))
+        self._touch(cid)
         locs = [l for l in self.locations.values() if l["customer_id"] == cid]
         return self.customers[cid], (locs[0] if locs else self._new_customer(d, phase)[1])
+
+    def _touch(self, cid: int):
+        """Keep a bounded recency window. Repeat demand draws from here, so the
+        window size is what sets how concentrated the customer base looks."""
+        self._recent.append(cid)
+        if len(self._recent) > 3200:
+            del self._recent[:600]
 
     def _next_slot(self, d: date, phase: C.Phase) -> date | None:
         for k in range(0, 21):
@@ -873,6 +908,7 @@ class World:
                                 "plan": plan["name"], "price": plan["price"],
                                 "term_months": plan["term_months"], "sold_on": d,
                                 "sold_by_id": tech["technician_id"], "state": "Active"}
+        self._member_custs.append(job["customer_id"])
         self.out["membership_status_changes"].append({
             "id": self.nid("mevent"), "membership_id": aid,
             "customer_id": job["customer_id"], "plan": plan["name"],
@@ -988,7 +1024,7 @@ class World:
                 hours = sum(x["hours"] for x in self.out["timesheets"]
                             if x["technician_id"] == t["technician_id"] and d <= x["date"] <= period_end)
                 base = 80.0 if hours < 80 else hours
-                rate = 28.0 if t["role"] == "Service Technician" else 31.0
+                rate = 23.0 if t["role"] == "Service Technician" else 26.0
                 gross = base * rate
                 self.out["payroll"].append({
                     "employee_name": t["legal_name"], "period_start": d,
@@ -1007,6 +1043,54 @@ class World:
                     "net_pay": round(gross * 0.76, 2),
                     "employer_burden": round(gross * 0.22, 2)})
             d = period_end + timedelta(days=1)
+
+    # Overhead as a share of revenue. Field labour goes to COGS (5200), which is
+    # what makes gross margin by job line meaningful and lands it near 35% rather
+    # than the 55-65% you get by leaving labour out.
+    OVERHEAD = {"6150 Administrative Wages": 0.074, "6200 Vehicle and Fuel": 0.050,
+                "6300 Rent and Utilities": 0.028, "6400 Insurance": 0.022,
+                "6500 Office and Software": 0.018, "6600 Professional Fees": 0.010,
+                "6700 Training and Recruiting": 0.008}
+
+    def _ledger_overhead(self):
+        """Post field labour to COGS and overhead to 6xxx, monthly, scaled to the
+        revenue actually booked that month."""
+        rev_m = defaultdict(float)
+        for g in self.out["gl"]:
+            if g["account"].startswith("4"):
+                rev_m[g["date"].replace(day=1)] += g["amount"]
+        lab_m = defaultdict(float)
+        office = {n for n, _, _ in self.OFFICE}
+        for pr in self.out["payroll"]:
+            if pr["employee_name"] in office:
+                continue
+            total = pr["gross_pay"] + pr["employer_burden"]
+            span = (pr["period_end"] - pr["period_start"]).days + 1
+            for k in range(span):
+                day = pr["period_start"] + timedelta(days=k)
+                lab_m[day.replace(day=1)] += total / span
+        adv_m = defaultdict(float)
+        for a in self.out["ad_spend"]:
+            adv_m[a["date"].replace(day=1)] += a["spend"]
+        for l in self.out["lsa_leads"]:
+            if not l.get("credited"):
+                adv_m[l["date"].replace(day=1)] += l["charge"]
+        for mk in self.out["marketplace_leads"]:
+            adv_m[mk["date"].replace(day=1)] += mk["cost"]
+        for o in self.out["offline_spend"]:
+            adv_m[o["month"].replace(day=1)] += o["spend"]
+
+        for mo in sorted(rev_m):
+            post = lambda acct, amt: self.out["gl"].append(
+                {"date": mo, "account": acct, "amount": -round(amt, 2),
+                 "memo": "Monthly accrual", "business_unit": "Main"})
+            if lab_m.get(mo):
+                post("5200 Direct Labor", lab_m[mo])
+            if adv_m.get(mo):
+                post("6100 Advertising and Marketing", adv_m[mo])
+            base = rev_m[mo]
+            for acct, share in self.OVERHEAD.items():
+                post(acct, base * share * self.rng.uniform(0.9, 1.1))
 
     def _monthly_pl(self):
         by = defaultdict(lambda: defaultdict(float))

@@ -83,7 +83,17 @@ for it in items:
     line_of[s]=2 if s.startswith("MEM") else (1 if len(s)>1 and s[1]=="I" else 0)
 cb_jobs={j["id"] for j in jobs if jt_name.get(j["jobTypeId"])=="Warranty Callback"}
 
-J={k:[] for k in "dtlbcjkrxmv"}
+# first invoiced job per customer -- CAC counts NEW CUSTOMERS, not jobs, and the
+# two diverge sharply once repeat business is modelled properly.
+first_job={}
+for i in inv:
+    d=pd(i["invoiceDate"]); c=i["customer.id"]
+    if d and f(i["subTotal"])>0 and (c not in first_job or d<first_job[c]): first_job[c]=d
+job_cust={j["id"]:j["customerId"] for j in jobs}
+inv_of_job={}
+for i in inv: inv_of_job.setdefault(i["job.id"],i["invoiceDate"])
+
+J={k:[] for k in "dtlbcjkrxmvf"}
 for j in jobs:
     if j["jobStatus"]!="Completed": continue
     d=pd(j["scheduledDate"])
@@ -101,6 +111,9 @@ for j in jobs:
     J["r"].append(round(rev)); J["x"].append(round(cost))
     J["m"].append(1 if j["id"] in memb_jobs else 0)
     J["v"].append(1 if j["id"] in cb_jobs else 0)
+    fd0=first_job.get(j["customerId"])
+    iv=pd(inv_of_job.get(j["id"],""))
+    J["f"].append(1 if (fd0 and iv and iv==fd0) else 0)
 
 # ---------------- calls, aggregated daily x channel x outcome
 src_ch={"google_paid":"Google Ads","google_lsa":"Local Services","angi":"Angi",
@@ -219,6 +232,38 @@ ODD={
  "duplicate_customers":{"n":dupes},
 }
 
+# ---------------- cohorts: cumulative revenue per acquired customer
+# Three years is a truncated window -- in this trade the biggest lifetime event is
+# a system replacement every decade or so -- so this ships the OBSERVED curve
+# rather than a projected LTV number, which would be a guess dressed as a metric.
+coh_n=defaultdict(set); coh_rev=defaultdict(lambda: defaultdict(float))
+for i in inv:
+    d=pd(i["invoiceDate"]); c=i["customer.id"]
+    if not d or c not in first_job: continue
+    f0=first_job[c]; ck=f0.strftime("%Y-%m")
+    coh_n[ck].add(c)
+    coh_rev[ck][(d.year-f0.year)*12+(d.month-f0.month)]+=f(i["subTotal"])
+COH=[]
+for ck in sorted(coh_n):
+    n=len(coh_n[ck])
+    if n<25: continue
+    age=(D1.year-int(ck[:4]))*12+(D1.month-int(ck[5:]))
+    run=0.0; curve=[]
+    for m in range(0,min(age,36)+1):
+        run+=coh_rev[ck].get(m,0.0); curve.append(round(run/n))
+    COH.append({"m":ck,"n":n,"age":age,"curve":curve})
+newc=defaultdict(int)
+for c,d in first_job.items(): newc[d.strftime("%Y-%m")]+=1
+
+# ---------------- P&L by month
+pl=defaultdict(lambda:[0.0,0.0,0.0])
+for g in gl:
+    if not g["Date"]: continue
+    m=g["Date"][:7]; a=g["Account"]; v=f(g["Amount"])
+    if a.startswith("4"): pl[m][0]+=v
+    elif a.startswith("5"): pl[m][1]-=v
+    elif a.startswith("6"): pl[m][2]-=v
+
 # ---------------- reconciliation + completeness
 fsm=sum(f(i["total"]) for i in inv)
 qb=sum(f(g["Amount"]) for g in gl if g["Account"].startswith("4"))
@@ -233,6 +278,11 @@ OUTD={
  "dims":{"trade":TRADE,"line":LINE,"bu":BU,"channel":CH,"jobtype":JT,"tech":TK,
          "mstatus":ST,"mevent":EV,"estatus":SS},
  "jobs":J,"calls":C,"spend":S,"memb":M,"est":E,"odd":ODD,
+ "cohorts":COH,
+ "newcust":[{"m":m,"n":n} for m,n in sorted(newc.items())],
+ "pl":[{"m":m,"rev":round(v[0]),"cogs":round(v[1]),"opex":round(v[2])}
+       for m,v in sorted(pl.items())],
+ "headcount":len([t for t in techs if t["role"]!="?"]),
  "recon":{"fsm":round(fsm),"qb":round(qb),
           "monthly":[{"m":m,"fsm":round(v[0]),"qb":round(v[1])} for m,v in sorted(rec_m.items())]},
  "completeness":[{"field":k,"pct":round(sum(1 for e in eq if e[k])/len(eq)*100)}
@@ -246,3 +296,5 @@ print(f"wrote {OUT} {OUT.stat().st_size/1024:.0f} KB")
 print(f"  job facts {len(J['d']):,} · call-days {len(C['d']):,} · spend-days {len(S['d']):,}")
 print(f"  memb events {len(M['d']):,} · estimates {len(E['d']):,}")
 print(f"  oddities: " + ", ".join(f"{k}={v.get('n')}" for k,v in ODD.items()))
+print(f"  cohorts {len(COH)} · new customers {sum(newc.values()):,} · P&L months {len(pl)}")
+print(f"  first-job share of facts: {sum(J['f'])/len(J['f'])*100:.0f}%")

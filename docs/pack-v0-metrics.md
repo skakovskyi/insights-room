@@ -110,6 +110,91 @@ records are just another Dataset (concept model §5.2).
 | Technician name reconciliation failures | stock | COUNT | technicians vs payroll | ✓ |
 | Calls with no matching job | flow | ratio | calls + jobs | ✓ |
 
+## 6a. "Is the business healthy and growing?" — the owner's angle
+
+Added after the first six turned out to be entirely operational. This is the angle
+an owner uses to decide whether to invest, hire or sell, and the first pass had none
+of it.
+
+| Metric | Sem. | Aggregation | Sources | |
+|---|---|---|---|---|
+| New customers acquired | flow | COUNT distinct | invoices + customers | ✓ |
+| **Customer acquisition cost** | flow | ratio `{spend, new_customers}` | ad spend + first-job flag | ✓ |
+| CAC by channel | flow | ratio + dimension | as above | ✓ |
+| Marketing as % of revenue | flow | ratio | ad spend + invoices | ✓ |
+| **Cumulative revenue per acquired customer** | flow | SUM by cohort age | invoices + first-job date | ✓ |
+| New vs returning revenue split | flow | SUM, split | invoices + first-job flag | ✓ |
+| Jobs per customer | flow | ratio | jobs + customers | ✓ |
+| Revenue per technician | flow | ratio | invoices + technicians | ✓ |
+| **Gross margin** | flow | ratio | ledger 4xxx / 5xxx | ✓ |
+| **Net margin** | flow | ratio | ledger 4xxx / 5xxx / 6xxx | ✓ |
+| Overhead as % of revenue | flow | ratio | ledger 6xxx | ✓ |
+| Revenue growth, YoY | flow | ratio | invoices | ✓ |
+| Backlog (scheduled, not done) | stock | LAST | jobs | ✓ |
+| DSO / cash conversion | stock | LAST | — | ✗ *invoice balance is 0 in our data* |
+
+### CAC is not cost per booked job
+
+The two look alike and are not. **Cost per booked job** divides spend by every job,
+including repeat work from customers already acquired. **CAC** divides by *newly
+acquired customers only*. Once repeat business is modelled properly the two diverge
+sharply, because roughly 60% of jobs come from the existing base.
+
+Both belong in the Pack. Cost per booked job is the right number for judging a
+channel's day-to-day efficiency; CAC is the right number for judging what growth
+actually costs.
+
+### LTV has to be honest about the window
+
+A single lifetime-value number from three years of data would be a guess dressed as
+a metric. In this trade the largest lifetime event — a system replacement at
+$9–12k — happens roughly once a decade, so a three-year window captures almost none
+of it.
+
+The defensible form is the **observed cohort curve**: cumulative revenue per
+acquired customer by cohort age. It says what has actually been billed, and it
+keeps climbing, which is itself the useful message — any ratio computed against it
+is a floor, not a lifetime value.
+
+And there are **two different LTV problems here**, not one:
+
+- **Membership LTV** is clean. An agreement is a subscription, with a real term,
+  real renewal and real churn. Standard subscription maths applies.
+- **Customer LTV** is not. A customer who has not called in two years has not
+  churned — their air conditioning simply did not break. Retention for them is
+  better expressed as the share who returned within 24 months.
+
+## 6b. Three data problems this angle exposed
+
+Adding the angle immediately showed the generated data could not support it, which
+is the useful kind of failure:
+
+| Problem | Was | Now |
+|---|---|---|
+| **Repeat business spread too thin.** `_existing_customer` picked uniformly from 12k customers, so the base read as churn | 22% of revenue from returning customers, 30% with 2+ jobs | **51% / 42%**, jobs per customer 1.39 → 2.33 |
+| **No operating expenses in the ledger**, so net margin was uncomputable and read identical to gross | 65.4% "net" | **6.4% net**, against the ACCA median of 5.8% |
+| **Field labour not in cost of sales**, so gross margin was meaningless by job line | 65.4% gross | **35.5% gross**, matching the convention the format research recommends |
+
+Repeat business now concentrates by recency and membership rather than spreading
+uniformly, which is how a real customer base behaves: members call most, recent
+customers next, the long tail rarely.
+
+### A finding that fell out of fixing them
+
+With a real ledger, the arc shows something the operational views could not:
+
+| Year | Revenue | Gross | Net | Revenue per tech |
+|---|---|---|---|---|
+| 2024 | $2.29M | 41.9% | **13.3%** | $208k |
+| 2025 | $3.18M | 37.2% | **8.0%** | $199k |
+| 2026 | $3.79M | 30.3% | **0.9%** | $158k |
+
+Revenue nearly doubled while net margin fell to nothing. Headcount outgrew revenue
+per head — the most common way a shop this size gets into trouble, and exactly the
+kind of thing that is invisible in any single period. It is a planted consequence of
+the low revenue-per-technician figure, not a generator fault, and the Growth view
+shows the margin arc so it reads as a finding rather than noise.
+
 ## 7. Seasonality — not an angle, a lens on all of them
 
 Every metric above is read **year-over-year**, because month-over-month is
