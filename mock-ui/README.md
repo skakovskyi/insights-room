@@ -29,8 +29,15 @@ ServiceTitan and a worse copy of their ops tool is not the offer. Three tiers:
 - **Highlights** — what moved further than the business as a whole moved
 - **Signals** — records that do not fit the pattern, shown as evidence
 
-The eight views are Pulse, Demand, Delivery, Money, **Cash**, Customers, Growth and
-Signals. Cash is the only one the dimension filters do not reach: payments and
+The front page is **The business**: the whole business drawn as one machine of seven
+stations (Attract, Convert, Deliver, Get paid, Profit, Keep, Capacity), each metric at
+the station that produces it, with a generated one-sentence state of the business, the
+published industry range behind each number, and a teaching panel per metric. Design
+and rules: `docs/stage-design.md`.
+
+Below it, in the rail, are the Stage 2 investigation lenses: What moved (formerly
+Pulse), Demand, Delivery, Money, **Cash**, Customers, Growth and Signals. A segment
+found in What moved can be pinned back onto the map with *Watch this on the map*. Cash is the only one the dimension filters do not reach: payments and
 supplier bills are delivered without a job key, so there is nothing to filter them
 on, and the view says so at the foot rather than silently ignoring the selection.
 
