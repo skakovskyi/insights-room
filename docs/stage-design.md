@@ -79,7 +79,6 @@ health is shown. Versions 1–5 were the first round; 6–8 came from reviewing 
 | 3 | Tiles | Revenue and Net margin on top, then a 4×2 grid of equal tiles | A row of dots per tile, one per measure: green better, red worse, grey unchanged |
 | 4 | Heat map | Every measure as a row of 12 monthly squares, coloured against the same month a year earlier | The pattern of squares; the key number is the bold first row of each part |
 | 5 | Where each $100 goes | Profit first: a bar splitting each $100 of revenue into doing the work, running the business and what is left, this period against last year; parts grouped under the share they drive | The dollars-per-$100 figure at the head of each group |
-
 | 6 | How much / how well | The $100 bar on top, then one row per part with two key columns that mean the same in every row; 12 monthly squares on the second | A bar beside each of the two key numbers, coloured by its change |
 | 7 | Flow columns | The same two key numbers per part as one straight line of steps (plus Customers and Team as two more columns); other numbers beneath each | The step is tinted by its "how well" number |
 | 8 | Driver tree | Net profit on the left, split into revenue (jobs × revenue per job), the cost of doing the work and the cost of running the business; every measure is a leaf under the number it moves | Each node carries its own change and monthly squares; leaves name their part |
