@@ -25,27 +25,26 @@ Intelligence, not operations. The product **explains; it does not execute** — 
 is no queue, no assignment, nothing to tick off, because the work happens in
 ServiceTitan and a worse copy of their ops tool is not the offer. Three tiers:
 
-- **Temperature** — the vitals, each against a baseline rather than against zero
-- **Highlights** — what moved further than the business as a whole moved
-- **Signals** — records that do not fit the pattern, shown as evidence
+- **Temperature**: the vitals, each against a baseline rather than against zero
+  (the Overview and its More pages)
+- **Highlights**: what moved further than the business as a whole moved (What changed)
+- **Signals**: records that do not fit the pattern, shown as evidence (Data health)
 
-The front page is **The business**: the whole business drawn as one machine of seven
-stations (Attract, Convert, Deliver, Get paid, Profit, Keep, Capacity), each metric at
-the station that produces it, with a generated one-sentence state of the business, the
-published industry range behind each number, and a teaching panel per metric. Design
-and rules: `docs/stage-design.md`.
+The **Overview** is one picture of how the business runs: Demand → Booking & sales →
+The work → Cash → Profit, with Customers and Team underneath and a Data health box,
+every important number on it with its change against the comparison period. Each
+block links to a **More in …** page that holds everything the Overview shows for that
+part, plus charts, monthly trends and an explanation of every measure. Also in the
+menu: What changed, and Data health. Design and rules: `docs/stage-design.md`.
 
-Below it, in the rail, are the Stage 2 investigation lenses: What moved (formerly
-Pulse), Demand, Delivery, Money, **Cash**, Customers, Growth and Signals. A segment
-found in What moved can be pinned back onto the map with *Watch this on the map*. Cash is the only one the dimension filters do not reach: payments and
-supplier bills are delivered without a job key, so there is nothing to filter them
-on, and the view says so at the foot rather than silently ignoring the selection.
+Cash is the only page the dimension filters do not fully reach: payments and supplier
+bills are delivered without a job key, so there is nothing to filter them on, and the
+page says so.
 
-Click any of them and the drawer decomposes it: volume against price, then
-contribution by channel, trade, line, job type and technician, with a provenance
-footer naming the sources and the join.
+This prototype is Stage 1 only (showing). Drill-down and measure pages are Stage 2
+and are deliberately absent.
 
-## Baselines, and why peer comparison leads
+## Baselines
 
 A client has no targets and no sense of "normal" for months. But onboarding
 backfills two to three years, so most baselines arrive with the data. They form a
@@ -57,8 +56,8 @@ ladder by how much history each needs:
 | Prior period | one period |
 | Same period last year | 13 months |
 
-Peer comparison works in week one, which is why the Delivery view leads with a
-distribution strip rather than a trend.
+Peer comparison works in week one, which is why the Team page shows each
+technician against the team.
 
 **"Expected" is descriptive, never normative.** A backfilled baseline encodes
 whatever they were doing, dysfunction included. The product says *this is unusual

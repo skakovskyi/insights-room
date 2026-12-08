@@ -174,40 +174,64 @@ svg{display:block;width:100%;height:auto;overflow:visible}
 .sk{width:170px;height:4px;border-radius:3px;background:var(--grid);overflow:hidden}
 .sk i{display:block;height:100%;width:40%;background:var(--accent);border-radius:3px;animation:sl 1.1s infinite}
 @keyframes sl{0%{transform:translateX(-110%)}100%{transform:translateX(320%)}}
-/* rail groups */
-.rg{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3);font-weight:650;
-  padding:12px 10px 4px}
-.rg:first-child{padding-top:2px}
-.nav[disabled]{opacity:.5;cursor:default}
-.nav small{display:block;font-size:10.5px;color:var(--ink-3);font-weight:450}
-
-/* the machine: story, map, stations */
-.story{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:16px 18px}
-.story .lead{font-size:17px;line-height:1.45;font-weight:560;letter-spacing:-.012em;margin:0 0 9px;text-wrap:pretty}
-.story .lead b{font-weight:680}
-.story ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px}
-.story li{font-size:13px;color:var(--ink-2);display:flex;gap:8px;align-items:baseline}
-.story li button{background:none;border:0;padding:0;color:inherit;text-align:left;cursor:pointer;font:inherit}
-.story li button:hover{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
-.story .how{margin:11px 0 0;font-size:12px;color:var(--ink-3)}
-.dot{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block;transform:translateY(-1px)}
-.dot.worse{background:var(--crit)} .dot.mixed{background:var(--warn)} .dot.better{background:var(--good)} .dot.steady{background:var(--dim)}
-.map{overflow-x:auto;margin:0 -2px}
-.map svg{min-width:720px}
-.map .bx{cursor:pointer}
-.map .bx:hover rect{fill:var(--panel-2)}
-.map text{font-family:var(--sans)}
-.st{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:0;overflow:hidden;scroll-margin-top:70px}
-.st>header{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:start;padding:13px 15px 11px;
-  border-bottom:1px solid var(--rule-2)}
-.st .no{width:26px;height:26px;border-radius:7px;background:var(--sunk);display:grid;place-items:center;
-  font-family:var(--mono);font-weight:650;font-size:12.5px;color:var(--ink-2)}
-.st h3{font-size:15px;font-weight:660;letter-spacing:-.012em}
-.st .q{font-size:12.5px;color:var(--ink-2);margin:2px 0 0;max-width:72ch}
-.st .stat{font-size:11.5px;font-weight:650;white-space:nowrap;display:flex;align-items:center;gap:6px}
-.st .stat.worse{color:var(--crit)} .st .stat.mixed{color:var(--serious)} .st .stat.better{color:var(--good)} .st .stat.steady{color:var(--ink-3)}
-.st .lens{grid-column:2/-1;justify-self:start;background:none;border:0;padding:0;margin-top:3px;color:var(--accent);
-  font-size:12px;font-weight:600;cursor:pointer}
+.rsep{height:1px;background:var(--rule);margin:7px 10px}
+.vh .lens{background:none;border:0;padding:0;color:var(--accent);font-size:12px;font-weight:600;cursor:pointer;margin-left:auto}
+/* the overview: one picture of the business */
+.ov{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:16px 18px 13px;max-width:1240px}
+.ovh{font-size:17px;line-height:1.4;font-weight:560;letter-spacing:-.012em;margin:0 0 14px;text-wrap:pretty}
+.ovh b{font-weight:690}
+.ovg{display:grid;grid-template-columns:minmax(0,1fr) 52px minmax(0,1fr) 52px minmax(0,1fr) 52px minmax(0,1fr) 52px minmax(0,1fr);
+  row-gap:0;align-items:stretch}
+.sb{border:1px solid var(--rule);border-radius:10px;padding:10px 11px 8px;display:flex;flex-direction:column;min-width:0;background:var(--panel)}
+.sb h3{font-size:13.5px;font-weight:690;letter-spacing:-.01em}
+.sb .sq{margin:1px 0 7px;font-size:11px;color:var(--ink-3);line-height:1.3}
+.sb .rows{display:flex;flex-direction:column;gap:1px;flex:1}
+.sb.wide .rows{display:grid;grid-template-columns:1fr 1fr;column-gap:14px;align-content:start}
+.sb.dh{background:var(--sunk);border-style:dashed}
+.or{display:flex;flex-direction:column;padding:3px 0 4px 7px;margin-left:-7px;border-left:2px solid transparent;cursor:default;border-radius:0 4px 4px 0}
+.or:hover{background:var(--panel-2)}
+.or.hot.worse{border-left-color:var(--crit)} .or.hot.better{border-left-color:var(--good)}
+.or .ol{font-size:11.5px;color:var(--ink-2);line-height:1.25}
+.or .ov2{display:flex;align-items:baseline;gap:7px}
+.or .ov2 b{font-family:var(--mono);font-size:15.5px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.od{font-family:var(--mono);font-size:10.5px;font-weight:620;font-variant-numeric:tabular-nums}
+.od.better,.ovf .better{color:var(--good)} .od.worse,.ovf .worse{color:var(--crit)} .od.steady{color:var(--ink-3)}
+.sb .more{margin-top:7px;align-self:flex-start;background:none;border:0;padding:0;color:var(--accent);font-size:11.5px;font-weight:620;cursor:pointer}
+.sb .more:hover{text-decoration:underline;text-underline-offset:2px}
+.fl{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 3px;text-align:center}
+.fl b{font-family:var(--mono);font-size:11px;font-weight:620;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fl span{font-size:10px;color:var(--ink-3)}
+.fl i{display:block;width:100%;height:2px;background:var(--dim);position:relative;margin-top:5px}
+.fl i::after{content:"";position:absolute;right:-2px;top:-4px;border-style:solid;border-width:5px 0 5px 7px;border-color:transparent transparent transparent var(--dim)}
+.cn{display:flex;align-items:center;gap:7px;padding:9px 6px;font-size:11.5px;color:var(--ink-2);min-height:42px}
+.cn b{font-family:var(--mono);font-weight:620;color:var(--ink)}
+.cn i{font-style:normal;font-size:17px;color:var(--ink-3);line-height:1;margin-right:5px}
+.cn2{justify-content:space-between;gap:12px}
+.em{padding:2px 0 6px}
+.em .ol{font-size:11.5px;color:var(--ink-2)}
+.mixbar{display:flex;height:9px;border-radius:3px;overflow:hidden;gap:1px;margin:4px 0}
+.mixbar i{display:block;height:100%}
+.eml{display:flex;flex-wrap:wrap;gap:1px 8px;font-size:10px;color:var(--ink-3)}
+.eml i{display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:3px}
+.ovf{margin:12px 0 0;font-size:11.5px;color:var(--ink-3)}
+@media (max-width:980px){
+  .ovg{grid-template-columns:minmax(0,1fr)}
+  .ovg>*{grid-column:auto!important}
+  .fl{flex-direction:row;gap:6px;padding:5px 0}
+  .fl i{width:2px;height:14px;margin:0 0 0 4px;order:-1}
+  .fl i::after{right:-4px;top:auto;bottom:-3px;border-width:7px 5px 0 5px;border-color:var(--dim) transparent transparent transparent}
+}
+/* station pages */
+.pq{margin:0;font-size:13.5px;color:var(--ink-2);max-width:80ch}
+.pq b{color:var(--ink);font-weight:650}
+.kpw{background:var(--panel);border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+.kpw .k1{cursor:default}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:16px 18px}
+.tct{font-size:12px;font-weight:620;margin-bottom:4px}
+.about{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px 22px}
+.about .teach h4{font-size:13px;font-weight:650;margin:0 0 4px;text-transform:none;letter-spacing:0;color:var(--ink)}
+.about .teach p{font-size:12.5px;margin:0 0 5px}
+.about .teach p b{color:var(--ink);font-weight:620}
 .kp{display:grid;grid-template-columns:repeat(auto-fill,minmax(225px,1fr))}
 .k1{padding:11px 15px 12px;border-right:1px solid var(--rule-2);border-bottom:1px solid var(--rule-2);
   cursor:pointer;background:none;border-top:0;border-left:0;text-align:left;min-width:0;display:flex;flex-direction:column;gap:2px}
@@ -226,30 +250,11 @@ svg{display:block;width:100%;height:auto;overflow:visible}
 .rb .me{position:absolute;top:1px;width:4px;height:12px;margin-left:-2px;border-radius:2px;background:var(--ink)}
 .rb .was{position:absolute;top:3px;width:8px;height:8px;margin-left:-4px;border-radius:50%;border:1.5px solid var(--ink-3);background:var(--panel)}
 .mix{grid-column:1/-1;padding:11px 15px 13px;border-bottom:1px solid var(--rule-2)}
-.mix .mixbar{display:flex;height:22px;border-radius:5px;overflow:hidden;gap:2px;margin:6px 0 6px}
-.mix .mixbar i{display:block;height:100%}
-.note{padding:8px 15px 10px;font-size:11.5px;color:var(--ink-3);display:flex;gap:7px}
-.note b{color:var(--ink-2);font-weight:600}
-.watch{padding:9px 15px 11px;border-bottom:1px solid var(--rule-2);display:flex;flex-direction:column;gap:4px}
-.watch .w1{display:flex;gap:10px;align-items:baseline;font-size:12.5px}
-.watch .w1 .mv{margin-left:auto}
-.watch .w1 button{background:none;border:0;color:var(--ink-3);cursor:pointer;padding:0 2px}
-.rhythm{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
-.rhythm h4{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-3);margin:0 0 3px;font-weight:650}
-.rhythm p{margin:0 0 7px;font-size:11.5px;color:var(--ink-3)}
-.rhythm button{display:flex;width:100%;gap:8px;align-items:baseline;background:none;border:0;padding:4px 0;
-  border-bottom:1px solid var(--rule-2);cursor:pointer;font-size:12.5px;text-align:left}
-.rhythm button:hover{color:var(--accent)}
-.rhythm button .mv{margin-left:auto}
 .teach p{margin:0 0 8px;font-size:13px;line-height:1.55;color:var(--ink-2)}
 .teach .kind{display:inline-block;font-size:10px;font-weight:650;padding:1px 6px;border-radius:99px;margin-right:6px;vertical-align:1px}
 .teach .kind.measured{background:color-mix(in srgb,var(--good) 14%,transparent);color:var(--good)}
 .teach .kind.vendor{background:color-mix(in srgb,var(--serious) 15%,transparent);color:var(--serious)}
 .teach .kind.none{background:var(--sunk);color:var(--ink-3)}
-.btnrow{display:flex;gap:8px;flex-wrap:wrap}
-.btn{background:var(--panel-2);border:1px solid var(--rule);border-radius:7px;padding:6px 11px;font-size:12.5px;
-  font-weight:600;cursor:pointer}
-.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
 @media (max-width:860px){
   .rg{display:none}
   .shell{grid-template-columns:minmax(0,1fr)}
@@ -277,8 +282,6 @@ svg{display:block;width:100%;height:auto;overflow:visible}
   <nav class="rail" id="rail" aria-label="Views"></nav>
   <main id="main"><div class="load"><div>Loading three years of Ridgeline’s data…</div><div class="sk"><i></i></div></div></main>
 </div>
-<div class="scrim" id="scrim"></div>
-<aside class="dr" id="dr" aria-live="polite"><button class="close" id="drx" aria-label="Close">&times;</button><div id="drc"></div></aside>
 
 <script>
 const $=(t,a={},...k)=>{const e=document.createElement(t);
@@ -308,7 +311,7 @@ const tipOff=()=>{if(tip)tip.style.opacity='0';};
 addEventListener('scroll',tipOff,{passive:true});
 
 /* ---------------- state ---------------- */
-const S={per:'365',cmp:'year',grn:'auto',trade:-1,bu:-1,ch:-1,view:'machine'};
+const S={per:'365',cmp:'year',grn:'auto',trade:-1,bu:-1,ch:-1,view:'overview'};
 function range(key){
   const END=D.span.days-1,end=END;
   const d=dayOf(END);
@@ -397,7 +400,7 @@ function spark(v,c){if(!v.length)return'';const W=58,H=18,mx=Math.max(...v),mn=M
     p.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join('')}" fill="none"
     stroke="${c}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;}
 function lineC(ser,labs,o={}){
-  const W=760,H=o.h||195,P={t:10,r:14,b:24,l:o.l||46};
+  const W=o.w||760,H=o.h||195,P={t:10,r:14,b:24,l:o.l||46};
   const all=ser.flatMap(s=>s.v).filter(v=>v!=null);
   if(!all.length)return $('div',{class:'base',text:'No data in this period.'});
   let mx=Math.max(...all),mn=o.zero===false?Math.min(...all):0;
@@ -465,98 +468,9 @@ function card(t,sub,body){const c=$('div',{class:'c'});
   const h=$('header');h.append($('h3',{text:t}));if(sub)h.append($('p',{text:sub}));
   c.append(h);[].concat(body).forEach(b=>b&&c.append(b));return c;}
 
-/* ---------------- explain drawer ---------------- */
-const scrim=document.getElementById('scrim'),dr=document.getElementById('dr'),drc=document.getElementById('drc');
-function closeDr(){dr.classList.remove('on');scrim.classList.remove('on');}
-scrim.addEventListener('click',closeDr);
-document.getElementById('drx').addEventListener('click',closeDr);
-addEventListener('keydown',e=>{if(e.key==='Escape')closeDr();});
-function contribBars(rows,fmt){
-  const mx=Math.max(...rows.map(r=>Math.abs(r.v)),1);
-  const w=$('div',{class:'contrib'});
-  rows.forEach(r=>{
-    const el=$('div',{class:'cb'});
-    el.append($('span',{text:r.k,style:'min-width:0;overflow-wrap:anywhere'}));
-    const bar=$('div',{class:'cbar'});
-    const half=Math.abs(r.v)/mx*50;
-    bar.append($('div',{class:'zero',style:'left:50%'}));
-    bar.append($('i',{style:`left:${r.v>=0?50:50-half}%;width:${half.toFixed(1)}%;
-      background:${r.v>=0?'var(--good)':'var(--crit)'};opacity:.85`}));
-    el.append(bar,$('span',{class:'mv',text:fmt(r.v)}));
-    w.append(el);});
-  return w;}
-function explain({title,sub,now,was,fmt,dims,prov,extraSection}){
-  drc.replaceChildren();
-  drc.append($('h3',{text:title}));
-  drc.append($('div',{class:'sub',text:sub}));
-  if(was!=null){
-    const d=now-was,p=was?d/was*100:null;
-    const s=$('section');s.append($('h4',{text:'What changed'}));
-    const row=$('div',{style:'display:flex;gap:18px;flex-wrap:wrap;align-items:baseline'});
-    row.append($('div',{html:`<div class="k lbl">now</div><div style="font-family:var(--mono);
-      font-size:21px;font-weight:600">${fmt(now)}</div>`}));
-    row.append($('div',{html:`<div class="k lbl">${BASELAB[S.cmp]}</div><div style="font-family:var(--mono);
-      font-size:21px;font-weight:600;color:var(--ink-3)">${fmt(was)}</div>`}));
-    row.append($('div',{html:`<div class="k lbl">change</div><div class="dl ${d>=0?'up':'dn'}"
-      style="font-size:21px">${fmt(d)}${p!=null?' <span style="font-size:13px">('+pc(p)+')</span>':''}</div>`}));
-    s.append(row);drc.append(s);
-  }
-  if(extraSection)drc.append(extraSection);
-  (dims||[]).forEach(({label,rows})=>{
-    if(!rows.length)return;
-    const s=$('section');s.append($('h4',{text:label}));
-    s.append(contribBars(rows,fmt));drc.append(s);});
-  if(prov){
-    const s=$('section');s.append($('h4',{text:'Where this comes from'}));
-    const p=$('div',{class:'prov'}),dl=$('dl');
-    Object.entries(prov).forEach(([k,v])=>{dl.append($('dt',{text:k}));dl.append($('dd',{html:v}));});
-    p.append(dl);s.append(p);drc.append(s);}
-  dr.classList.add('on');scrim.classList.add('on');dr.scrollTop=0;
-}
-/* generic metric explainer: splits total change into volume vs rate, then by dimension */
-function explainMetric(kind){
-  const r=range(S.per),cr=cmpRange(r,S.cmp);
-  const A=scan(r),B=cr?scan(cr):null;
-  const DIMS=[['c','Channel','channel'],['t','Trade','trade'],['l','Line','line'],
-              ['j','Job type','jobtype'],['k','Technician','tech']];
-  const mk=(dim,label,dn)=>{
-    const a=byDim(r,dim),b=cr?byDim(cr,dim):new Map();
-    const keys=new Set([...a.keys(),...b.keys()]);
-    const rows=[...keys].map(k=>{
-      const x=a.get(k)||{rev:0,n:0},y=b.get(k)||{rev:0,n:0};
-      const lbl=dn==='tech'?(D.dims.tech[k]?.name||'Unassigned'):(D.dims[dn][k]??'—');
-      return{k:lbl,v:kind==='jobs'?(x.n-y.n):(x.rev-y.rev)};})
-      .filter(r2=>Math.abs(r2.v)>0).sort((p,q)=>Math.abs(q.v)-Math.abs(p.v)).slice(0,7);
-    return{label,rows};};
-  let extra=null;
-  if(kind==='rev'&&B){
-    const dN=(A.n-B.n)*B.ticket, dT=(A.ticket-B.ticket)*B.n,
-          dI=(A.n-B.n)*(A.ticket-B.ticket);
-    const s=$('section');s.append($('h4',{text:'Volume or price?'}));
-    s.append(contribBars([{k:'More/fewer jobs',v:dN},{k:'Ticket size',v:dT},
-      {k:'Interaction',v:dI}],fk));
-    s.append($('p',{class:'base',style:'margin:7px 0 0',
-      text:'Revenue moves for exactly two reasons. This splits the change between them.'}));
-    extra=s;}
-  explain({
-    title:kind==='rev'?'Revenue':kind==='jobs'?'Completed jobs':kind==='ticket'?'Average ticket':'Gross margin',
-    sub:fmtDay(r[0])+' - '+fmtDay(r[1])+' against '+BASELAB[S.cmp],
-    now:kind==='rev'?A.rev:kind==='jobs'?A.n:kind==='ticket'?A.ticket:A.margin,
-    was:B?(kind==='rev'?B.rev:kind==='jobs'?B.n:kind==='ticket'?B.ticket:B.margin):null,
-    fmt:kind==='jobs'?fm:kind==='ticket'?fd:kind==='margin'?(v=>v.toFixed(1)+'%'):fk,
-    extraSection:extra,
-    dims:kind==='margin'?[]:DIMS.map(([d,l,n])=>mk(d,l,n)),
-    prov:{Sources:'servicetitan/invoice_items → invoices → jobs',
-      Grain:'one row per completed job',
-      Filters:[S.trade>=0?'trade = '+D.dims.trade[S.trade]:null,
-               S.bu>=0?'unit = '+D.dims.bu[S.bu]:null,
-               S.ch>=0?'channel = '+D.dims.channel[S.ch]:null].filter(Boolean).join(' · ')||'none',
-      Baseline:BASELAB[S.cmp],
-      Rows:fm(A.idx.length)+' jobs in period'}});
-}
 </script>
 <script>
-/* ---------------- highlights: what moved more than it should have ---------------- */
+const V={};
 function highlights(){
   const r=range(S.per),cr=cmpRange(r,S.cmp);
   if(!cr)return[];
@@ -585,288 +499,8 @@ function highlights(){
   push('k','tech','Technician'); push('b','bu','Business unit');
   return out.sort((a,b)=>b.score-a.score).slice(0,6);
 }
-function openHighlight(h){
-  const r=range(S.per),cr=cmpRange(r,S.cmp);
-  const f=i=>D.jobs[h.dim][i]===h.k;
-  const sub=[['j','Job type','jobtype'],['k','Technician','tech'],['c','Channel','channel']]
-    .filter(([d])=>d!==h.dim).map(([dim,label,dn])=>{
-      const a=byDim(r,dim,f),b=byDim(cr,dim,f);
-      const rows=[...new Set([...a.keys(),...b.keys()])].map(k=>{
-        const x=a.get(k)||{rev:0},y=b.get(k)||{rev:0};
-        const nm=dn==='tech'?(D.dims.tech[k]?.name||'Unassigned'):(D.dims[dn][k]??'—');
-        return{k:nm,v:x.rev-y.rev};}).filter(z=>Math.abs(z.v)>400)
-        .sort((p,q)=>Math.abs(q.v)-Math.abs(p.v)).slice(0,6);
-      return{label:'Inside it, by '+label.toLowerCase(),rows};});
-  const s=$('section');s.append($('h4',{text:'Volume or price?'}));
-  s.append(contribBars([{k:'More/fewer jobs',v:(h.n[1]-h.n[0])*h.tick[0]},
-    {k:'Ticket size',v:(h.tick[1]-h.tick[0])*h.n[0]}],fk));
-  explain({title:h.name,sub:h.label+' / '+fmtDay(r[0])+' - '+fmtDay(r[1])+' against '+BASELAB[S.cmp],
-    now:null,was:null,fmt:fk,extraSection:(()=>{
-      const t=$('section');t.append($('h4',{text:'What changed'}));
-      t.append($('div',{html:`<div style="display:flex;gap:18px;flex-wrap:wrap;align-items:baseline">
-        <div><div class="lbl">revenue now</div><div style="font-family:var(--mono);font-size:21px;font-weight:600">${fk(h.n[1]*h.tick[1])}</div></div>
-        <div><div class="lbl">${BASELAB[S.cmp]}</div><div style="font-family:var(--mono);font-size:21px;font-weight:600;color:var(--ink-3)">${fk(h.n[0]*h.tick[0])}</div></div>
-        <div><div class="lbl">change</div><div class="dl ${h.d>=0?'up':'dn'}" style="font-size:21px">${fk(h.d)} <span style="font-size:13px">(${pc(h.p*100)})</span></div></div></div>
-        <p class="base" style="margin:8px 0 0">The business as a whole moved ${pc(((scan(range(S.per)).rev/scan(cmpRange(range(S.per),S.cmp)).rev)-1)*100)}. This moved ${pc(h.p*100)} — that gap is why it is here.</p>`}));
-      t.append(s);
-      const pinned=PINS.some(p=>p.dim===h.dim&&p.k===h.k);
-      const pb=$('button',{class:'btn',type:'button',style:'margin-top:10px',
-        text:pinned?'Watching on the map':'Watch this on the map →'});
-      if(pinned)pb.disabled=true;
-      pb.addEventListener('click',()=>{PINS.push({dim:h.dim,k:h.k,name:h.name,label:h.label});savePins();
-        pb.textContent='Watching on the map';pb.disabled=true;});
-      t.append(pb);return t;})(),
-    dims:sub,
-    prov:{Sources:'servicetitan/invoice_items → invoices → jobs',
-      Filter:`${h.label.toLowerCase()} = ${h.name}`,
-      Baseline:BASELAB[S.cmp],
-      Ranked:'by revenue moved × how far it diverged from the business overall'}});
-}
-
-/* ---------------- views ---------------- */
-const V={};
-V.pulse={t:'What moved',build(){
-  const out=$('div',{class:'grid'});
-  const r=range(S.per),cr=cmpRange(r,S.cmp);
-  const A=scan(r),B=cr?scan(cr):null;
-  const ca=scanCalls(r),cb=cr?scanCalls(cr):null;
-  const g=autoGrain(r), ser=series(r,S.grn==='auto'?g:S.grn);
-  const sp=ser.map(([,v])=>v.rev);
-  const temps=[
-    ['Revenue',fk(A.rev),B?A.rev:null,B?B.rev:null,'rev',sp],
-    ['Completed jobs',fm(A.n),B?A.n:null,B?B.n:null,'jobs',ser.map(([,v])=>v.n)],
-    ['Average ticket',fd(A.ticket),B?A.ticket:null,B?B.ticket:null,'ticket',ser.map(([,v])=>v.n?v.rev/v.n:0)],
-    ['Gross margin',A.margin.toFixed(1)+'%',B?A.margin:null,B?B.margin:null,'margin',ser.map(([,v])=>v.rev?(v.rev-v.cost)/v.rev*100:0)],
-    ['Booked-call rate',ca.a?(ca.b/ca.a*100).toFixed(1)+'%':'—',
-      cb&&ca.a?ca.b/ca.a*100:null,cb&&cb.a?cb.b/cb.a*100:null,null,null],
-    ['Agreements sold',fm(A.memb),B?A.memb:null,B?B.memb:null,null,null],
-  ];
-  const tg=$('div',{class:'temps'});
-  temps.forEach(([k,v,now,was,kind,spk])=>{
-    const t=$('button',{class:'t',type:'button'});
-    t.append($('div',{class:'k',text:k}));
-    t.append($('div',{class:'v',text:v}));
-    const d=$('div',{class:'d'});
-    if(now!=null&&was){const ch=(now-was)/Math.abs(was)*100;
-      if(Math.abs(ch)>14)t.classList.add('odd');
-      d.append($('span',{class:'dl '+(Math.abs(ch)<1?'flat':ch>0?'up':'dn'),text:pc(ch)}));
-      d.append($('span',{class:'base',text:'vs '+BASELAB[S.cmp]}));
-    } else d.append($('span',{class:'base',text:'no comparison selected'}));
-    t.append(d);
-    if(spk&&spk.length>2)t.append($('div',{class:'spark',html:spark(spk,'var(--dim)')}));
-    if(kind)t.addEventListener('click',()=>explainMetric(kind));
-    else t.addEventListener('click',()=>explain({title:k,sub:'Not yet decomposable — see Signals.',
-      now:null,was:null,fmt:x=>x,prov:{Note:'This metric comes from call records, which are aggregated daily rather than per job.'}}));
-    tg.append(t);});
-  out.append(tg);
-
-  const hs=highlights();
-  const hl=$('div',{class:'hl'});
-  if(!hs.length)hl.append($('p',{class:'base',style:'margin:4px 0',
-    text:S.cmp==='none'?'Pick a comparison to surface what moved.':'Nothing moved unusually this period. That is itself worth knowing.'}));
-  hs.forEach(h=>{
-    const b=$('button',{class:'hr',type:'button'});
-    const up=h.d>=0;
-    b.append($('div',{class:'ic',style:`background:${up?'color-mix(in srgb,var(--good) 15%,transparent)':'color-mix(in srgb,var(--crit) 15%,transparent)'};
-      color:${up?'var(--good)':'var(--crit)'}`,text:up?'▲':'▼'}));
-    const tx=$('div',{class:'tx'});
-    tx.append($('b',{text:h.name}));
-    tx.append($('span',{text:h.label+' / '+pc(h.p*100)+' against '+BASELAB[S.cmp]}));
-    b.append(tx);
-    b.append($('div',{class:'amt',html:`${fk(h.d)}<small>revenue moved</small>`}));
-    b.addEventListener('click',()=>openHighlight(h));
-    hl.append(b);});
-  out.append(card('What moved more than it should have',
-    'Ranked by revenue moved and by how far it diverged from the business as a whole — not by size alone.',hl));
-
-  const od=D.odd, sig=[
-    ['Completed, never invoiced',od.uninvoiced.n,''],
-    ['Invoices with no technician on any line',od.notech.n,fk(od.notech.value)],
-    ['People in payroll with no technician record',od.payroll_unmatched.n,''],
-    ['Technician names that differ from payroll',od.payroll_namediff.n,''],
-    ['Likely duplicate customers',od.duplicate_customers.n,''],
-    ['Job types first seen recently',od.new_job_types.n,''],
-  ];
-  const sl=$('div',{class:'hl'});
-  sig.forEach(([k,n,v])=>{const b=$('button',{class:'hr',type:'button'});
-    b.append($('div',{class:'ic',style:'background:color-mix(in srgb,var(--serious) 14%,transparent);color:var(--serious)',text:'!'}));
-    const tx=$('div',{class:'tx'});tx.append($('b',{text:k}));
-    tx.append($('span',{text:'across the whole dataset'}));b.append(tx);
-    b.append($('div',{class:'amt',html:`${fm(n)}${v?'<small>'+v+'</small>':'<small>records</small>'}`}));
-    b.addEventListener('click',()=>show('signals'));sl.append(b);});
-  out.append(card('Things that look odd in the data',
-    'Evidence, not a task list. Nothing here needs doing inside this product.',sl));
-  return out;}};
-
-V.demand={t:'Demand',build(){
-  const out=$('div',{class:'grid'});
-  const r=range(S.per),cr=cmpRange(r,S.cmp);
-  const sp=scanSpend(r),ca=scanCalls(r);
-  const jb=byDim(r,'c'),jbp=cr?byDim(cr,'c'):new Map();
-  const rows=D.dims.channel.map((nm,i)=>{
-    const s=sp.byCh.get(i)||{v:0,l:0,u:0},c=ca.byCh.get(i)||{n:0,a:0,b:0},j=jb.get(i)||{rev:0,n:0};
-    const leads=s.l||c.n;
-    return{i,nm,spend:s.v,leads,unc:s.u,booked:c.b,jobs:j.n,rev:j.rev,
-      cpl:leads&&s.v?s.v/leads:null, cpbj:j.n&&s.v?s.v/j.n:null,
-      prev:(jbp.get(i)||{rev:0}).rev};
-  }).filter(x=>x.leads||x.rev);
-  const paid=rows.filter(x=>x.spend>0);
-  const g=$('div',{class:'cols'});
-  g.append(card('Cost per booked job','Lower is better.',
-    meter([...paid].filter(x=>x.cpbj).sort((a,b)=>a.cpbj-b.cpbj).map(x=>({k:x.nm,v:x.cpbj,
-      sub:fm(x.jobs)+' jobs from '+fm(x.leads)+' leads',on:()=>drillChannel(x)}))) ));
-  g.append(card('Cost per lead','Same form, same colour. Only the order changes.',
-    meter([...paid].filter(x=>x.cpl).sort((a,b)=>a.cpl-b.cpl).map(x=>({k:x.nm,v:x.cpl,
-      sub:fm(x.leads)+' leads',on:()=>drillChannel(x)})),{fmt:v=>'$'+v.toFixed(2)}) ));
-  out.append(g);
-  const tw=$('div',{class:'tw'}),tb=$('table');
-  tb.innerHTML='<thead><tr><th>Channel</th><th>Spend</th><th>Leads</th><th>Jobs</th><th>Revenue</th><th>Cost/lead</th><th>Cost/job</th><th>Return</th></tr></thead>';
-  const tbd=$('tbody');
-  rows.sort((a,b)=>b.rev-a.rev).forEach(x=>{
-    const tr=$('tr');
-    tr.innerHTML=`<td>${x.nm}</td><td>${x.spend?fd(x.spend):'—'}</td><td>${fm(x.leads)}</td>
-      <td>${fm(x.jobs)}</td><td>${fk(x.rev)}</td><td>${x.cpl?'$'+x.cpl.toFixed(2):'—'}</td>
-      <td>${x.cpbj?fd(x.cpbj):'—'}</td><td>${x.spend?(x.rev/x.spend).toFixed(1)+'×':'—'}</td>`;
-    tr.addEventListener('click',()=>drillChannel(x));tbd.append(tr);});
-  tb.append(tbd);tw.append(tb);
-  out.append(card('Every channel','Click a row to decompose it.',tw));
-  if(paid.some(x=>x.unc))
-    out.append(card('Purchased leads never contacted','A ratio against its own whole, per channel.',
-      meter(paid.filter(x=>x.unc).map(x=>({k:x.nm,v:x.unc/x.leads*100,c:'var(--serious)',
-        sub:fm(x.unc)+' of '+fm(x.leads)+' purchased leads'})),{fmt:v=>v.toFixed(0)+'%'}) ));
-  return out;}};
-function drillChannel(x){
-  const r=range(S.per),cr=cmpRange(r,S.cmp);
-  const f=i=>D.jobs.c[i]===x.i;
-  const dims=[['j','Job type','jobtype'],['k','Technician','tech'],['t','Trade','trade']].map(([dim,label,dn])=>{
-    const a=byDim(r,dim,f),b=cr?byDim(cr,dim,f):new Map();
-    const rows=[...new Set([...a.keys(),...b.keys()])].map(k=>{
-      const p=a.get(k)||{rev:0},q=b.get(k)||{rev:0};
-      const nm=dn==='tech'?(D.dims.tech[k]?.name||'Unassigned'):(D.dims[dn][k]??'—');
-      return{k:nm,v:p.rev-q.rev};}).filter(z=>Math.abs(z.v)>300)
-      .sort((p,q)=>Math.abs(q.v)-Math.abs(p.v)).slice(0,7);
-    return{label:'By '+label.toLowerCase(),rows};});
-  const s=$('section');s.append($('h4',{text:'This channel'}));
-  s.append($('div',{html:`<div style="display:flex;gap:16px;flex-wrap:wrap">
-    <div><div class="lbl">spend</div><div class="mv" style="font-size:16px">${x.spend?fd(x.spend):'—'}</div></div>
-    <div><div class="lbl">leads</div><div class="mv" style="font-size:16px">${fm(x.leads)}</div></div>
-    <div><div class="lbl">jobs</div><div class="mv" style="font-size:16px">${fm(x.jobs)}</div></div>
-    <div><div class="lbl">cost / job</div><div class="mv" style="font-size:16px">${x.cpbj?fd(x.cpbj):'—'}</div></div>
-    <div><div class="lbl">return</div><div class="mv" style="font-size:16px">${x.spend?(x.rev/x.spend).toFixed(1)+'×':'—'}</div></div></div>`}));
-  explain({title:x.nm,sub:'Channel / '+fmtDay(r[0])+' - '+fmtDay(r[1]),
-    now:x.rev,was:cr?x.prev:null,fmt:fk,extraSection:s,dims,
-    prov:{Spend:'google-ads · google-lsa · marketplace · offline-spend',
-      Leads:'callrail/calls + purchased-lead records',
-      Jobs:'servicetitan/jobs, attributed by campaign',
-      Join:'calls match jobs on phone number within a time window — there is no shared key',
-      Baseline:BASELAB[S.cmp]}});
-}
-
-V.delivery={t:'Delivery',build(){
-  const out=$('div',{class:'grid'});
-  const r=range(S.per);
-  const bt=byDim(r,'k');
-  const rows=[...bt.entries()].filter(([k,v])=>k>=0&&v.n>=8).map(([k,v])=>({
-    k,name:D.dims.tech[k]?.name||'—',role:D.dims.tech[k]?.role||'',
-    hire:D.dims.tech[k]?.hire??0,...v}));
-  if(!rows.length)return $('p',{class:'base',text:'No technician activity in this period.'});
-  const tickets=rows.map(x=>x.ticket);
-  const srt=[...tickets].sort((a,b)=>a-b),med=srt[Math.floor(srt.length/2)];
-  out.append(card('Every technician against the group',
-    `Median ticket ${fd(med)} across ${rows.length}. The strip shows where each sits in the spread — the comparison that needs no history and no target.`,
-    (()=>{const tw=$('div',{class:'tw'}),tb=$('table');
-      tb.innerHTML='<thead><tr><th>Technician</th><th>Jobs</th><th>Revenue</th><th>Avg ticket</th><th style="min-width:110px">vs peers</th><th>Callback</th><th>Tenure</th></tr></thead>';
-      const tbd=$('tbody');
-      rows.sort((a,b)=>b.ticket-a.ticket).forEach(x=>{
-        const tr=$('tr'),wk=Math.round((range(S.per)[1]-x.hire)/7);
-        const cbr=x.n?x.cb/x.n*100:0;
-        const td=$('td');td.append(distStrip(tickets,x.ticket,fd));
-        tr.innerHTML=`<td>${x.name}</td><td>${fm(x.n)}</td><td>${fk(x.rev)}</td><td>${fd(x.ticket)}</td>`;
-        tr.append(td);
-        tr.append($('td',{html:`<span class="pill ${cbr>4?'w':'g'}">${cbr.toFixed(1)}%</span>`}));
-        tr.append($('td',{text:wk<16?wk+' wk':wk<78?Math.round(wk/4.3)+' mo':Math.floor(wk/52)+' yr'}));
-        tr.addEventListener('click',()=>drillTech(x,tickets,med));
-        tbd.append(tr);});
-      tb.append(tbd);tw.append(tb);return tw;})()));
-  const bands=[[0,4,'0–4 wk'],[4,8,'4–8 wk'],[8,16,'8–16 wk'],[16,52,'16–52 wk'],[52,999,'1 yr+']];
-  const bandAgg=bands.map(([lo,hi,lab])=>{
-    let rev=0,n=0;
-    const J=D.jobs,[a,b]=r;
-    for(let i=0;i<J.d.length;i++){
-      const d=J.d[i];if(d<a||d>b)continue;const k=J.k[i];if(k<0)continue;
-      if(S.trade>=0&&J.t[i]!==S.trade)continue;
-      if(S.bu>=0&&J.b[i]!==S.bu)continue;
-      const wk=(d-(D.dims.tech[k]?.hire??0))/7;
-      if(wk<lo||wk>=hi)continue;rev+=J.r[i];n++;}
-    return{lab,v:n?rev/n:0,n};});
-  out.append(card('Average ticket by tenure',
-    'Bands keep their natural order rather than being ranked. The dimension is computed from job date minus hire date.',
-    [lineC([{n:'Average ticket',v:bandAgg.map(x=>x.v),c:'var(--s2)'}],bandAgg.map(x=>x.lab),
-      {fmt:fd,ytick:fd,h:170}),
-     $('div',{class:'lg',html:bandAgg.map(x=>`<div>${x.lab}: ${fm(x.n)} jobs</div>`).join('')})]));
-  return out;}};
-function drillTech(x,all,med){
-  const r=range(S.per),cr=cmpRange(r,S.cmp);
-  const f=i=>D.jobs.k[i]===x.k;
-  const now=scan(r,f),was=cr?scan(cr,f):null;
-  const s=$('section');s.append($('h4',{text:'Against the group, right now'}));
-  s.append(distStrip(all,x.ticket,fd));
-  s.append($('p',{class:'base',style:'margin:7px 0 0',
-    text:`${fd(x.ticket)} against a median of ${fd(med)} — ${x.ticket>=med?'+':''}${((x.ticket/med-1)*100).toFixed(0)}%. This comparison needs no history and no target, which is why it works from week one.`}));
-  const dims=[['j','Job type','jobtype'],['c','Channel','channel'],['l','Line','line']].map(([dim,label,dn])=>{
-    const a=byDim(r,dim,f),b=cr?byDim(cr,dim,f):new Map();
-    const rows=[...new Set([...a.keys(),...b.keys()])].map(k=>{
-      const p=a.get(k)||{rev:0},q=b.get(k)||{rev:0};
-      return{k:D.dims[dn][k]??'—',v:p.rev-q.rev};}).filter(z=>Math.abs(z.v)>200)
-      .sort((p,q)=>Math.abs(q.v)-Math.abs(p.v)).slice(0,6);
-    return{label:'By '+label.toLowerCase(),rows};});
-  explain({title:x.name,sub:x.role+' / '+fm(now.n)+' jobs in period',
-    now:now.rev,was:was?was.rev:null,fmt:fk,extraSection:s,dims,
-    prov:{Revenue:'invoice_items where technicianId = this person',
-      Caveat:'a line carries one technician; an install carries a crew, so this differs from revenue computed via appointment assignments',
-      Callbacks:'jobs of type Warranty Callback assigned to this person',
-      Baseline:BASELAB[S.cmp]}});
-}
-
-V.money={t:'Money',build(){
-  const out=$('div',{class:'grid'});
-  const r=range(S.per),cr=cmpRange(r,S.cmp);
-  const gr=S.grn==='auto'?autoGrain(r):S.grn;
-  const ser=series(r,gr), labs=ser.map(([k])=>gr==='month'?fmtMon(k):fmtDay(k));
-  const cser=cr?series(cr,gr):null;
-  const S1=[{n:'Revenue',v:ser.map(([,v])=>v.rev),c:'var(--s1)'}];
-  if(cser)S1.push({n:BASELAB[S.cmp],v:cser.map(([,v])=>v.rev).slice(0,ser.length),c:'var(--dim)',dash:'5 4'});
-  out.append(card(`Revenue by ${gr}`,'Prior period dashed. One axis — both are dollars.',
-    [lineC(S1,labs,{fmt:fk,ytick:fk}),legend_(S1)]));
-  out.append(card('Gross margin by line','Both are percentages, so they share an axis.',
-    (()=>{const sv=(ln)=>series(r,gr).map(([k])=>{
-        let rev=0,c=0;const J=D.jobs,[a,b]=r;
-        const step=gr==='day'?1:gr==='week'?7:0;
-        for(let i=0;i<J.d.length;i++){const d=J.d[i];if(d<a||d>b)continue;
-          if(J.l[i]!==ln)continue;
-          if(S.trade>=0&&J.t[i]!==S.trade)continue;
-          if(S.bu>=0&&J.b[i]!==S.bu)continue;
-          if(S.ch>=0&&J.c[i]!==S.ch)continue;
-          let bk;if(step)bk=a+Math.floor((d-a)/step)*step;
-          else{const x=dayOf(d);x.setDate(1);bk=Math.round((x-DAY0)/864e5);}
-          if(bk!==k)continue;rev+=J.r[i];c+=J.x[i];}
-        return rev?(rev-c)/rev*100:null;});
-      const ss=[{n:'Service',v:sv(0),c:'var(--s1)'},{n:'Install',v:sv(1),c:'var(--s2)'}];
-      return[lineC(ss,labs,{zero:false,fmt:v=>v.toFixed(1)+'%',ytick:v=>v.toFixed(0)+'%'}),legend_(ss)];})()));
-  const mm=D.recon.monthly.filter(x=>{const d=new Date(x.m+'-01');
-    const i=Math.round((d-DAY0)/864e5);return i>=r[0]-31&&i<=r[1];});
-  out.append(card('ServiceTitan against QuickBooks',
-    `Across the full dataset the two differ by ${((D.recon.fsm-D.recon.qb)/D.recon.fsm*100).toFixed(1)}%.`,
-    (()=>{const ss=[{n:'ServiceTitan invoiced',v:mm.map(x=>x.fsm),c:'var(--s1)'},
-                    {n:'QuickBooks income',v:mm.map(x=>x.qb),c:'var(--s3)'}];
-      return[lineC(ss,mm.map(x=>{const d=new Date(x.m+'-01');return MONN[d.getMonth()]+" '"+String(d.getFullYear()).slice(2);}),
-        {fmt:fk,ytick:fk,h:175}),legend_(ss),
-        $('p',{class:'base',style:'margin:8px 0 0',text:'Sales tax, deferred agreement revenue and refunds account for most of the gap. The ledger export is summarised, so no revenue line carries a job or invoice key — which is why this cannot be explained inside either system.'})];})()));
-  return out;}};
 function legend_(ss){return $('div',{class:'lg'},ss.map(s=>$('div',{html:`<i style="background:${s.c}"></i>${s.n}`})));}
-
-V.cash={t:'Cash',build(){
-  const out=$('div',{class:'grid'});
+function cashExtras(out){
   const r=range(S.per);
   // The cash series is monthly and comes out of the ledger and the payment
   // applications, neither of which carries a trade, unit or channel key. So this
@@ -882,7 +516,7 @@ V.cash={t:'Cash',build(){
 
   const tg=$('div',{class:'temps'});
   const tile=(k,v,now,was)=>{
-    const el=$('button',{class:'t',type:'button'});
+    const el=$('div',{class:'t',style:'cursor:default'});
     el.append($('div',{class:'k',text:k}),$('div',{class:'v',text:v}));
     const d=$('div',{class:'d'});
     if(now!=null&&was){const ch=(now-was)/Math.abs(was)*100;
@@ -891,11 +525,9 @@ V.cash={t:'Cash',build(){
     else d.append($('span',{class:'base',text:'month end '+cur.m}));
     el.append(d);return el;};
   tg.append(tile('Open receivables',fd(cur.ar),cur.ar,prev?prev.ar:null));
-  tg.append(tile('Days sales outstanding',cur.dso!=null?cur.dso.toFixed(1)+'d':'—',cur.dso,prev?prev.dso:null));
   tg.append(tile('Open payables',fd(cur.ap),cur.ap,prev?prev.ap:null));
   tg.append(tile('Days payable outstanding',cur.dpo!=null?cur.dpo.toFixed(1)+'d':'—',cur.dpo,prev?prev.dpo:null));
   tg.append(tile('Cash conversion cycle',ccc!=null?(ccc>0?'+':'')+ccc.toFixed(1)+'d':'—',null,null));
-  tg.append(tile('Collected vs invoiced',billed?(coll/billed*100).toFixed(1)+'%':'—',null,null));
   out.append(tg);
 
   out.append(card('What the cash cycle is saying',null,
@@ -952,208 +584,8 @@ V.cash={t:'Cash',build(){
 
   out.append($('p',{class:'base',style:'margin:0;grid-column:1/-1',
     text:'This view is not affected by the trade, unit or channel filters. Payments and supplier bills are delivered without a job key, so there is nothing to filter them on.'}));
-  return out;}};
+  }
 
-V.customers={t:'Customers',build(){
-  const out=$('div',{class:'grid'});
-  const r=range(S.per),M=D.memb;
-  let active=0;const pts=[];
-  for(let i=0;i<M.d.length;i++){active+=M.s[i]===0?1:-1;
-    if(M.d[i]>=r[0]&&M.d[i]<=r[1])pts.push([M.d[i],active]);}
-  const step=Math.max(1,Math.floor(pts.length/90));
-  const thin=pts.filter((_,i)=>i%step===0);
-  out.append(card('Active agreements','A level, not a flow — it rolls up with LAST, never SUM.',
-    lineC([{n:'Active agreements',v:thin.map(p=>p[1]),c:'var(--s6)'}],
-      thin.map(p=>fmtMon(p[0])),{h:175})));
-  const coh=new Map();
-  for(let i=0;i<M.d.length;i++){
-    if(M.s[i]!==1)continue;const c=M.c[i];if(c<0)continue;
-    const d=dayOf(c);const key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
-    let o=coh.get(key);if(!o){o=[0,0];coh.set(key,o);}
-    o[0]++;if(M.e[i]===1)o[1]++;}
-  const crows=[...coh.entries()].filter(([,v])=>v[0]>=8).sort().map(([k,v])=>({k,due:v[0],ren:v[1],rate:v[1]/v[0]*100}));
-  out.append(card('Renewal rate by cohort',
-    'Grouped by the month the agreement was sold, not the month it came due — a date-derived dimension.',
-    meter(crows.map(c=>({k:(()=>{const d=new Date(c.k+'-01');return MONN[d.getMonth()]+" '"+String(d.getFullYear()).slice(2);})(),
-      v:c.rate,sub:c.ren+' of '+c.due+' renewed'})),{fmt:v=>v.toFixed(0)+'%'})));
-  const r2=range(S.per);
-  const withM=scan(r2,i=>D.jobs.m[i]===1),without=scan(r2,i=>D.jobs.m[i]===0);
-  out.append(card('Jobs that sold an agreement, against those that did not',
-    'Peer comparison inside the same period — no history needed.',
-    meter([{k:'Sold an agreement',v:withM.ticket,sub:fm(withM.n)+' jobs'},
-           {k:'Did not',v:without.ticket,sub:fm(without.n)+' jobs'}])));
-  return out;}};
-
-V.signals={t:'Signals',build(){
-  const out=$('div',{class:'grid'});
-  const od=D.odd;
-  const mk=(title,sub,o,cols,fmtRow)=>{
-    const tw=$('div',{class:'tw'}),tb=$('table');
-    tb.innerHTML='<thead><tr>'+cols.map(c=>`<th>${c}</th>`).join('')+'</tr></thead>';
-    const tbd=$('tbody');
-    (o.rows||[]).slice(0,14).forEach(x=>{const tr=$('tr');tr.innerHTML=fmtRow(x);tr.style.cursor='default';tbd.append(tr);});
-    tb.append(tbd);tw.append(tb);
-    return card(title,sub,[
-      $('div',{style:'display:flex;gap:16px;flex-wrap:wrap;margin-bottom:9px'},[
-        $('div',{html:`<div class="lbl">records</div><div class="mv" style="font-size:17px">${fm(o.n)}</div>`}),
-        o.value!=null?$('div',{html:`<div class="lbl">value involved</div><div class="mv" style="font-size:17px">${fk(o.value)}</div>`}):null]),
-      tw]);};
-  out.append($('p',{class:'base',style:'margin:0 0 2px',
-    text:'Nothing here is a task. These are records that do not fit the pattern, shown because they change how much weight the numbers above deserve.'}));
-  out.append(mk('Completed but never invoiced',
-    'Warranty work and unsold estimate visits are excluded — those are uninvoiced by design.',
-    {n:od.uninvoiced.n,rows:od.uninvoiced.rows},['Job','Scheduled','Unit','Type'],
-    x=>`<td>${x.job}</td><td>${fmtDay(x.d)}</td><td>${x.bu}</td><td>${x.type}</td>`));
-  out.append(mk('Invoices with no technician on any line',
-    'Revenue-by-technician silently loses these. Agreement-only invoices are excluded.',
-    od.notech,['Invoice','Date','Amount'],
-    x=>`<td>${x.inv}</td><td>${fmtDay(x.d)}</td><td>${fd(x.amt)}</td>`));
-  const g=$('div',{class:'cols'});
-  g.append(mk('In payroll, not in the technician list',
-    'An inner join drops these people and their labour cost with them.',
-    od.payroll_unmatched,['Name'],x=>`<td>${x.name}</td>`));
-  g.append(mk('Job types first seen recently',
-    'A new type usually means the price book was edited, not that new work appeared.',
-    od.new_job_types,['Type','First seen'],x=>`<td>${x.type}</td><td>${x.first}</td>`));
-  out.append(g);
-  const g2=$('div',{class:'cols'});
-  g2.append(card('Names that differ between systems',
-    'Same person, spelled differently in payroll and the FSM. Reconcilable, unlike the rows above.',
-    $('div',{class:'mv',style:'font-size:22px'},[String(od.payroll_namediff.n)])));
-  g2.append(card('Likely duplicate customers','Matched on name and street, not name alone.',
-    $('div',{class:'mv',style:'font-size:22px'},[fm(od.duplicate_customers.n)])));
-  out.append(g2);
-  out.append(card('Equipment fields that get skipped',
-    'A technician creates the record and fills the easy fields. Serial at half means age-based replacement targeting is not promisable on this data.',
-    meter(D.completeness.map(c=>({k:c.field,v:c.pct})),{fmt:v=>v+'%'})));
-  return out;}};
-
-V.growth={t:'Growth',build(){
-  const out=$('div',{class:'grid'});
-  const r=range(S.per),cr=cmpRange(r,S.cmp);
-  const A=scan(r),B=cr?scan(cr):null;
-  const nw=scan(r,i=>D.jobs.f[i]===1), rp=scan(r,i=>D.jobs.f[i]===0);
-  const nwB=cr?scan(cr,i=>D.jobs.f[i]===1):null;
-  const sp=scanSpend(r);
-  const months=(r[1]-r[0]+1)/30.44;
-  // Only COMPLETE months. A partial month carries a full fortnight of payroll
-  // against a few days of revenue, which drove gross margin to 9% against 29% for
-  // the full span -- an artefact of the cutoff, not a finding.
-  const lastFull=D.pl.length-1;   // the dataset's final month is partial
-  const pl=D.pl.filter((x,i)=>{
-    if(i>=lastFull)return false;
-    const s=new Date(x.m+'-01'), e=new Date(s.getFullYear(),s.getMonth()+1,0);
-    const si=Math.round((s-DAY0)/864e5), ei=Math.round((e-DAY0)/864e5);
-    return si>=r[0]&&ei<=r[1];});
-  const plRev=pl.reduce((a,x)=>a+x.rev,0), plCogs=pl.reduce((a,x)=>a+x.cogs,0),
-        plOpex=pl.reduce((a,x)=>a+x.opex,0);
-  const net=plRev?(plRev-plCogs-plOpex)/plRev*100:0;
-  const cac=nw.n?sp.v/nw.n:null;
-  const heads=D.dims.tech.filter(t=>t.hire<=r[1]).length;
-
-  const tg=$('div',{class:'temps'});
-  const tile=(k,v,now,was,fmt)=>{
-    const el=$('button',{class:'t',type:'button'});
-    el.append($('div',{class:'k',text:k}));el.append($('div',{class:'v',text:v}));
-    const d=$('div',{class:'d'});
-    if(now!=null&&was){const ch=(now-was)/Math.abs(was)*100;
-      d.append($('span',{class:'dl '+(Math.abs(ch)<1?'flat':ch>0?'up':'dn'),text:pc(ch)}));
-      d.append($('span',{class:'base',text:'vs '+BASELAB[S.cmp]}));}
-    else d.append($('span',{class:'base',text:'no comparison'}));
-    el.append(d);return el;};
-  tg.append(tile('New customers',fm(nw.n),nw.n,nwB?nwB.n:null));
-  tg.append(tile('Acquisition cost',cac?fd(cac):'—',cac,
-    nwB&&cr?(scanSpend(cr).v/Math.max(1,nwB.n)):null));
-  tg.append(tile('Marketing % of revenue',A.rev?(sp.v/A.rev*100).toFixed(1)+'%':'—',null,null));
-  tg.append(tile('Net margin',net.toFixed(1)+'%',null,null));
-  tg.append(tile('Revenue per technician',heads?fk(A.rev/heads/(months/12)):'—',null,null));
-  tg.append(tile('Revenue growth',B&&B.rev?pc((A.rev/B.rev-1)*100):'—',null,null));
-  out.append(tg);
-
-  // cohort curve -- the honest form of LTV
-  const coh=D.cohorts.filter(c=>c.age>=12);
-  const maxLen=Math.min(36,Math.max(...coh.map(c=>c.curve.length)));
-  const avg=[];
-  for(let m=0;m<maxLen;m++){
-    const v=coh.filter(c=>c.curve.length>m).map(c=>c.curve[m]);
-    if(v.length<3)break;
-    avg.push(v.reduce((a,b)=>a+b,0)/v.length);}
-  const marks=[0,6,12,24].filter(m=>m<avg.length);
-  out.append(card('Cumulative revenue per acquired customer',
-    'Observed, not projected. Three years is a truncated window — in this trade the largest lifetime event is a system replacement every decade or so — so this is what has actually been billed, by cohort age.',
-    [lineC([{n:'Per customer, cumulative',v:avg,c:'var(--s6)'}],
-       avg.map((_,i)=>i+' mo'),{fmt:fd,ytick:fd,h:185}),
-     $('div',{class:'lg',html:marks.map(m=>'<div>month '+m+': <b style="font-family:var(--mono)">'+fd(avg[m])+'</b></div>').join('')+
-       (cac?'<div>against an acquisition cost of <b style="font-family:var(--mono)">'+fd(cac)+'</b></div>':'')}),
-     cac&&avg.length>12?$('p',{class:'base',style:'margin:8px 0 0',
-       text:'At month '+(marks.at(-1))+' the ratio of observed revenue to acquisition cost is '+
-         (avg[marks.at(-1)]/cac).toFixed(1)+'×. That is revenue, not margin, and the curve is still climbing — it is a floor, not a lifetime value.'}):null]));
-
-  const g=$('div',{class:'cols'});
-  // CAC by channel -- only paid channels have one
-  const bc=byDim(r,'c',i=>D.jobs.f[i]===1);
-  const rows=D.dims.channel.map((nm,i)=>{
-    const s=sp.byCh.get(i)||{v:0},n=(bc.get(i)||{n:0}).n;
-    return{nm,spend:s.v,n,cac:n&&s.v?s.v/n:null};}).filter(x=>x.cac);
-  g.append(card('Acquisition cost by channel',
-    'Spend over NEW customers — not over jobs, which counts repeat work against the channel that first found them.',
-    meter(rows.sort((a,b)=>a.cac-b.cac).map(x=>({k:x.nm,v:x.cac,
-      sub:fm(x.n)+' new customers from '+fd(x.spend)})))));
-  g.append(card('New against returning',
-    'Where the revenue actually comes from. A healthy base carries most of the service work.',
-    [meter([{k:'First-ever job',v:nw.rev,sub:fm(nw.n)+' jobs'},
-            {k:'Returning customers',v:rp.rev,sub:fm(rp.n)+' jobs'}],{fmt:fk}),
-     $('p',{class:'base',style:'margin:8px 0 0',
-       text:(rp.rev/(nw.rev+rp.rev)*100).toFixed(0)+'% of revenue in this period came from customers already acquired.'})]));
-  out.append(g);
-
-  out.append(card(pl.length?('Profit and loss · '+pl.length+' complete month'+(pl.length>1?'s':'')):'Profit and loss',
-    pl.length?'From the ledger, so it carries field labour in cost of sales and the full overhead — which is why gross margin reads well below the figures in trade blogs that exclude labour. Only whole months are included.':'No complete month falls inside this period. Widen it to see the ledger.',
-    (()=>{
-      const gp=plRev-plCogs;
-      const rowsx=[{k:'Revenue',v:plRev,c:'var(--s1)'},{k:'Cost of sales',v:plCogs,c:'var(--s2)'},
-        {k:'Gross profit',v:gp,c:'var(--s3)'},{k:'Overhead',v:plOpex,c:'var(--s4)'},
-        {k:'Net',v:gp-plOpex,c:'var(--s6)'}];
-      const mt=$('div',{class:'ml'});
-      const mx=Math.max(...rowsx.map(x=>Math.abs(x.v)));
-      rowsx.forEach(x=>{const el=$('div',{class:'mr'});
-        el.append($('span',{text:x.k}));
-        const tr2=$('div',{class:'mt'});
-        tr2.append($('div',{class:'mf',style:'width:'+(Math.abs(x.v)/mx*100).toFixed(1)+'%;background:'+x.c}));
-        el.append(tr2,$('span',{class:'mv',text:fk(x.v)}));mt.append(el);});
-      const sub=$('div',{class:'lg'});
-      sub.append($('div',{html:'gross margin <b style="font-family:var(--mono)">'+(plRev?(gp/plRev*100).toFixed(1):'—')+'%</b>'}));
-      sub.append($('div',{html:'net margin <b style="font-family:var(--mono)">'+net.toFixed(1)+'%</b>'}));
-      sub.append($('div',{html:'overhead <b style="font-family:var(--mono)">'+(plRev?(plOpex/plRev*100).toFixed(1):'—')+'%</b> of revenue'}));
-      return[mt,sub];})()));
-
-  // Margin over the whole arc. A single period's net margin hides the thing that
-  // matters: whether growth is being paid for out of it.
-  const allPl=D.pl.slice(0,-1);
-  const nm=allPl.map(x=>x.rev?(x.rev-x.cogs-x.opex)/x.rev*100:null);
-  const gm=allPl.map(x=>x.rev?(x.rev-x.cogs)/x.rev*100:null);
-  const labs2=allPl.map(x=>{const dd=new Date(x.m+'-01');
-    return MONN[dd.getMonth()]+" '"+String(dd.getFullYear()).slice(2);});
-  const ss2=[{n:'Gross margin',v:gm,c:'var(--s1)'},{n:'Net margin',v:nm,c:'var(--s6)'}];
-  out.append(card('Margin across the whole arc',
-    'Both are percentages, so they share an axis. Shown for the full dataset rather than the selected period, because the trend is the point.',
-    [lineC(ss2,labs2,{zero:false,fmt:v=>v.toFixed(1)+'%',ytick:v=>v.toFixed(0)+'%',h:185}),
-     legend_(ss2),
-     $('p',{class:'base',style:'margin:8px 0 0',
-       text:'Revenue roughly doubled across this period while net margin fell from the low teens toward zero. Revenue per technician went the same way. Growth is being paid for out of the margin, which is the most common way a shop this size gets into trouble.'})]));
-  return out;}};
-
-/* =====================================================================
-   STAGE 1 — THE MACHINE
-   The business drawn as the operations guides describe it: demand comes in,
-   is converted to booked work, delivered, billed and collected, and what is
-   left is profit. Customers who stay feed demand back in; technicians power
-   delivery. Every number sits at the station where it is produced, so a reader
-   who has never seen the product can follow the business left to right.
-   Health is judged against the business's own baseline; published industry
-   figures are shown as a reference with their source and quality, never as a
-   pass/fail target.
-   ===================================================================== */
 const MEMO=new Map();
 const monthRange=mk=>{const s=new Date(mk+'-01T00:00:00'),e=new Date(s.getFullYear(),s.getMonth()+1,0);
   return[Math.round((s-DAY0)/864e5),Math.round((e-DAY0)/864e5)];};
@@ -1173,7 +605,7 @@ function agg(r){
   if(MEMO.has(key))return MEMO.get(key);
   const J=D.jobs,[a,b]=r;
   const o={rev:0,cost:0,n:0,eng:[0,0,0,0],engN:[0,0,0,0],svcRev:0,svcN:0,repRev:0,repN:0,
-    nonCb:0,caused:0,sm:0,smMemb:0,smLead:0,retRev:0,techJobs:0,paidJobs:0,days:b-a+1};
+    nonCb:0,caused:0,sm:0,smMemb:0,smLead:0,retRev:0,newN:0,techJobs:0,paidJobs:0,days:b-a+1};
   const td=new Set(),techs=new Set();
   for(let i=0;i<J.d.length;i++){
     const d=J.d[i]; if(d<a||d>b)continue;
@@ -1186,7 +618,7 @@ function agg(r){
     if(e===0&&!cb&&rv>0){o.svcRev+=rv;o.svcN++;}
     if(e===2&&rv>0){o.repRev+=rv;o.repN++;}
     if((e===0||e===1)&&!cb){o.sm++;o.smMemb+=J.m[i];o.smLead+=J.g[i];}
-    if(!J.f[i])o.retRev+=rv;
+    if(!J.f[i])o.retRev+=rv;else o.newN++;
     const k=J.k[i]; if(k>=0){o.techJobs++;td.add(k*4096+d);techs.add(k);}
     const c=J.c[i]; if(c===0||c===1||c===2||c===5)o.paidJobs++;
   }
@@ -1220,29 +652,29 @@ const ratio=(x,y)=>y?x/y:null;
    why it exists. `ref.bands` hold published figures; `kind` says how far to trust
    them — measured studies versus vendor targets, which run far above averages. */
 const STATIONS=[
-  {id:'attract',no:1,name:'Attract',q:'Is demand coming in, and what does it cost to get?',lens:'demand',lensName:'Demand',
-   plain:'Calls and purchased leads arriving from every channel, and what the marketing behind them costs.'},
-  {id:'convert',no:2,name:'Convert',q:'Are we turning that demand into booked and sold work?',lens:'demand',lensName:'Demand',
-   plain:'The office answers and books; comfort advisors sell replacements. Most lost revenue leaks at these handoffs.'},
-  {id:'deliver',no:3,name:'Deliver',q:'Are we doing the work well, and what kind of work is it?',lens:'delivery',lensName:'Delivery',
-   plain:'Technicians fix, maintain and replace. Four engines share one customer base.'},
-  {id:'paid',no:4,name:'Get paid',q:'Is the work turning into cash?',lens:'cash',lensName:'Cash',
-   plain:'Invoices raised, money collected, and how long customers take to pay.'},
-  {id:'profit',no:5,name:'Profit',q:'What is left after the work is paid for?',lens:'growth',lensName:'Growth',
+  {id:'attract',page:'demand',name:'Demand',q:'Is work coming in, and what does it cost to get?',
+   plain:'Calls and purchased leads arriving from every channel, and the marketing behind them.'},
+  {id:'convert',page:'booking',name:'Booking & sales',q:'Is that demand being booked and sold?',
+   plain:'The office answers and books; comfort advisors sell replacements. Most lost revenue leaks at these hand-offs.'},
+  {id:'deliver',page:'work',name:'The work',q:'Is the work getting done, and done well?',
+   plain:'Technicians fix, maintain and replace. Four kinds of work share one customer base.'},
+  {id:'paid',page:'cash',name:'Cash',q:'Is the work turning into cash?',
+   plain:'Invoices raised, money collected, and how long customers and suppliers take to pay.'},
+  {id:'profit',page:'profit',name:'Profit',q:'What is left once the work is paid for?',
    plain:'Gross margin pays for the office, vans and owner; net margin is what funds growth.'},
-  {id:'keep',no:6,name:'Keep',q:'Are customers staying and coming back?',lens:'customers',lensName:'Customers',
-   plain:'Agreements, repeat work and leads found on service visits. This loop feeds demand back to the start without new marketing.'},
-  {id:'capacity',no:7,name:'Capacity',q:'Do we have the people to do the work, and are they productive?',lens:'delivery',lensName:'Delivery',
-   plain:'Technicians are the scarcest resource. Their output sets the ceiling on everything upstream.'},
+  {id:'keep',page:'customers',name:'Customers',q:'Are customers staying and coming back?',
+   plain:'Agreements, repeat work and replacement leads found on visits. This loop brings work back without new marketing.'},
+  {id:'capacity',page:'team',name:'Team',q:'Is there enough of the team, and is the work landing well?',
+   plain:'Technicians are the scarcest resource in the trade. Their output sets the ceiling on everything upstream.'},
 ];
 const KPI=[
- {id:'calls',st:'attract',label:'Inbound calls',fmt:fm,pol:1,cad:'Daily',owner:'CSR lead',
+ {id:'calls',short:'Inbound calls',st:'attract',label:'Inbound calls',fmt:fm,pol:1,cad:'Daily',owner:'CSR lead',
   calc:o=>o.calls.n,
   what:'Every phone call that reached the business, from any source.',
   why:'Most residential work starts with a phone call. Fewer calls than in the same weeks last year means less work next week.',
   moves:'Weather first, then marketing spend, reviews and the season. Compare against the same weeks last year, never last month: this trade is seasonal.',
   ref:{text:'No useful industry figure: call volume depends on market size. Your own last year is the reference.',kind:'none'}},
- {id:'mkt',st:'attract',label:'Marketing as % of revenue',fmt:pctf,pct:1,pol:0,cad:'Monthly',owner:'Owner',
+ {id:'mkt',short:'Marketing % of revenue',st:'attract',label:'Marketing as % of revenue',fmt:pctf,pct:1,pol:0,cad:'Monthly',owner:'Owner',
   calc:o=>o.rev?o.spend.v/o.rev*100:null,
   what:'Tracked advertising spend (Google Ads, Local Services, Angi, print) divided by job revenue.',
   why:'It is the price of growth. Too low and demand dries up next season; too high and it eats the margin.',
@@ -1250,7 +682,7 @@ const KPI=[
   ref:{bands:[{lo:5,hi:7,k:'typ',lab:'Average ~6%'},{lo:8,hi:12,k:'top',lab:'Growing firms 8–12%'}],
     text:'Average contractor spends about 6% (ACCA/Farmington 2025). Growing firms spend 8–12%, fast growth 12–15% (WebFX, Pipeline). Firms spending 12%+ netted about 9% versus 5% — a correlation, not proof.',kind:'mixed'},
   note:'Only spend that arrives in an ad platform export. Sponsorships, wraps and staff time are not in it.'},
- {id:'cpbj',st:'attract',label:'Cost per booked job',fmt:fd,pol:-1,cad:'Monthly',owner:'Marketing',
+ {id:'cpbj',short:'Cost per booked job',st:'attract',label:'Cost per booked job',fmt:fd,pol:-1,cad:'Monthly',owner:'Marketing',
   calc:o=>ratio(o.spend.v,o.paidJobs),
   what:'Ad spend divided by completed jobs from paid channels.',
   why:'Cost per lead flatters channels that send junk. What matters is what it costs to put a job on the board.',
@@ -1258,14 +690,27 @@ const KPI=[
   ref:{text:'Leads cost $30–$90 each and 25–40% of them close (Contractor Magazine, Aug 2026). Local Services Ads run about $116 per booked job. Measure by booked job, not by lead.',kind:'vendor'},
   note:'Calls are matched to jobs by phone number within a time window; there is no shared key.'},
 
- {id:'missed',st:'convert',label:'Missed-call rate',fmt:pctf,pct:1,pol:-1,cad:'Daily',owner:'CSR lead',
+ {id:'newc',st:'attract',ov:false,label:'New customers',fmt:fm,pol:1,cad:'Monthly',owner:'Owner',
+  calc:o=>o.newN,
+  what:'Customers invoiced for the first time in the period.',
+  why:'Growth needs new customers as well as repeat work. Fewer new customers today means a smaller base to come back later.',
+  moves:'Marketing spend and channel mix, reviews, and how many calls the office books.',
+  ref:{text:'No size-free benchmark. Your own last year is the reference.',kind:'none'}},
+ {id:'cac',st:'attract',ov:false,label:'Acquisition cost per new customer',fmt:fd,pol:-1,cad:'Monthly',owner:'Marketing',
+  calc:o=>o.newN?o.spend.v/o.newN:null,
+  what:'Tracked ad spend divided by new customers.',
+  why:'Cost per booked job counts repeat work too. This is what growth actually costs: spend over customers you did not have before.',
+  moves:'Channel mix, lead quality, booking rate, and how much work the existing base already brings in.',
+  ref:{text:'No reliable published figure for home services.',kind:'none'},
+  note:'All tracked spend is set against new customers; spend that brought repeat work is not separated out.'},
+ {id:'missed',short:'Missed calls',st:'convert',label:'Missed-call rate',fmt:pctf,pct:1,pol:-1,cad:'Daily',owner:'CSR lead',
   calc:o=>o.calls.n?(o.calls.n-o.calls.a)/o.calls.n*100:null,
   what:'Share of inbound calls nobody answered, including those that went to voicemail.',
   why:'A missed call is a lead already paid for. Most callers with a broken system ring the next contractor.',
   moves:'Staffing at peak hours, after-hours cover (answering service or AI agent), and call spikes on hot or cold days.',
   ref:{bands:[{lo:14,hi:27,k:'typ',lab:'Industry misses 14–27%'},{lo:0,hi:10,k:'top',lab:'Target under 10%'}],
     text:'Home-service businesses miss about 27% of inbound calls (Invoca, cited by ServiceTitan); 10–14% of calls come after hours. Guides set under 10% as the working target.',kind:'mixed'}},
- {id:'booked',st:'convert',label:'Booked-call rate',fmt:pctf,pct:1,pol:1,cad:'Daily',owner:'CSR lead',
+ {id:'booked',short:'Calls booked',st:'convert',label:'Booked-call rate',fmt:pctf,pct:1,pol:1,cad:'Daily',owner:'CSR lead',
   calc:o=>o.calls.a?o.calls.b/o.calls.a*100:null,
   what:'Answered calls that ended with an appointment on the board.',
   why:'The single largest lever in the business. Typical shops book under half the calls they pay for; the top quarter book twice that.',
@@ -1273,20 +718,27 @@ const KPI=[
   ref:{bands:[{lo:35,hi:45,k:'typ',lab:'Typical ~42%'},{lo:60,hi:81,k:'top',lab:'Top quartile 60–81%'}],
     text:'ServiceTitan customer data, 2025–26: typical shops book about 42% (South median 35%); the top quartile median is 81%. Their stated target of 90%+ is a vendor goal, not a measured figure.',kind:'measured'},
   note:'Counts calls tagged ‘Booked Appointment’. CSRs skip the tag on some booked calls, so this reads low.'},
- {id:'unc',st:'convert',label:'Bought leads never contacted',fmt:pctf,pct:1,pol:-1,cad:'Daily',owner:'CSR lead',
+ {id:'bookedN',st:'convert',ov:false,label:'Calls booked',fmt:fm,pol:1,cad:'Daily',owner:'CSR lead',
+  calc:o=>o.calls.b,
+  what:'Calls that ended with an appointment on the board: the work that flows from the office to the technicians.',
+  why:'This is the volume the rest of the business runs on. It falls when calls fall or when the office books fewer of them.',
+  moves:'Inbound calls times the booked-call rate.',
+  ref:{text:'No size-free benchmark. Your own last year is the reference.',kind:'none'},
+  note:'Counts calls tagged ‘Booked Appointment’, so it undercounts booked work.'},
+ {id:'unc',short:'Bought leads never called',st:'convert',label:'Bought leads never contacted',fmt:pctf,pct:1,pol:-1,cad:'Daily',owner:'CSR lead',
   calc:o=>o.spend.l?o.spend.u/o.spend.l*100:null,
   what:'Leads bought from Local Services and Angi that nobody called back.',
   why:'Each one is money spent with no chance of a return. It is the cheapest leak to close.',
   moves:'Whether purchased leads land in the same queue the CSRs work, and response time in the first five minutes.',
   ref:{text:'No published figure. The right number is zero.',kind:'none'}},
- {id:'close',st:'convert',label:'Replacement close rate',fmt:pctf,pct:1,pol:1,cad:'Weekly',owner:'Sales manager',
+ {id:'close',short:'Replacement close rate',st:'convert',label:'Replacement close rate',fmt:pctf,pct:1,pol:1,cad:'Weekly',owner:'Sales manager',
   calc:o=>(o.sold+o.dism)?o.sold/(o.sold+o.dism)*100:null,
   what:'Replacement estimates sold, out of those decided in the period. Open estimates are left out.',
   why:'Replacements are few but large: one sale is worth thirty service calls.',
   moves:'Four or more good-better-best options (+10 points), financing on every quote (49% close versus 38% without), and leads set by technicians, which close at 75–85%.',
   ref:{bands:[{lo:38,hi:45,k:'typ',lab:'Typical ~43%'},{lo:60,hi:70,k:'top',lab:'Top advisors 60–70%'}],
     text:'About 43% on average (45% residential, 38% commercial; ACHR News survey). Top comfort advisors close 60–70% (vendor figures).',kind:'mixed'}},
- {id:'rep',st:'convert',label:'Average replacement sale',fmt:fd,pol:1,cad:'Weekly',owner:'Sales manager',
+ {id:'rep',short:'Avg replacement sale',st:'convert',label:'Average replacement sale',fmt:fd,pol:1,cad:'Weekly',owner:'Sales manager',
   calc:o=>o.repN?o.repRev/o.repN:null,
   what:'Revenue per completed replacement or install job.',
   why:'With few sales, the size of each one drives install revenue as much as the count does.',
@@ -1295,13 +747,13 @@ const KPI=[
     text:'$17,040 national average residential replacement invoice in 2025 (ServiceTitan invoice data).',kind:'measured'},
   note:'Includes plumbing replacements (water heaters, repipes) unless Trade is set to HVAC, so it reads below an HVAC-only figure.'},
 
- {id:'jobs',st:'deliver',label:'Jobs completed',fmt:fm,pol:1,cad:'Daily',owner:'Operations',
+ {id:'jobs',short:'Jobs completed',st:'deliver',label:'Jobs completed',fmt:fm,pol:1,cad:'Daily',owner:'Operations',
   calc:o=>o.n,
   what:'Every job marked completed, across all four engines.',
   why:'Volume of delivered work: the bridge between booked demand and revenue.',
   moves:'Bookings, technician count, cancellations and the weather.',
   ref:{text:'No industry figure: depends on size. Your own last year is the reference.',kind:'none'}},
- {id:'ticket',st:'deliver',label:'Average service ticket',fmt:fd,pol:1,cad:'Weekly',owner:'Service manager',
+ {id:'ticket',short:'Avg service ticket',st:'deliver',label:'Average service ticket',fmt:fd,pol:1,cad:'Weekly',owner:'Service manager',
   calc:o=>o.svcN?o.svcRev/o.svcN:null,
   what:'Revenue per paid service or repair visit. Warranty callbacks and $0 visits are left out.',
   why:'With volume capped by technicians, ticket size is how a service department grows revenue without more trucks.',
@@ -1309,7 +761,7 @@ const KPI=[
   ref:{bands:[{lo:422,hi:422,k:'typ',lab:'National average $422'},{lo:375,hi:null,k:'top',lab:'Target ≥$375'}],
     text:'$422 national average service ticket (ACCA/Farmington 2025). ServiceTitan sets ≥$375 as a target and ≥$175 for tune-ups.',kind:'mixed'},
   note:'Includes plumbing service unless Trade is set to HVAC.'},
- {id:'cb',st:'deliver',label:'Callback rate, 30-day',fmt:v=>v==null?'—':v.toFixed(2)+'%',pct:1,pol:-1,cad:'Weekly',owner:'Service manager',
+ {id:'cb',short:'Callbacks, 30-day',st:'deliver',label:'Callback rate, 30-day',fmt:v=>v==null?'—':v.toFixed(2)+'%',pct:1,pol:-1,cad:'Weekly',owner:'Service manager',
   calc:o=>o.nonCb?o.caused/o.nonCb*100:null,
   what:'Jobs that needed a return visit to the same address within 30 days, credited to the job that failed.',
   why:'A callback is unpaid work that takes a slot from paid work, and a customer who starts to doubt you.',
@@ -1318,20 +770,27 @@ const KPI=[
     text:'Typical 3–5% (Simpro, FieldEdge); one vendor puts the median at 8–12%. Under 2% is called elite; ServiceTitan targets 1%.',kind:'vendor'},
   note:'Derived: the source system records the return visit, not which job caused it. Linked by address and date.'},
 
- {id:'inv',st:'paid',label:'Revenue invoiced',fmt:fk,pol:1,cad:'Daily',owner:'GM',
+ {id:'inv',short:'Revenue invoiced',st:'paid',label:'Revenue invoiced',fmt:fk,pol:1,cad:'Daily',owner:'GM',
   calc:o=>o.rev,
   what:'Revenue on completed jobs, from the field system’s invoices.',
   why:'The top line. Read it against last year, because the season moves it more than anything you do.',
   moves:'Jobs completed times average ticket — the drawer splits any change between the two.',
   ref:{text:'Your own last year is the reference.',kind:'none'}},
- {id:'coll',st:'paid',label:'Collected vs invoiced',fmt:pctf,pct:1,pol:1,cad:'Monthly',owner:'Controller',
+ {id:'coll',short:'Collected / invoiced',st:'paid',label:'Collected vs invoiced',fmt:pctf,pct:1,pol:1,cad:'Monthly',owner:'Controller',
   calc:o=>o.billed?o.coll/o.billed*100:null,
   what:'Cash received in whole months, against what was invoiced in them.',
   why:'Profit you have not collected cannot pay wages. Persistently under 100% means receivables are building.',
   moves:'Collecting at the door, deposits on installs, and the share of commercial work on payment terms.',
   ref:{text:'No published figure; over a year it should sit close to 100%.',kind:'none'},
   note:'From payments and invoices, which carry no channel key: the channel filter does not reach this number.'},
- {id:'dso',st:'paid',label:'Days sales outstanding',fmt:v=>v==null?'—':v.toFixed(1)+' days',pol:-1,cad:'Monthly',owner:'Controller',
+ {id:'collAmt',st:'paid',ov:false,label:'Cash collected',fmt:fk,pol:1,cad:'Monthly',owner:'Controller',
+  calc:o=>o.coll,
+  what:'Payments received against invoices, in whole months.',
+  why:'Cash, not revenue, pays wages and suppliers.',
+  moves:'Revenue invoiced, collection at the door, and customers on payment terms.',
+  ref:{text:'Your own last year is the reference.',kind:'none'},
+  note:'Whole months only; carries no channel key, so the channel filter does not reach it.'},
+ {id:'dso',short:'Days to get paid',st:'paid',label:'Days sales outstanding',fmt:v=>v==null?'—':v.toFixed(1)+' days',pol:-1,cad:'Monthly',owner:'Controller',
   calc:o=>o.dso,
   what:'How many days of revenue are sitting unpaid, on a trailing 90-day basis, at the latest month end.',
   why:'Peak-season revenue has to fund the slow months. Cash stuck in receivables cannot.',
@@ -1340,21 +799,21 @@ const KPI=[
     text:'30–45 days is typical for service-heavy shops; project-heavy shops run 75–95 and trades average about 56 (vendor blogs, unverified).',kind:'vendor'},
   note:'Residential customers pay at the door, which is why this runs far below the published range.'},
 
- {id:'gm',st:'profit',label:'Gross margin',fmt:pctf,pct:1,pol:1,cad:'Monthly',owner:'GM / controller',
+ {id:'gm',short:'Gross margin',st:'profit',label:'Gross margin',fmt:pctf,pct:1,pol:1,cad:'Monthly',owner:'GM / controller',
   calc:o=>o.plRev?(o.plRev-o.plCogs)/o.plRev*100:null,
   what:'Revenue less the direct cost of the work: materials, equipment and field labour.',
   why:'It pays for everything else: office, vans, marketing, the owner. Each point lost goes straight off the bottom line.',
   moves:'Price book updates against rising equipment costs, technician productivity, and the mix between service (higher margin) and install.',
   ref:{text:'Published targets of 50–55% blended (service 50–65%, install 40–55%) leave field labour out of cost of sales. This figure includes it, so it reads 15–20 points lower and should not be compared with them.',kind:'none'},
   note:'From the ledger, whole months only.'},
- {id:'oh',st:'profit',label:'Overhead as % of revenue',fmt:pctf,pct:1,pol:-1,cad:'Monthly',owner:'Owner',
+ {id:'oh',short:'Overhead % of revenue',st:'profit',label:'Overhead as % of revenue',fmt:pctf,pct:1,pol:-1,cad:'Monthly',owner:'Owner',
   calc:o=>o.plRev?o.plOpex/o.plRev*100:null,
   what:'Office wages, rent, vehicles, insurance, software, marketing and fees, as a share of revenue.',
   why:'Overhead grows in steps (a new manager, a new van) while revenue grows smoothly. Watch it when hiring.',
   moves:'Hiring ahead of revenue, fleet size, and marketing spend.',
   ref:{bands:[{lo:30,hi:45,k:'typ',lab:'Typical 30–45%'},{lo:25,hi:35,k:'top',lab:'Target 25–35%'}],
     text:'30–45% of revenue is typical (ServiceTitan); 25–35% is the target (Simpro).',kind:'vendor'}},
- {id:'net',st:'profit',label:'Net margin',fmt:pctf,pct:1,pol:1,cad:'Monthly',owner:'Owner',
+ {id:'net',short:'Net margin',st:'profit',label:'Net margin',fmt:pctf,pct:1,pol:1,cad:'Monthly',owner:'Owner',
   calc:o=>o.plRev?(o.plRev-o.plCogs-o.plOpex)/o.plRev*100:null,
   what:'What is left of each revenue dollar after every cost.',
   why:'It funds trucks, hires and a cash reserve, and sets what the business is worth to a buyer.',
@@ -1363,28 +822,28 @@ const KPI=[
     text:'The average contractor nets about 6% (ACCA/Farmington 2025, 1,000+ contractors). 10% is what sustainable growth needs; vendors call 10–20% healthy.',kind:'measured'},
   note:'From the ledger, whole months only.'},
 
- {id:'active',st:'keep',label:'Active agreements',fmt:fm,pol:1,cad:'Monthly',owner:'Operations',
+ {id:'active',short:'Active agreements',st:'keep',label:'Active agreements',fmt:fm,pol:1,cad:'Monthly',owner:'Operations',
   calc:o=>o.active,
   what:'Maintenance agreements in force at the end of the period.',
   why:'Recurring revenue that fills the shoulder seasons, and the customers most likely to call you rather than a competitor. Buyers pay 0.5–2.5 turns more for it.',
   moves:'Agreements sold on visits (below), renewals, and cancellations.',
   ref:{text:'No size-free benchmark. A rule of thumb is 40–80 agreements per service technician.',kind:'vendor'},
   note:'A level, not a flow: it is read at the period end and never added up.'},
- {id:'attach',st:'keep',label:'Agreements sold on visits',fmt:pctf,pct:1,pol:1,cad:'Weekly',owner:'Service manager',
+ {id:'attach',short:'Agreements sold on visits',st:'keep',label:'Agreements sold on visits',fmt:pctf,pct:1,pol:1,cad:'Weekly',owner:'Service manager',
   calc:o=>o.sm?o.smMemb/o.sm*100:null,
   what:'Share of service and maintenance visits where the customer signed an agreement.',
   why:'Every visit is a chance to turn a one-off customer into a recurring one.',
   moves:'Offering it on every call, technician spiffs, and the price of the plan.',
   ref:{bands:[{lo:30,hi:null,k:'top',lab:'Target ≥30% of calls'}],
     text:'ServiceTitan sets ≥30% of service calls as the target. No measured average is published.',kind:'vendor'}},
- {id:'renew',st:'keep',label:'Agreement renewal rate',fmt:pctf,pct:1,pol:1,cad:'Monthly',owner:'Operations',
+ {id:'renew',short:'Agreement renewals',st:'keep',label:'Agreement renewal rate',fmt:pctf,pct:1,pol:1,cad:'Monthly',owner:'Operations',
   calc:o=>o.due?o.ren/o.due*100:null,
   what:'Agreements that came due in the period and were renewed.',
   why:'Renewals are cheaper than new sales. Low renewal means members do not feel the value between visits.',
   moves:'Whether both tune-ups were actually done, reminders before expiry, and auto-renewal.',
   ref:{bands:[{lo:70,hi:75,k:'typ',lab:'Median 70–75%'},{lo:85,hi:null,k:'top',lab:'Top 85%+'}],
     text:'70–75% median, 85%+ for top performers (Oxmaint, ACHR News; secondary sources, unverified).',kind:'vendor'}},
- {id:'leads',st:'keep',label:'Replacement leads set by techs',fmt:pctf,pct:1,pol:1,cad:'Weekly',owner:'Service manager',
+ {id:'leads',short:'Replacement leads set by techs',st:'keep',label:'Replacement leads set by techs',fmt:pctf,pct:1,pol:1,cad:'Weekly',owner:'Service manager',
   calc:o=>o.sm?o.smLead/o.sm*100:null,
   what:'Service and maintenance visits followed within 30 days by a replacement estimate at the same address.',
   why:'Technicians see aging systems first. Leads they set close at 75–85%, against 25–35% for marketing leads.',
@@ -1392,20 +851,20 @@ const KPI=[
   ref:{bands:[{lo:20,hi:null,k:'top',lab:'Target: leads on ≥20% of calls'}],
     text:'ServiceTitan targets a lead on at least 1 in 10 service calls and 1 in 18 maintenance calls; other guides say ≥20%. No measured average.',kind:'vendor'},
   note:'Derived: no field links an estimate to the visit that found it. Linked by address within 30 days.'},
- {id:'ret',st:'keep',label:'Revenue from returning customers',fmt:pctf,pct:1,pol:1,cad:'Monthly',owner:'Owner',
+ {id:'ret',short:'Returning-customer revenue',st:'keep',label:'Revenue from returning customers',fmt:pctf,pct:1,pol:1,cad:'Monthly',owner:'Owner',
   calc:o=>o.rev?o.retRev/o.rev*100:null,
   what:'Share of job revenue from customers who had been invoiced before.',
   why:'Work that comes back without marketing is the cheapest revenue the business has.',
   moves:'Agreements, service quality, and staying in touch between visits.',
   ref:{text:'No published figure.',kind:'none'}},
 
- {id:'techs',st:'capacity',label:'Technicians working',fmt:fm,pol:0,cad:'Monthly',owner:'GM',
+ {id:'techs',short:'Technicians working',st:'capacity',label:'Technicians working',fmt:fm,pol:0,cad:'Monthly',owner:'GM',
   calc:o=>o.techs,
   what:'Technicians who completed at least one job in the period.',
   why:'The ceiling on everything upstream: booked work with nobody to do it becomes a backlog, then a lost customer.',
   moves:'Hiring, turnover (about 16% a year in the trade) and seasonal overtime.',
   ref:{text:'Industry tech turnover is about 16% a year; about 30% of techs are over 55.',kind:'measured'}},
- {id:'rpt',st:'capacity',label:'Revenue per technician',fmt:fk,pol:1,cad:'Monthly',owner:'GM',
+ {id:'rpt',short:'Revenue per technician',st:'capacity',label:'Revenue per technician',fmt:fk,pol:1,cad:'Monthly',owner:'GM',
   calc:o=>o.techs?o.rev/o.techs/(o.days/365):null,
   what:'Job revenue per working technician, annualised.',
   why:'The truest productivity number. When headcount grows faster than revenue per head, margin falls even as revenue rises.',
@@ -1413,7 +872,7 @@ const KPI=[
   ref:{bands:[{lo:130000,hi:250000,k:'typ',lab:'Typical $130–250k'},{lo:180000,hi:280000,k:'top',lab:'Service top $180–280k'}],
     text:'$130–250k a year typical; $180–280k for strong service technicians (Simpro, Oxmaint). A rule of thumb is billing about 5× total compensation.',kind:'vendor'},
   note:'Short periods carry the season with them: a summer quarter annualises high, a spring quarter low.'},
- {id:'jpd',st:'capacity',label:'Jobs per technician per day',fmt:v=>v==null?'—':v.toFixed(2),pol:0,cad:'Weekly',owner:'Dispatch',
+ {id:'jpd',short:'Jobs per tech per day',st:'capacity',label:'Jobs per technician per day',fmt:v=>v==null?'—':v.toFixed(2),pol:0,cad:'Weekly',owner:'Dispatch',
   calc:o=>o.techDays?o.techJobs/o.techDays:null,
   what:'Completed jobs per day a technician worked.',
   why:'Too few and the truck is idle; too many and callbacks and resignations follow.',
@@ -1444,16 +903,6 @@ function deltaText(m,now,was){
   if(m.pct)return(now-was>=0?'+':'')+(now-was).toFixed(m.id==='cb'?2:1)+' pts';
   return was?pc((now-was)/Math.abs(was)*100):null;
 }
-function stationStatus(st,E){
-  const ms=KPI.filter(m=>m.st===st.id&&m.pol!==0);
-  const w=ms.filter(m=>E.v[m.id].j==='worse').length,g=ms.filter(m=>E.v[m.id].j==='better').length;
-  if(!E.B)return{k:'steady',t:'No comparison'};
-  if(w&&g)return{k:'mixed',t:`${w} slipping · ${g} improving`};
-  if(w>g)return{k:'worse',t:`Slipping on ${w} of ${ms.length}`};
-  if(g>w)return{k:'better',t:`Improving on ${g} of ${ms.length}`};
-  return{k:'steady',t:'Holding steady'};
-}
-
 /* reference bar: published bands, last year (hollow), now (solid) on one scale */
 function refBar(m,now,was){
   const bands=(m.ref&&m.ref.bands)||[];
@@ -1475,266 +924,395 @@ function refBar(m,now,was){
   el.addEventListener('pointerleave',tipOff);
   return el;
 }
-function kpiCell(m,E){
+/* ---------------- metric presentation ---------------- */
+function tipFor(m,x){
+  const bands=(m.ref&&m.ref.bands)||[];
+  return `<div style="font-weight:650;margin-bottom:3px">${m.label}</div>
+    <div style="color:var(--ink-2);margin-bottom:5px">${m.what}</div>
+    <div class="r"><span>Now</span><b>${m.fmt(x.now)}</b></div>`+
+    (x.was!=null?`<div class="r"><span>${BASELAB[S.cmp]}</span><b>${m.fmt(x.was)}</b></div>`:'')+
+    (bands.length?`<div style="margin-top:5px;color:var(--ink-3)">${bands.map(b=>b.lab).join(' · ')}</div>`:'');
+}
+function hover(el,html){el.addEventListener('pointerenter',e=>tipAt(e,html()));
+  el.addEventListener('pointermove',e=>tipAt(e,html()));el.addEventListener('pointerleave',tipOff);}
+function kpiTile(m,E){
   const x=E.v[m.id];
-  const b=$('button',{class:'k1',type:'button'});
+  const b=$('div',{class:'k1'});
   b.append($('div',{class:'kl',html:`${m.label}<span>${m.cad}</span>`}));
   b.append($('div',{class:'kv',text:m.fmt(x.now)}));
   const d=$('div',{class:'kd'});const dt=deltaText(m,x.now,x.was);
-  if(dt){d.append($('span',{class:'dl '+x.j,text:dt}),$('span',{class:'base',text:'vs '+(S.cmp==='year'?'last year':'prior period')}));}
+  if(dt)d.append($('span',{class:'dl '+x.j,text:dt}),$('span',{class:'base',text:'vs '+(S.cmp==='year'?'last year':'prior period')}));
   else d.append($('span',{class:'base',text:E.B?'no comparable figure':'no comparison selected'}));
   b.append(d);
   const rb=refBar(m,x.now,x.was);if(rb)b.append(rb);
   const lab=(m.ref&&m.ref.bands||[]).map(z=>z.lab).join(' · ');
   if(lab)b.append($('div',{class:'rf',text:lab}));
-  b.addEventListener('click',()=>explainKPI(m));
+  b.append($('div',{class:'rf',text:'Watched by: '+m.owner}));
   return b;
 }
+const MONLAB=mk=>{const d=new Date(mk+'-01T00:00:00');return MONN[d.getMonth()]+" '"+String(d.getFullYear()).slice(2);};
+function monthly(m){
+  const mons=D.pl.slice(0,-1).map(p=>p.m);
+  return{labs:mons.map(MONLAB),vals:mons.map(mk=>m.calc(agg(monthRange(mk))))};
+}
+function trendChart(m){
+  const{labs,vals}=monthly(m);
+  const ser=[{n:m.label,v:vals,c:'var(--s1)'}];
+  (m.ref&&m.ref.bands||[]).filter(b=>b.k==='typ').forEach(b=>{
+    ser.push({n:b.lab,v:vals.map(()=>b.lo),c:'var(--dim)',dash:'4 4'});
+    if(b.hi!=null&&b.hi!==b.lo)ser.push({n:'',v:vals.map(()=>b.hi),c:'var(--dim)',dash:'4 4'});});
+  const c=$('div',{class:'tc'});
+  c.append($('div',{class:'tct',text:m.label}));
+  c.append(lineC(ser,labs,{zero:false,fmt:m.fmt,ytick:m.fmt,h:150,w:430,l:62}));
+  if(ser.length>1)c.append($('div',{class:'lg',html:'<div><i style="background:var(--dim)"></i>dashed: '+ser[1].n+'</div>'}));
+  return c;
+}
+const KINDLAB={measured:'Measured study',vendor:'Vendor or secondary figure',mixed:'Measured and vendor figures',none:'No benchmark'};
+function aboutCard(st){
+  const w=$('div',{class:'about'});
+  KPI.filter(m=>m.st===st.id).forEach(m=>{
+    const t=$('div',{class:'teach'});
+    t.append($('h4',{text:m.label}));
+    t.append($('p',{html:`<b>What it is.</b> ${m.what}`}));
+    t.append($('p',{html:`<b>Why it matters.</b> ${m.why}`}));
+    t.append($('p',{html:`<b>What moves it.</b> ${m.moves}`}));
+    t.append($('p',{html:`<b>What good looks like.</b> <span class="kind ${m.ref.kind==='mixed'?'vendor':m.ref.kind}">${KINDLAB[m.ref.kind]}</span>${m.ref.text}`}));
+    if(m.note)t.append($('p',{html:`<b>How it is computed here.</b> ${m.note}`}));
+    t.append($('p',{class:'base',text:`Reviewed ${m.cad.toLowerCase()} · watched by: ${m.owner}`}));
+    w.append(t);});
+  return card('About these measures','What each number means, and what the published figures say. Colours follow this business’s own history, not the published figures: vendor targets often run far above what most shops achieve.',w);
+}
 
-/* ---------- the story: what state is the business in ---------- */
-function story(E){
+/* ---------------- the overview: one picture of the business ---------------- */
+function headline(E){
   const rv=E.v.inv,nt=E.v.net;
-  const box=$('div',{class:'story'});
   let lead;
   if(E.B&&rv.was){
     const g=(rv.now/rv.was-1)*100;
     lead=`Revenue is <b>${g>=0?'up':'down'} ${Math.abs(g).toFixed(0)}%</b> on the ${BASELAB[S.cmp]}`;
     if(nt.now!=null&&nt.was!=null){
-      const same=Math.abs(nt.now-nt.was)<1;
-      const contra=(g>0)!==(nt.now>nt.was);
-      lead+=same?`, and net margin is holding at <b>${pctf(nt.now)}</b>.`:
-        `${contra?', but':', and'} net margin ${nt.now>nt.was?'rose':'fell'} from <b>${pctf(nt.was)}</b> to <b>${pctf(nt.now)}</b>.`;
+      lead+=Math.abs(nt.now-nt.was)<1?`, and net margin is holding at <b>${pctf(nt.now)}</b>.`:
+        `${(g>0)!==(nt.now>nt.was)?', but':', and'} net margin ${nt.now>nt.was?'rose':'fell'} from <b>${pctf(nt.was)}</b> to <b>${pctf(nt.now)}</b>.`;
     } else lead+='.';
-  } else lead=`Revenue is <b>${fk(rv.now)}</b> for the period. Pick a comparison to see how the machine is moving.`;
-  box.append($('p',{class:'lead',html:lead}));
-  if(E.B){
-    const ranked=KPI.filter(m=>m.pol!==0&&E.v[m.id].j!=='steady'&&m.id!=='inv'&&m.id!=='net')
-      .map(m=>({m,...E.v[m.id]}));
-    const worse=ranked.filter(x=>x.j==='worse').sort((a,b)=>a.rel-b.rel).slice(0,3);
-    const better=ranked.filter(x=>x.j==='better').sort((a,b)=>b.rel-a.rel).slice(0,2);
-    const ul=$('ul');
-    const li=(x)=>{const st=STATIONS.find(s=>s.id===x.m.st);
-      const l=$('li');l.append($('span',{class:'dot '+x.j}));
-      const bt=$('button',{type:'button',html:`<b style="color:var(--ink);font-weight:600">${st.name}:</b> ${x.m.label.toLowerCase()} ${
-        x.now>x.was?'rose':'fell'} from ${x.m.fmt(x.was)} to ${x.m.fmt(x.now)}`});
-      bt.addEventListener('click',()=>explainKPI(x.m));l.append(bt);ul.append(l);};
-    worse.forEach(li);better.forEach(li);
-    if(!worse.length&&!better.length)ul.append($('li',{text:'Nothing moved far from last year. That is worth knowing too.'}));
-    box.append(ul);
-  }
-  box.append($('p',{class:'how',text:'Read the map left to right: demand comes in, is converted to booked work, delivered, billed and collected; what is left is profit. Customers who stay feed demand back in, and technicians power delivery. Every number is judged against this business’s own '+
-    (S.cmp==='year'?'last year':'recent past')+'; published industry figures are shown beside it for reference.'}));
-  return box;
+  } else lead=`Revenue is <b>${fk(rv.now)}</b> for the period.`;
+  return lead;
 }
-
-/* ---------- the map: one picture of the whole machine ---------- */
-function machineMap(E){
-  const A=E.A,v=E.v;
-  const W=1000,H=318,bw=150,gap=62.5,top=16,bh=112,y2=200,h2=100;
-  const bx=i=>i*(bw+gap);
-  const col={worse:'var(--crit)',better:'var(--good)',steady:'var(--rule)',mixed:'var(--warn)'};
-  const head={attract:['calls',v.calls.now,fm],convert:['booked',v.booked.now,pctf],deliver:['jobs',v.jobs.now,fm],
-    paid:['invoiced',v.inv.now,fk],profit:['net margin',v.net.now,pctf],keep:['active agreements',v.active.now,fm],
-    capacity:['revenue / tech',v.rpt.now,fk]};
-  const box=(st,x,y,w,h)=>{const s=stationStatus(st,E),[hl,hv,hf]=head[st.id];
-    return `<g class="bx" data-st="${st.id}" tabindex="0" role="button" aria-label="${st.name}: ${s.t}">
-      <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="11" fill="var(--panel)" stroke="${col[s.k]}" stroke-width="${s.k==='steady'?1:2}"/>
-      <text x="${x+13}" y="${y+23}" font-size="11" fill="var(--ink-3)" font-weight="600">${st.no}</text>
-      <text x="${x+27}" y="${y+23}" font-size="14" fill="var(--ink)" font-weight="680">${st.name}</text>
-      <text x="${x+13}" y="${y+40}" font-size="10.5" fill="${s.k==='steady'?'var(--ink-3)':col[s.k]}" font-weight="600">${s.t}</text>
-      <text x="${x+13}" y="${y+h-26}" font-size="21" fill="var(--ink)" font-weight="600" font-family="var(--mono)" letter-spacing="-.5">${hf(hv)}</text>
-      <text x="${x+13}" y="${y+h-11}" font-size="10.5" fill="var(--ink-3)">${hl}</text></g>`;};
-  const arr=(x1,y1,x2,y2,lab1,lab2,anchor)=>{
-    const ang=Math.atan2(y2-y1,x2-x1),hx=x2-7*Math.cos(ang),hy=y2-7*Math.sin(ang);
-    const p1=[hx-4*Math.sin(ang),hy+4*Math.cos(ang)],p2=[hx+4*Math.sin(ang),hy-4*Math.cos(ang)];
-    let s=`<line x1="${x1}" y1="${y1}" x2="${hx}" y2="${hy}" stroke="var(--ink-3)" stroke-width="1.5"/>
-      <path d="M${x2} ${y2}L${p1[0]} ${p1[1]}L${p2[0]} ${p2[1]}Z" fill="var(--ink-3)"/>`;
-    return s;};
-  const lab=(x,y,a,b,anchor='middle')=>`<text x="${x}" y="${y}" font-size="11" text-anchor="${anchor}" fill="var(--ink)" font-family="var(--mono)" font-weight="600">${a}</text>
-      <text x="${x}" y="${y+13}" font-size="10" text-anchor="${anchor}" fill="var(--ink-3)">${b}</text>`;
-  const ST=Object.fromEntries(STATIONS.map(s=>[s.id,s]));
-  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="The business as a machine">`;
-  const order=['attract','convert','deliver','paid','profit'];
-  order.forEach((k,i)=>{s+=box(ST[k],bx(i),top,bw,bh);});
-  const flows=[[fm(A.calls.n),'calls in'],[fm(A.calls.b),'booked'],[fk(A.rev),'invoiced'],[fk(A.coll||A.billed),'collected']];
-  flows.forEach(([a,b],i)=>{const x1=bx(i)+bw+4,x2=bx(i+1)-4,ym=top+bh/2;
-    s+=arr(x1,ym,x2,ym)+lab((x1+x2)/2,ym-22,a,b);});
-  // Keep spans under Attract and Convert; it loops back into Attract
-  s+=box(ST.keep,0,y2,bw*2+gap,h2);
-  s+=arr(bw*0.5,y2-4,bw*0.5,top+bh+4)+lab(bw*0.5+8,top+bh+30,pctf(v.ret.now),'from returning customers','start');
-  // Deliver feeds Keep: visits sell agreements and find replacements
-  const dx=bx(2)+30;
-  s+=`<path d="M${dx} ${top+bh+4} L${dx} ${y2-26} L${bw*2+gap-40} ${y2-26} L${bw*2+gap-40} ${y2-6}" fill="none" stroke="var(--ink-3)" stroke-width="1.5"/>
-      <path d="M${bw*2+gap-40} ${y2-1}L${bw*2+gap-44} ${y2-8}L${bw*2+gap-36} ${y2-8}Z" fill="var(--ink-3)"/>`;
-  s+=`<text x="${dx+6}" y="${y2-32}" font-size="10" fill="var(--ink-3)">visits sell agreements, find replacements</text>`;
-  // Capacity under Deliver, powering it
-  s+=box(ST.capacity,bx(2),y2,bw,h2);
-  s+=arr(bx(2)+bw-30,y2-4,bx(2)+bw-30,top+bh+4)+lab(bx(2)+bw-24,y2-14,fm(v.techs.now),'technicians','start');
-  // the trust box: how far the picture can be taken at face value
-  const od=D.odd,tx=bx(3),tw=bw*2+gap;
-  s+=`<g class="bx" data-st="trust" role="button" tabindex="0"><rect x="${tx}" y="${y2}" width="${tw}" height="${h2}" rx="11" fill="var(--sunk)" stroke="var(--rule)" stroke-dasharray="4 3"/>
-    <text x="${tx+13}" y="${y2+23}" font-size="13" fill="var(--ink-2)" font-weight="650">How far to trust this picture</text>
-    <text x="${tx+13}" y="${y2+44}" font-size="11" fill="var(--ink-3)">Field system and ledger revenue differ by ${((D.recon.fsm-D.recon.qb)/D.recon.fsm*100).toFixed(1)}%</text>
-    <text x="${tx+13}" y="${y2+61}" font-size="11" fill="var(--ink-3)">${fm(od.uninvoiced.n)} jobs completed but never invoiced</text>
-    <text x="${tx+13}" y="${y2+78}" font-size="11" fill="var(--ink-3)">${fm(od.notech.n)} invoices with no technician · calls matched to jobs by phone</text></g>`;
-  s+='</svg>';
-  const w=$('div',{class:'map',html:s});
-  w.querySelectorAll('.bx').forEach(g=>{const go=()=>{const id=g.dataset.st;
-      if(id==='trust'){show('signals');return;}
-      document.getElementById('st-'+id)?.scrollIntoView({behavior:'smooth',block:'start'});};
-    g.addEventListener('click',go);g.addEventListener('keydown',e=>{if(e.key==='Enter')go();});});
-  return w;
+function topMovers(E){
+  if(!E.B)return new Set();
+  const r=KPI.filter(m=>m.pol!==0&&m.ov!==false&&E.v[m.id].j!=='steady'&&m.id!=='inv'&&m.id!=='net')
+    .map(m=>({id:m.id,a:Math.abs(E.v[m.id].rel)})).sort((a,b)=>b.a-a.a).slice(0,5);
+  return new Set(r.map(x=>x.id));
 }
-
-/* ---------- Stage 2 → Stage 1: investigations pinned to the map ---------- */
-let PINS=[];
-try{PINS=JSON.parse(localStorage.getItem('ri-pins')||'[]');}catch(e){PINS=[];}
-const savePins=()=>{try{localStorage.setItem('ri-pins',JSON.stringify(PINS));}catch(e){}};
-const PIN_ST={c:'attract',j:'deliver',k:'capacity',b:'profit'};
-function pinRows(st,E){
-  const ps=PINS.filter(p=>PIN_ST[p.dim]===st.id);
-  if(!ps.length)return null;
-  const w=$('div',{class:'watch'});
-  w.append($('div',{class:'lbl',text:'Watching — pinned from an investigation'}));
-  ps.forEach(p=>{const f=i=>D.jobs[p.dim][i]===p.k;
-    const a=scan(E.r,f),b=E.cr?scan(E.cr,f):null;
-    const row=$('div',{class:'w1'});
-    row.append($('span',{text:`${p.name} · ${p.label.toLowerCase()} revenue`}));
-    row.append($('span',{class:'mv',text:fk(a.rev)}));
-    if(b&&b.rev){const ch=(a.rev/b.rev-1)*100;row.append($('span',{class:'dl '+(ch>=0?'up':'dn'),text:pc(ch)}));}
-    const x=$('button',{type:'button','aria-label':'Stop watching',text:'×'});
-    x.addEventListener('click',()=>{PINS=PINS.filter(q=>!(q.dim===p.dim&&q.k===p.k));savePins();show(S.view);});
-    row.append(x);w.append(row);});
-  return w;
+function ovRow(m,E,hot){
+  const x=E.v[m.id],dt=deltaText(m,x.now,x.was);
+  const r=$('div',{class:'or'+(hot.has(m.id)?' hot '+x.j:'')});
+  r.append($('span',{class:'ol',text:m.short||m.label}));
+  r.append($('span',{class:'ov2'},[$('b',{text:m.fmt(x.now)}),dt?$('span',{class:'od '+x.j,text:dt}):null]));
+  hover(r,()=>tipFor(m,x));
+  return r;
 }
-
-/* ---------- a station, in detail ---------- */
-function station(st,E){
-  const sec=$('section',{class:'st',id:'st-'+st.id});
-  const s=stationStatus(st,E);
-  const h=$('header');
-  h.append($('div',{class:'no',text:st.no}));
-  h.append($('div',{},[$('h3',{text:st.name+' — '+st.q}),$('p',{class:'q',text:st.plain})]));
-  h.append($('div',{class:'stat '+s.k},[$('span',{class:'dot '+s.k}),$('span',{text:s.t})]));
-  const ln=$('button',{class:'lens',type:'button',text:`Investigate in ${st.lensName} →`});
-  ln.addEventListener('click',()=>show(st.lens));h.append(ln);
-  sec.append(h);
-  const pr=pinRows(st,E);if(pr)sec.append(pr);
-  const kp=$('div',{class:'kp'});
-  if(st.id==='deliver')kp.append(engineMix(E));
-  KPI.filter(m=>m.st===st.id).forEach(m=>kp.append(kpiCell(m,E)));
-  sec.append(kp);
-  return sec;
-}
-function engineMix(E){
-  const A=E.A,B=E.B,names=D.dims.engine,cols=['var(--s1)','var(--s3)','var(--s2)','var(--s4)'];
-  const w=$('div',{class:'mix'});
-  w.append($('div',{class:'kl',style:'font-size:12px;font-weight:600;color:var(--ink-2)',
-    text:'The four engines — what kind of work the revenue comes from'}));
+function engineMini(E){
+  const A=E.A,names=['Service','Maint.','Replace','Comm.'],cols=['var(--s1)','var(--s3)','var(--s2)','var(--s4)'];
+  const w=$('div',{class:'em'});
+  w.append($('span',{class:'ol',text:'Revenue by kind of work'}));
   const bar=$('div',{class:'mixbar'});
-  A.eng.forEach((v,i)=>{if(!v)return;const it=$('i',{style:`width:${(v/A.rev*100).toFixed(2)}%;background:${cols[i]}`});
-    it.addEventListener('pointerenter',e=>tipAt(e,`<div style="font-weight:600">${names[i]}</div>
-      <div class="r"><span>Revenue</span><b>${fk(v)}</b></div><div class="r"><span>Jobs</span><b>${fm(A.engN[i])}</b></div>
-      ${B&&B.eng[i]?`<div class="r"><span>vs ${BASELAB[S.cmp]}</span><b>${pc((v/B.eng[i]-1)*100)}</b></div>`:''}`));
-    it.addEventListener('pointerleave',tipOff);bar.append(it);});
+  A.eng.forEach((v,i)=>{if(v)bar.append($('i',{style:`width:${(v/A.rev*100).toFixed(2)}%;background:${cols[i]}`}));});
   w.append(bar);
-  w.append($('div',{class:'lg',html:A.eng.map((v,i)=>`<div><i style="background:${cols[i]}"></i>${names[i]} <b style="font-family:var(--mono)">${
-    (v/A.rev*100).toFixed(0)}%</b>${B&&B.eng[i]?` <span class="${v>=B.eng[i]?'up':'dn'}" style="font-family:var(--mono)">${pc((v/B.eng[i]-1)*100)}</span>`:''}</div>`).join('')}));
-  w.append($('p',{class:'base',style:'margin:6px 0 0',
-    text:'Service is the daily cash engine; maintenance fills slow seasons and finds replacements; replacement is few jobs with large tickets; commercial is steadier, lower-margin work on payment terms.'}));
+  w.append($('div',{class:'eml',html:A.eng.map((v,i)=>`<span><i style="background:${cols[i]}"></i>${names[i]} ${(v/A.rev*100).toFixed(0)}%</span>`).join('')}));
+  hover(w,()=>`<div style="font-weight:650;margin-bottom:3px">Four kinds of work, one customer base</div>`+
+    D.dims.engine.map((n,i)=>`<div class="r"><span>${n}</span><b>${fk(A.eng[i])}${E.B&&E.B.eng[i]?' · '+pc((A.eng[i]/E.B.eng[i]-1)*100):''}</b></div>`).join(''));
   return w;
 }
-
-/* ---------- the review rhythm: the scorecard, as a habit ---------- */
-function rhythm(E){
-  const w=$('div',{class:'rhythm'});
-  [['Daily','The morning huddle','Yesterday and month-to-date: did the phones get answered and booked, and did the work get done?'],
-   ['Weekly','The coaching review','By technician and advisor: tickets, close rates, callbacks, agreements and leads.'],
-   ['Monthly','The business review','The ledger by month against the same month last year: margin, overhead, cash and the customer base.']]
-  .forEach(([cad,t,p])=>{const c=$('div');c.append($('h4',{text:cad+' · '+t}),$('p',{text:p}));
-    KPI.filter(m=>m.cad===cad).forEach(m=>{const x=E.v[m.id];
-      const b=$('button',{type:'button'});
-      b.append($('span',{class:'dot '+x.j}),$('span',{text:m.label}),$('span',{class:'mv',text:m.fmt(x.now)}));
-      b.append($('span',{class:'base',style:'min-width:70px;text-align:right',text:m.owner}));
-      b.addEventListener('click',()=>explainKPI(m));c.append(b);});
-    w.append(c);});
-  return card('The review rhythm','The same numbers, arranged by who looks at them and how often. This is the scorecard contractor guides recommend for a shop past $3M.',w);
+function stBlock(st,E,hot,wide){
+  const b=$('section',{class:'sb'+(wide?' wide':'')});
+  b.append($('h3',{text:st.name}));
+  b.append($('p',{class:'sq',text:st.q}));
+  const rows=$('div',{class:'rows'});
+  if(st.id==='deliver')rows.append(engineMini(E));
+  KPI.filter(m=>m.st===st.id&&m.ov!==false).forEach(m=>rows.append(ovRow(m,E,hot)));
+  b.append(rows);
+  const mo=$('button',{class:'more',type:'button',text:`More in ${st.name} →`});
+  mo.addEventListener('click',()=>show(st.page));b.append(mo);
+  return b;
 }
-
-/* ---------- explaining one metric: the teaching panel ---------- */
-function explainKPI(m){
-  const E=evalAll(),x=E.v[m.id],st=STATIONS.find(s=>s.id===m.st);
-  drc.replaceChildren();
-  drc.append($('h3',{text:m.label}));
-  drc.append($('div',{class:'sub',text:`Station ${st.no}, ${st.name} · reviewed ${m.cad.toLowerCase()} · usual owner: ${m.owner}`}));
-  const s0=$('section');s0.append($('h4',{text:'Now'}));
-  s0.append($('div',{html:`<div style="display:flex;gap:18px;flex-wrap:wrap;align-items:baseline">
-    <div><div class="lbl">${fmtDay(E.r[0])} – ${fmtDay(E.r[1])}</div><div style="font-family:var(--mono);font-size:22px;font-weight:600">${m.fmt(x.now)}</div></div>
-    ${x.was!=null?`<div><div class="lbl">${BASELAB[S.cmp]}</div><div style="font-family:var(--mono);font-size:22px;font-weight:600;color:var(--ink-3)">${m.fmt(x.was)}</div></div>
-    <div><div class="lbl">change</div><div class="dl" style="font-size:22px;color:${x.j==='worse'?'var(--crit)':x.j==='better'?'var(--good)':'var(--ink-3)'}">${deltaText(m,x.now,x.was)||'—'}</div></div>`:''}</div>`}));
-  const rb=refBar(m,x.now,x.was);if(rb){rb.style.marginTop='10px';s0.append(rb);}
-  drc.append(s0);
-  // the whole arc, monthly, with the published range drawn as reference lines
-  const mons=D.pl.slice(0,-1).map(p=>p.m);
-  const vals=mons.map(mk=>m.calc(agg(monthRange(mk))));
-  const labs=mons.map(mk=>{const d=new Date(mk+'-01T00:00:00');return MONN[d.getMonth()]+" '"+String(d.getFullYear()).slice(2);});
-  const ser=[{n:m.label,v:vals,c:'var(--s1)'}];
-  (m.ref&&m.ref.bands||[]).filter(b=>b.k==='typ').forEach(b=>{
-    ser.push({n:b.lab,v:vals.map(()=>b.lo),c:'var(--dim)',dash:'4 4'});
-    if(b.hi!=null&&b.hi!==b.lo)ser.push({n:'',v:vals.map(()=>b.hi),c:'var(--dim)',dash:'4 4'});});
-  const s1=$('section');s1.append($('h4',{text:'Month by month, whole dataset'}));
-  s1.append(lineC(ser,labs,{zero:false,fmt:m.fmt,ytick:m.fmt,h:165,l:58}));
-  s1.append(legend_(ser.filter(z=>z.n)));
-  drc.append(s1);
-  const t=$('section',{class:'teach'});
-  t.append($('h4',{text:'What it is'}),$('p',{text:m.what}));
-  t.append($('h4',{text:'Why it matters'}),$('p',{text:m.why}));
-  t.append($('h4',{text:'What moves it'}),$('p',{text:m.moves}));
-  const kindLab={measured:'Measured study',vendor:'Vendor or secondary figure',mixed:'Measured and vendor figures',none:'No benchmark'};
-  t.append($('h4',{text:'What good looks like'}),
-    $('p',{html:`<span class="kind ${m.ref.kind==='mixed'?'vendor':m.ref.kind}">${kindLab[m.ref.kind]}</span>${m.ref.text}`}));
-  if(m.ref.kind!=='none')t.append($('p',{class:'base',style:'margin-top:-2px',
-    text:'Colours on the map follow this business’s own history, not these figures. Vendor targets often run far above what most shops actually achieve.'}));
-  drc.append(t);
-  if(m.note){const s2=$('section');s2.append($('h4',{text:'How it is computed here'}));
-    s2.append($('div',{class:'prov',text:m.note}));drc.append(s2);}
-  const s3=$('section');s3.append($('h4',{text:'Go deeper'}));
-  const br=$('div',{class:'btnrow'});
-  const b1=$('button',{class:'btn pri',type:'button',text:`Investigate in ${st.lensName} →`});
-  b1.addEventListener('click',()=>{closeDr();show(st.lens);});br.append(b1);
-  if(['inv','jobs','ticket'].includes(m.id)){const b2=$('button',{class:'btn',type:'button',text:'Split the change by channel, line and technician'});
-    b2.addEventListener('click',()=>explainMetric(m.id==='inv'?'rev':m.id==='jobs'?'jobs':'ticket'));br.append(b2);}
-  s3.append(br);drc.append(s3);
-  dr.classList.add('on');scrim.classList.add('on');dr.scrollTop=0;
+function flowArrow(val,cap){
+  return $('div',{class:'fl'},[$('b',{text:val}),$('span',{text:cap}),$('i',{'aria-hidden':'true'})]);
 }
+V.overview={t:'Overview',build(){
+  const E=evalAll(),A=E.A,v=E.v,hot=topMovers(E);
+  const ST=Object.fromEntries(STATIONS.map(s=>[s.id,s]));
+  const box=$('div',{class:'ov'});
+  box.append($('p',{class:'ovh',html:headline(E)}));
+  const g=$('div',{class:'ovg'});
+  g.append(stBlock(ST.attract,E,hot),flowArrow(fm(A.calls.n),'calls'),
+    stBlock(ST.convert,E,hot),flowArrow(fm(A.calls.b),'booked'),
+    stBlock(ST.deliver,E,hot),flowArrow(fk(A.rev),'invoiced'),
+    stBlock(ST.paid,E,hot),flowArrow(fk(A.coll||A.billed),'collected'),
+    stBlock(ST.profit,E,hot));
+  g.append($('div',{class:'cn',style:'grid-column:1/4',html:`<i>↑</i><span><b>${pctf(v.ret.now)}</b> of revenue comes back from returning customers</span>`}));
+  g.append($('div',{class:'cn cn2',style:'grid-column:4/7',html:`<span><i>↙</i>visits sell agreements and set replacement leads</span><span><i>↑</i><b>${fm(v.techs.now)}</b> technicians</span>`}));
+  const cu=stBlock(ST.keep,E,hot,true);cu.style.gridColumn='1/4';g.append(cu);
+  const tm=stBlock(ST.capacity,E,hot);tm.style.gridColumn='5/6';g.append(tm);
+  // data health: how far the picture can be taken at face value
+  const od=D.odd,dh=$('section',{class:'sb dh wide'});dh.style.gridColumn='7/10';
+  dh.append($('h3',{text:'Data health'}),$('p',{class:'sq',text:'How far to trust this picture'}));
+  const rows=$('div',{class:'rows'});
+  [['Ledger vs field revenue',((D.recon.fsm-D.recon.qb)/D.recon.fsm*100).toFixed(1)+'% apart','Revenue in the field system and in the ledger differ, mostly sales tax, deferred agreements and refunds.'],
+   ['Jobs never invoiced',fm(od.uninvoiced.n),'Completed jobs with no invoice. Warranty work and unsold estimate visits are excluded.'],
+   ['Invoices without a tech',fm(od.notech.n),'Revenue that cannot be credited to any technician.'],
+   ['Likely duplicate customers',fm(od.duplicate_customers.n),'Same name and street, recorded twice.']]
+  .forEach(([k,val,t])=>{const r=$('div',{class:'or'});r.append($('span',{class:'ol',text:k}),$('span',{class:'ov2'},[$('b',{text:val})]));
+    hover(r,()=>`<div style="font-weight:650;margin-bottom:3px">${k}</div><div style="color:var(--ink-2)">${t}</div>`);rows.append(r);});
+  dh.append(rows);
+  const mo=$('button',{class:'more',type:'button',text:'More in Data health →'});
+  mo.addEventListener('click',()=>show('health'));dh.append(mo);
+  g.append(dh);
+  box.append(g);
+  box.append($('p',{class:'ovf',html:`Work flows left to right; customers who come back and the team underneath feed it. Each number is compared with the ${BASELAB[S.cmp]}: <span class="better">green</span> is better, <span class="worse">red</span> is worse, and the five largest moves are marked at the edge. Hover any number for what it means and what good looks like.`}));
+  return box;}};
 
-V.machine={t:'The business',build(){
-  const out=$('div',{class:'grid',style:'gap:12px'});
+/* ---------------- station pages: everything on the overview, and more ---------------- */
+function stationPage(st,extra){return{t:st.name,build(){
+  const out=$('div',{class:'grid'});
   const E=evalAll();
-  out.append(story(E));
-  out.append(card('The machine','Each box is a station in the business. Its border turns red or green when it moved against '+
-    (S.cmp==='year'?'last year':'the comparison')+'. Click a box to jump to it.',machineMap(E)));
-  STATIONS.forEach(st=>out.append(station(st,E)));
-  out.append(rhythm(E));
+  out.append($('p',{class:'pq',html:`<b>${st.q}</b> ${st.plain}`}));
+  if(st.id==='deliver')out.append(card('Revenue by kind of work','The four engines share one customer base: service is the daily cash engine, maintenance fills slow seasons and finds replacements, replacement is few jobs with large tickets, commercial is steadier work on payment terms.',engineCard(E)));
+  const kp=$('div',{class:'kp kpw'});
+  KPI.filter(m=>m.st===st.id).forEach(m=>kp.append(kpiTile(m,E)));
+  out.append(kp);
+  if(extra)extra(out,E);
+  const tg=$('div',{class:'tgrid'});
+  KPI.filter(m=>m.st===st.id).forEach(m=>tg.append(trendChart(m)));
+  out.append(card('Month by month','Every month in the dataset, whatever period is selected above. Dashed lines mark the typical published range where one exists.',tg));
+  out.append(aboutCard(st));
+  return out;}};}
+function engineCard(E){
+  const A=E.A,B=E.B,cols=['var(--s1)','var(--s3)','var(--s2)','var(--s4)'];
+  const w=$('div');
+  w.append(meter(D.dims.engine.map((n,i)=>({k:n,v:A.eng[i],c:cols[i],
+    sub:`<div class="r"><span>Share of revenue</span><b>${(A.eng[i]/A.rev*100).toFixed(1)}%</b></div><div class="r"><span>Jobs</span><b>${fm(A.engN[i])}</b></div>`+
+      (B&&B.eng[i]?`<div class="r"><span>vs ${BASELAB[S.cmp]}</span><b>${pc((A.eng[i]/B.eng[i]-1)*100)}</b></div>`:'')})),{fmt:fk}));
+  const mons=D.pl.slice(0,-1).map(p=>p.m);
+  const ser=D.dims.engine.map((n,i)=>({n,c:cols[i],v:mons.map(mk=>agg(monthRange(mk)).eng[i])}));
+  w.append($('div',{style:'height:12px'}),lineC(ser,mons.map(MONLAB),{fmt:fk,ytick:fk,h:180}),legend_(ser));
+  return w;
+}
+function chTable(rows,cols){
+  const tw=$('div',{class:'tw'}),tb=$('table');
+  tb.innerHTML='<thead><tr>'+cols.map(c=>`<th>${c}</th>`).join('')+'</tr></thead>';
+  const tbd=$('tbody');rows.forEach(r=>{const tr=$('tr');tr.innerHTML=r;tbd.append(tr);});
+  tb.append(tbd);tw.append(tb);return tw;
+}
+function channelRows(r){
+  const sp=scanSpend(r),ca=scanCalls(r),jb=byDim(r,'c'),nb=byDim(r,'c',i=>D.jobs.f[i]===1);
+  return D.dims.channel.map((nm,i)=>{
+    const s=sp.byCh.get(i)||{v:0,l:0,u:0},c=ca.byCh.get(i)||{n:0,a:0,b:0},j=jb.get(i)||{rev:0,n:0},nw=(nb.get(i)||{n:0}).n;
+    const leads=s.l||c.n;
+    return{i,nm,spend:s.v,leads,unc:s.u,calls:c.n,ans:c.a,booked:c.b,jobs:j.n,rev:j.rev,nw,
+      cpl:leads&&s.v?s.v/leads:null,cpbj:j.n&&s.v?s.v/j.n:null,cac:nw&&s.v?s.v/nw:null};
+  }).filter(x=>x.leads||x.rev);
+}
+const PAGES={};
+PAGES.attract=(out,E)=>{
+  const rows=channelRows(E.r),paid=rows.filter(x=>x.spend>0);
+  const g=$('div',{class:'cols'});
+  g.append(card('Cost per booked job, by channel','Lower is better. Spend over completed jobs from the channel.',
+    meter([...paid].filter(x=>x.cpbj).sort((a,b)=>a.cpbj-b.cpbj).map(x=>({k:x.nm,v:x.cpbj,sub:fm(x.jobs)+' jobs from '+fd(x.spend)})))));
+  g.append(card('Cost per lead, by channel','The same channels ranked by lead cost. The order differs from the chart beside it: cheap leads are not cheap jobs.',
+    meter([...paid].filter(x=>x.cpl).sort((a,b)=>a.cpl-b.cpl).map(x=>({k:x.nm,v:x.cpl,sub:fm(x.leads)+' leads'})),{fmt:v=>'$'+v.toFixed(2)})));
+  g.append(card('Acquisition cost, by channel','Spend over NEW customers only. Repeat work is not counted against the channel that first found the customer.',
+    meter(paid.filter(x=>x.cac).sort((a,b)=>a.cac-b.cac).map(x=>({k:x.nm,v:x.cac,sub:fm(x.nw)+' new customers'})))));
+  out.append(g);
+  out.append(card('Every channel',null,chTable(rows.sort((a,b)=>b.rev-a.rev).map(x=>
+    `<td>${x.nm}</td><td>${x.spend?fd(x.spend):'—'}</td><td>${fm(x.leads)}</td><td>${fm(x.jobs)}</td><td>${fm(x.nw)}</td><td>${fk(x.rev)}</td>
+     <td>${x.cpl?'$'+x.cpl.toFixed(2):'—'}</td><td>${x.cpbj?fd(x.cpbj):'—'}</td><td>${x.cac?fd(x.cac):'—'}</td><td>${x.spend?(x.rev/x.spend).toFixed(1)+'×':'—'}</td>`),
+    ['Channel','Spend','Leads','Jobs','New cust.','Revenue','Cost/lead','Cost/job','Acq. cost','Return'])));
+};
+PAGES.convert=(out,E)=>{
+  const rows=channelRows(E.r);
+  const g=$('div',{class:'cols'});
+  g.append(card('Booked-call rate, by channel','Answered calls that were booked. Channels that send ready-to-buy callers book higher.',
+    meter(rows.filter(x=>x.ans>=20).sort((a,b)=>b.booked/b.ans-a.booked/a.ans).map(x=>({k:x.nm,v:x.booked/x.ans*100,
+      sub:fm(x.booked)+' of '+fm(x.ans)+' answered calls'})),{fmt:v=>v.toFixed(1)+'%'})));
+  g.append(card('Missed-call rate, by channel','Calls nobody answered. A missed call from a paid channel is money already spent.',
+    meter(rows.filter(x=>x.calls>=20).sort((a,b)=>(b.calls-b.ans)/b.calls-(a.calls-a.ans)/a.calls).map(x=>({k:x.nm,v:(x.calls-x.ans)/x.calls*100,c:'var(--serious)',
+      sub:fm(x.calls-x.ans)+' of '+fm(x.calls)+' calls'})),{fmt:v=>v.toFixed(1)+'%'})));
+  if(rows.some(x=>x.unc))g.append(card('Bought leads never contacted, by channel','Each one is a lead paid for with no attempt to win it.',
+    meter(rows.filter(x=>x.unc).map(x=>({k:x.nm,v:x.unc/x.leads*100,c:'var(--serious)',sub:fm(x.unc)+' of '+fm(x.leads)+' purchased leads'})),{fmt:v=>v.toFixed(0)+'%'})));
+  // the replacement pipeline: estimates still waiting for a decision at the period end
+  const Es=D.est,end=E.r[1];let on=0,ov=0,ag=[0,0,0,0];
+  for(let i=0;i<Es.d.length;i++){if(Es.d[i]>end)continue;
+    const open=Es.dec[i]<0||Es.dec[i]>end;if(!open||Es.s[i]===2&&Es.dec[i]<=end)continue;
+    on++;ov+=Es.a[i];const age=end-Es.d[i];ag[age<=14?0:age<=30?1:age<=60?2:3]+=Es.a[i];}
+  g.append(card('Replacement estimates waiting for a decision',`${fm(on)} estimates worth ${fk(ov)} at ${fmtDay(end)}, by age. Old estimates rarely close; they need a follow-up call or closing out.`,
+    meter(['Under 2 weeks','2–4 weeks','1–2 months','Over 2 months'].map((k,i)=>({k,v:ag[i],c:['var(--s1)','var(--seq-3)','var(--warn)','var(--serious)'][i]})),{fmt:fk})));
+  out.append(g);
+};
+PAGES.deliver=(out,E)=>{
+  const r=E.r,cr=E.cr,gr=S.grn==='auto'?autoGrain(r):S.grn;
+  const ser=series(r,gr),labs=ser.map(([k])=>gr==='month'?fmtMon(k):fmtDay(k));
+  const S1=[{n:'Revenue',v:ser.map(([,v])=>v.rev),c:'var(--s1)'}];
+  if(cr)S1.push({n:BASELAB[S.cmp],v:series(cr,gr).map(([,v])=>v.rev).slice(0,ser.length),c:'var(--dim)',dash:'5 4'});
+  out.append(card(`Revenue by ${gr}, selected period`,'Comparison dashed. One axis: both are dollars.',[lineC(S1,labs,{fmt:fk,ytick:fk}),legend_(S1)]));
+  const bj=byDim(r,'j');
+  out.append(card('Revenue by job type','The selected period. Job types renamed in the price book appear as separate rows.',
+    meter([...bj.entries()].sort((a,b)=>b[1].rev-a[1].rev).slice(0,14).map(([k,x])=>({k:D.dims.jobtype[k],v:x.rev,
+      sub:`<div class="r"><span>Jobs</span><b>${fm(x.n)}</b></div><div class="r"><span>Average ticket</span><b>${fd(x.ticket)}</b></div>`})),{fmt:fk})));
+};
+PAGES.paid=(out,E)=>cashExtras(out);
+PAGES.profit=(out,E)=>{
+  const P=monthsIn(D.pl,E.r,3),pl=P.rows;
+  const plRev=pl.reduce((a,x)=>a+x.rev,0),plCogs=pl.reduce((a,x)=>a+x.cogs,0),plOpex=pl.reduce((a,x)=>a+x.opex,0),gp=plRev-plCogs;
+  const rowsx=[{k:'Revenue',v:plRev,c:'var(--s1)'},{k:'Cost of sales',v:plCogs,c:'var(--s2)'},{k:'Gross profit',v:gp,c:'var(--s3)'},
+    {k:'Overhead',v:plOpex,c:'var(--s4)'},{k:'Net',v:gp-plOpex,c:'var(--s6)'}];
+  const mx=Math.max(...rowsx.map(x=>Math.abs(x.v))),mt=$('div',{class:'ml'});
+  rowsx.forEach(x=>{const el=$('div',{class:'mr'});el.append($('span',{text:x.k}));
+    const t=$('div',{class:'mt'});t.append($('div',{class:'mf',style:`width:${(Math.abs(x.v)/mx*100).toFixed(1)}%;background:${x.c}`}));
+    el.append(t,$('span',{class:'mv',text:fk(x.v)}));mt.append(el);});
+  out.append(card(`Profit and loss · ${pl.length} whole month${pl.length>1?'s':''}${P.fb?' ending in the period':''}`,
+    'From the ledger, so field labour sits in cost of sales and all overhead is included.',mt));
+  const allPl=D.pl.slice(0,-1);
+  const ss=[{n:'Gross margin',v:allPl.map(x=>x.rev?(x.rev-x.cogs)/x.rev*100:null),c:'var(--s1)'},
+            {n:'Net margin',v:allPl.map(x=>x.rev?(x.rev-x.cogs-x.opex)/x.rev*100:null),c:'var(--s6)'}];
+  out.append(card('Margin across the whole dataset','Both are percentages, so they share an axis.',
+    [lineC(ss,allPl.map(x=>MONLAB(x.m)),{zero:false,fmt:pctf,ytick:v=>v.toFixed(0)+'%',h:185}),legend_(ss)]));
+  const rs=[{n:'Revenue',v:allPl.map(x=>x.rev),c:'var(--s1)'},{n:'Cost of sales',v:allPl.map(x=>x.cogs),c:'var(--s2)'},{n:'Overhead',v:allPl.map(x=>x.opex),c:'var(--s4)'}];
+  out.append(card('Revenue and costs by month','All three in dollars on one axis. Overhead grows in steps; revenue moves with the season.',
+    [lineC(rs,allPl.map(x=>MONLAB(x.m)),{fmt:fk,ytick:fk,h:185}),legend_(rs)]));
+  // margin by line from job costing (price book), not the ledger
+  const bl=byDim(E.r,'l');
+  out.append(card('Gross margin by line, from job costing','From the field system’s price-book costs, which carry materials but not labour, so it reads well above the ledger figure.',
+    meter([0,1].map(k=>({k:k?'Install':'Service',v:(bl.get(k)||{margin:0}).margin,sub:fk((bl.get(k)||{rev:0}).rev)+' revenue'})),{fmt:v=>v.toFixed(1)+'%'})));
+};
+PAGES.keep=(out,E)=>{
+  const r=E.r,M=D.memb;
+  let active=0;const pts=[];
+  for(let i=0;i<M.d.length;i++){if(M.s[i]===0)active++;else if(M.s[i]===1)active--;pts.push([M.d[i],active]);}
+  const step=Math.max(1,Math.floor(pts.length/120)),thin=pts.filter((_,i)=>i%step===0);
+  out.append(card('Active agreements, whole dataset','A level, read at a point in time: it is never added up.',
+    lineC([{n:'Active agreements',v:thin.map(p=>p[1]),c:'var(--s6)'}],thin.map(p=>fmtMon(p[0])),{h:175})));
+  const g=$('div',{class:'cols'});
+  const coh=new Map();
+  for(let i=0;i<M.d.length;i++){if(M.s[i]!==1)continue;const c=M.c[i];if(c<0)continue;
+    const d=dayOf(c),key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+    let o=coh.get(key);if(!o){o=[0,0];coh.set(key,o);}o[0]++;if(M.e[i]===1)o[1]++;}
+  g.append(card('Renewal rate by the month the agreement was sold','Cohorts with at least 8 agreements that came due.',
+    meter([...coh.entries()].filter(([,v])=>v[0]>=8).sort().map(([k,v])=>({k:MONLAB(k),v:v[1]/v[0]*100,sub:v[1]+' of '+v[0]+' renewed'})),{fmt:v=>v.toFixed(0)+'%'})));
+  const nw=scan(r,i=>D.jobs.f[i]===1),rp=scan(r,i=>D.jobs.f[i]===0);
+  g.append(card('New against returning customers','Revenue in the selected period, by whether the customer had been invoiced before.',
+    meter([{k:'First-ever job',v:nw.rev,sub:fm(nw.n)+' jobs'},{k:'Returning customers',v:rp.rev,sub:fm(rp.n)+' jobs'}],{fmt:fk})));
+  const wm=scan(r,i=>D.jobs.m[i]===1),wo=scan(r,i=>D.jobs.m[i]===0);
+  g.append(card('Ticket on visits that sold an agreement','Average ticket, selected period.',
+    meter([{k:'Sold an agreement',v:wm.ticket,sub:fm(wm.n)+' jobs'},{k:'Did not',v:wo.ticket,sub:fm(wo.n)+' jobs'}])));
+  out.append(g);
+  const cs=D.cohorts.filter(c=>c.age>=12),maxLen=Math.min(36,Math.max(...cs.map(c=>c.curve.length))),avg=[];
+  for(let m=0;m<maxLen;m++){const v=cs.filter(c=>c.curve.length>m).map(c=>c.curve[m]);if(v.length<3)break;avg.push(v.reduce((a,b)=>a+b,0)/v.length);}
+  const cac=E.v.cac.now;
+  out.append(card('Cumulative revenue per new customer','Observed, not projected: what customers have actually been billed, by months since their first job. Three years misses most replacements, so this is a floor, not a lifetime value.',
+    [lineC([{n:'Revenue per customer, cumulative',v:avg,c:'var(--s6)'}],avg.map((_,i)=>i+' mo'),{fmt:fd,ytick:fd,h:180}),
+     $('div',{class:'lg',html:[0,6,12,24].filter(m=>m<avg.length).map(m=>'<div>month '+m+': <b style="font-family:var(--mono)">'+fd(avg[m])+'</b></div>').join('')+
+       (cac?'<div>acquisition cost this period: <b style="font-family:var(--mono)">'+fd(cac)+'</b></div>':'')})]));
+};
+PAGES.capacity=(out,E)=>{
+  const r=E.r,J=D.jobs,[a,b]=r,t=new Map();
+  for(let i=0;i<J.d.length;i++){const d=J.d[i];if(d<a||d>b)continue;const k=J.k[i];if(k<0)continue;
+    if(S.trade>=0&&J.t[i]!==S.trade)continue;if(S.bu>=0&&J.b[i]!==S.bu)continue;if(S.ch>=0&&J.c[i]!==S.ch)continue;
+    let o=t.get(k);if(!o){o={k,n:0,rev:0,nonCb:0,caused:0,sm:0,memb:0,lead:0,days:new Set()};t.set(k,o);}
+    o.n++;o.rev+=J.r[i];o.days.add(d);
+    if(!J.v[i]){o.nonCb++;o.caused+=J.q[i];}
+    if((J.e[i]===0||J.e[i]===1)&&!J.v[i]){o.sm++;o.memb+=J.m[i];o.lead+=J.g[i];}}
+  const rows=[...t.values()].filter(x=>x.n>=8).map(x=>({...x,name:D.dims.tech[x.k]?.name||'—',role:D.dims.tech[x.k]?.role||'',
+    hire:D.dims.tech[x.k]?.hire??0,ticket:x.rev/x.n,jpd:x.n/x.days.size}));
+  if(!rows.length){out.append($('p',{class:'base',text:'No technician activity in this period.'}));return;}
+  const tickets=rows.map(x=>x.ticket),srt=[...tickets].sort((p,q)=>p-q),med=srt[Math.floor(srt.length/2)];
+  const tw=$('div',{class:'tw'}),tb=$('table');
+  tb.innerHTML='<thead><tr><th>Technician</th><th>Role</th><th>Jobs</th><th>Jobs/day</th><th>Revenue</th><th>Avg ticket</th><th style="min-width:110px">ticket vs team</th><th>Callbacks</th><th>Agreements</th><th>Leads set</th><th>Tenure</th></tr></thead>';
+  const tbd=$('tbody');
+  rows.sort((p,q)=>q.rev-p.rev).forEach(x=>{const tr=$('tr');tr.style.cursor='default';
+    const wk=Math.round((b-x.hire)/7),cbr=x.nonCb?x.caused/x.nonCb*100:0;
+    tr.innerHTML=`<td>${x.name}</td><td style="font-family:var(--sans);color:var(--ink-3)">${x.role}</td><td>${fm(x.n)}</td><td>${x.jpd.toFixed(2)}</td><td>${fk(x.rev)}</td><td>${fd(x.ticket)}</td>`;
+    const td=$('td');td.append(distStrip(tickets,x.ticket,fd));tr.append(td);
+    tr.append($('td',{html:`<span class="pill ${cbr>4?'w':'g'}">${cbr.toFixed(1)}%</span>`}));
+    tr.append($('td',{text:x.sm?(x.memb/x.sm*100).toFixed(0)+'%':'—'}),$('td',{text:x.sm?(x.lead/x.sm*100).toFixed(1)+'%':'—'}));
+    tr.append($('td',{text:wk<16?wk+' wk':wk<78?Math.round(wk/4.3)+' mo':Math.floor(wk/52)+' yr'}));
+    tbd.append(tr);});
+  tb.append(tbd);tw.append(tb);
+  out.append(card('Every technician',`Median ticket ${fd(med)} across ${rows.length} technicians with 8+ jobs. Callbacks are credited to the job that failed; agreements and leads are shares of their service and maintenance visits.`,tw));
+  const bands=[[0,4,'0–4 wk'],[4,8,'4–8 wk'],[8,16,'8–16 wk'],[16,52,'16–52 wk'],[52,999,'1 yr+']];
+  const ba=bands.map(([lo,hi,lab])=>{let rev=0,n=0;
+    for(let i=0;i<J.d.length;i++){const d=J.d[i];if(d<a||d>b)continue;const k=J.k[i];if(k<0)continue;
+      if(S.trade>=0&&J.t[i]!==S.trade)continue;if(S.bu>=0&&J.b[i]!==S.bu)continue;
+      const wk=(d-(D.dims.tech[k]?.hire??0))/7;if(wk<lo||wk>=hi)continue;rev+=J.r[i];n++;}
+    return{lab,v:n?rev/n:0,n};});
+  out.append(card('Average ticket by time since hire','New technicians run lower tickets while they learn the price book. Bands keep their natural order.',
+    [lineC([{n:'Average ticket',v:ba.map(x=>x.v),c:'var(--s2)'}],ba.map(x=>x.lab),{fmt:fd,ytick:fd,h:170}),
+     $('div',{class:'lg',html:ba.map(x=>`<div>${x.lab}: ${fm(x.n)} jobs</div>`).join('')})]));
+};
+STATIONS.forEach(st=>{V[st.page]=stationPage(st,PAGES[st.id]);});
+
+/* ---------------- what changed: segments that moved apart from the business ---------------- */
+V.changed={t:'What changed',build(){
+  const out=$('div',{class:'grid'});
+  const hs=highlights();
+  if(!S.cmp||S.cmp==='none'){out.append($('p',{class:'base',text:'Pick a comparison to see what changed.'}));return out;}
+  const r=range(S.per),A=scan(r),B=scan(cmpRange(r,S.cmp)),overall=B.rev?(A.rev/B.rev-1)*100:0;
+  const hl=$('div',{class:'hl'});
+  if(!hs.length)hl.append($('p',{class:'base',style:'margin:4px 0',text:'Nothing moved far from the business as a whole. That is worth knowing too.'}));
+  hs.forEach(h=>{const row=$('div',{class:'hr',style:'cursor:default'});const up=h.d>=0;
+    row.append($('div',{class:'ic',style:`background:color-mix(in srgb,var(${up?'--good':'--crit'}) 15%,transparent);color:var(${up?'--good':'--crit'})`,text:up?'▲':'▼'}));
+    const vol=(h.n[1]-h.n[0])*h.tick[0],price=(h.tick[1]-h.tick[0])*h.n[0];
+    const tx=$('div',{class:'tx'});tx.append($('b',{text:h.name}));
+    tx.append($('span',{text:`${h.label} · ${pc(h.p*100)} against the business’s ${pc(overall)} · mostly ${Math.abs(vol)>Math.abs(price)?'more or fewer jobs':'ticket size'}`}));
+    row.append(tx,$('div',{class:'amt',html:`${fk(h.d)}<small>revenue moved</small>`}));hl.append(row);});
+  out.append(card('Moved far more than the business as a whole',`The business moved ${pc(overall)} against the ${BASELAB[S.cmp]}. These channels, job types, technicians and units moved at least 15 points further, ranked by revenue moved.`,hl));
+  return out;}};
+
+/* ---------------- data health ---------------- */
+V.health={t:'Data health',build(){
+  const out=$('div',{class:'grid'}),od=D.odd;
+  out.append($('p',{class:'pq',html:'<b>How far can these numbers be trusted?</b> Records that do not fit the pattern, and the places where the systems disagree. None of it is a task; it changes how much weight the other pages deserve.'}));
+  const mm=D.recon.monthly;
+  const ss=[{n:'Field system invoiced',v:mm.map(x=>x.fsm),c:'var(--s1)'},{n:'Ledger income',v:mm.map(x=>x.qb),c:'var(--s3)'}];
+  out.append(card('Field system against the ledger',`Across the whole dataset the two differ by ${((D.recon.fsm-D.recon.qb)/D.recon.fsm*100).toFixed(1)}%. Sales tax, deferred agreement revenue and refunds account for most of it.`,
+    [lineC(ss,mm.map(x=>MONLAB(x.m)),{fmt:fk,ytick:fk,h:175}),legend_(ss)]));
+  const mk=(title,sub,o,cols,fmtRow)=>card(title,sub,[
+    $('div',{style:'display:flex;gap:16px;flex-wrap:wrap;margin-bottom:9px'},[
+      $('div',{html:`<div class="lbl">records</div><div class="mv" style="font-size:17px">${fm(o.n)}</div>`}),
+      o.value!=null?$('div',{html:`<div class="lbl">value involved</div><div class="mv" style="font-size:17px">${fk(o.value)}</div>`}):null]),
+    o.rows&&o.rows.length?chTable(o.rows.slice(0,12).map(fmtRow),cols):null]);
+  out.append(mk('Completed but never invoiced','Warranty work and unsold estimate visits are excluded: those are uninvoiced by design.',
+    od.uninvoiced,['Job','Scheduled','Unit','Type'],x=>`<td>${x.job}</td><td>${fmtDay(x.d)}</td><td>${x.bu}</td><td>${x.type}</td>`));
+  out.append(mk('Invoices with no technician on any line','Revenue by technician silently loses these. Agreement-only invoices are excluded.',
+    od.notech,['Invoice','Date','Amount'],x=>`<td>${x.inv}</td><td>${fmtDay(x.d)}</td><td>${fd(x.amt)}</td>`));
+  const g=$('div',{class:'cols'});
+  g.append(mk('In payroll, not in the technician list','A join on names drops these people and their labour cost with them.',od.payroll_unmatched,['Name'],x=>`<td>${x.name}</td>`));
+  g.append(mk('Job types first seen recently','A new type usually means the price book was edited, not that new work appeared.',od.new_job_types,['Type','First seen'],x=>`<td>${x.type}</td><td>${x.first}</td>`));
+  g.append(mk('Names that differ between systems','The same person spelled differently in payroll and the field system.',od.payroll_namediff,['Name'],x=>`<td>${x.name}</td>`));
+  g.append(mk('Likely duplicate customers','Matched on name and street, not on name alone.',od.duplicate_customers,[],()=>''));
+  out.append(g);
+  out.append(card('Equipment fields that get skipped','A technician creates the record and fills the easy fields. With serial numbers at half, replacement targeting by equipment age is not reliable on this data.',
+    meter(D.completeness.map(c=>({k:c.field,v:c.pct})),{fmt:v=>v+'%'})));
   return out;}};
 
 /* ---------------- shell ---------------- */
-const ORDER=['machine','pulse','demand','delivery','money','cash','customers','growth','signals'];
-const GROUPS=[['1 · Monitor',['machine']],['2 · Investigate',['pulse','demand','delivery','money','cash','customers','growth','signals']]];
+const MENU=['overview','changed','demand','booking','work','cash','profit','customers','team','health'];
 const rail=document.getElementById('rail'),main=document.getElementById('main');
 function show(k){
-  if(!V[k])k='machine';
-  S.view=k;tipOff();closeDr();
+  if(!V[k])k='overview';
+  S.view=k;tipOff();
   rail.querySelectorAll('.nav').forEach(b=>b.setAttribute('aria-current',String(b.dataset.k===k)));
   const r=range(S.per);
   main.replaceChildren();
   const h=$('div',{class:'vh'});
   h.append($('h2',{text:V[k].t}));
-  h.append($('span',{text:fmtDay(r[0])+' - '+fmtDay(r[1])}));
+  h.append($('span',{text:fmtDay(r[0])+' – '+fmtDay(r[1])+(S.cmp!=='none'?' · vs '+BASELAB[S.cmp]:'')}));
+  if(k!=='overview'){const bk=$('button',{class:'lens',type:'button',text:'← Overview'});
+    bk.addEventListener('click',()=>show('overview'));h.append(bk);}
   main.append(h);
   try{main.append(V[k].build());}
-  catch(e){main.append($('p',{class:'base',text:'Could not render this view: '+e.message}));}
+  catch(e){main.append($('p',{class:'base',text:'Could not render this view: '+e.message}));console.error(e);}
   if(location.hash.slice(1)!==k)history.replaceState(null,'','#'+k);
+  scrollTo(0,0);
 }
 function opt(sel,items,val,on){
   sel.replaceChildren();
@@ -1753,11 +1331,9 @@ function chips(){
 let syncSelects=()=>{};
 function boot(){
   DAY0=new Date(D.span.d0+'T00:00:00');
-  GROUPS.forEach(([g,ks])=>{rail.append($('div',{class:'rg',text:g}));
-    ks.forEach(k=>{const b=$('button',{class:'nav','data-k':k,type:'button',text:V[k].t});
-      b.addEventListener('click',()=>show(k));rail.append(b);});});
-  rail.append($('div',{class:'rg',text:'3 · Simulate'}));
-  rail.append($('button',{class:'nav',type:'button',disabled:'',html:'What if…<small>next: change a rate, see it flow</small>'}));
+  MENU.forEach((k,i)=>{if(i===2||i===9)rail.append($('div',{class:'rsep'}));
+    const b=$('button',{class:'nav','data-k':k,type:'button',text:V[k].t});
+    b.addEventListener('click',()=>show(k));rail.append(b);});
   const P=document.getElementById('per'),C=document.getElementById('cmp'),G=document.getElementById('grn'),
         T=document.getElementById('ftrade'),B=document.getElementById('fbu'),H=document.getElementById('fch');
   opt(P,[['30','Last 30 days'],['90','Last 90 days'],['mtd','Month to date'],['lastm','Last full month'],
@@ -1768,8 +1344,8 @@ function boot(){
   opt(B,[[-1,'All'],...D.dims.bu.map((n,i)=>[i,n])],S.bu,v=>S.bu=+v);
   opt(H,[[-1,'All'],...D.dims.channel.map((n,i)=>[i,n])],S.ch,v=>S.ch=+v);
   syncSelects=()=>{T.value=String(S.trade);B.value=String(S.bu);H.value=String(S.ch);};
-  addEventListener('hashchange',()=>show(location.hash.slice(1)||'machine'));
-  chips();show(location.hash.slice(1)||'machine');
+  addEventListener('hashchange',()=>show(location.hash.slice(1)||'overview'));
+  chips();show(location.hash.slice(1)||'overview');
 }
 fetch('./data.json').then(r=>r.json()).then(j=>{D=j;boot();})
   .catch(e=>{main.replaceChildren($('p',{class:'base',text:'Could not load the dataset: '+e.message}));});

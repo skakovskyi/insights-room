@@ -293,9 +293,9 @@ specific demand on it.
 
 ## 9. Dashboards
 
-> **Superseded** by `stage-design.md`. Stage 1 is now one map of the business as a
-> machine; the dashboards below survive as Stage 2 investigation lenses. Kept for the
-> chart-form reasoning, which still applies.
+> **Superseded** by `stage-design.md`: the Overview is one picture of how the business
+> runs, with a "More in …" page per part. Kept for the chart-form reasoning, which still
+> applies.
 
 Form chosen by the data's job, not by habit. Two rules that matter most here:
 
