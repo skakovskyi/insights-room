@@ -176,7 +176,7 @@ svg{display:block;width:100%;height:auto;overflow:visible}
 @keyframes sl{0%{transform:translateX(-110%)}100%{transform:translateX(320%)}}
 .rsep{height:1px;background:var(--rule);margin:7px 10px}
 .vh .lens{background:none;border:0;padding:0;color:var(--accent);font-size:12px;font-weight:600;cursor:pointer;margin-left:auto}
-/* the overview: five layout proposals */
+/* the overview: layout proposals */
 .ovsw{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 10px}
 .ovsw button{background:var(--panel);border:1px solid var(--rule);border-radius:7px;padding:4px 10px;font-size:12px;font-weight:560;cursor:pointer;color:var(--ink-2)}
 .ovsw button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);border-color:color-mix(in srgb,var(--accent) 35%,transparent);font-weight:650}
@@ -293,6 +293,80 @@ svg{display:block;width:100%;height:auto;overflow:visible}
 .o5s h4{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);
   font-weight:680;margin:10px 0 3px;padding-bottom:3px;border-bottom:1px solid var(--rule-2)}
 .o5s .more{text-transform:none;letter-spacing:0}
+/* shared: month squares */
+.hs{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;width:130px;flex:none}
+.hs i{display:block;height:14px;border-radius:2px;background:var(--grid);cursor:default}
+.hs i.na{background:none;border:1px dashed var(--rule)}
+.kv2,.o7w{min-width:0;cursor:default;border-radius:5px}
+.kv2 .o-v,.o7w .o-v,.o7m .o-v,.tn .o-v{display:flex;align-items:baseline;gap:6px;white-space:nowrap}
+.kv2 .o-v b{font-family:var(--mono);font-size:19px;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.2}
+/* 6 how much / how well */
+.ov6 .o5top,.ov7 .o5top{margin-bottom:6px} .ov6 .ovh,.ov7 .ovh{margin-bottom:8px} .ov6 .o5n,.ov7 .o5n{display:none}
+.o6h,.o6r{display:grid;grid-template-columns:132px 142px 266px minmax(0,1fr) 44px;column-gap:16px;align-items:center}
+.o6k .hs{width:116px}
+.o6h{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-3);font-weight:650;padding:5px 0;border-bottom:1px solid var(--rule)}
+.o6h span:nth-child(2),.o6h span:nth-child(3){color:var(--ink);font-size:10.5px;padding-left:12px}
+.o6h em{font-style:normal;color:var(--ink-3);font-weight:560}
+.o6r{padding:4px 0;border-bottom:1px solid var(--rule-2);min-height:52px}
+.o6k{display:flex;align-items:center;justify-content:space-between;gap:10px;border-left:3px solid var(--rule);padding:1px 0 1px 9px;min-width:0}
+.o6k.better{border-left-color:var(--good)} .o6k.worse{border-left-color:var(--crit)}
+.o6a{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 12px;align-items:center;min-width:0}
+.o6a .o-lab{font-size:11px}
+.o6a .o-s .o-v b{font-size:13px} .o6a .o-s .o-v{flex-wrap:wrap;gap:0 5px}
+.o6a .mixw{grid-column:span 3;padding:0;max-width:330px}
+.o6r .o1n{cursor:default}
+.o6sub{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-3);font-weight:650;padding:7px 0 4px;border-bottom:1px solid var(--rule)}
+/* 7 flow columns */
+.o7{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) 12px repeat(2,minmax(0,1fr));grid-template-rows:auto 1fr;margin-bottom:2px}
+.o7g{grid-row:1;font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-3);font-weight:650;padding:0 0 4px 2px}
+.o7c{grid-row:2;display:flex;flex-direction:column;min-width:0}
+.o7n{background:var(--sunk);padding:8px 12px 10px;display:flex;flex-direction:column;gap:1px;min-width:0;border-radius:8px;margin-right:6px}
+.o7n.fl{clip-path:polygon(0 0,calc(100% - 11px) 0,100% 50%,calc(100% - 11px) 100%,0 100%,11px 50%);padding:8px 18px 10px 22px;margin-right:-5px;border-radius:0}
+.o7n.fl.first{clip-path:polygon(0 0,calc(100% - 11px) 0,100% 50%,calc(100% - 11px) 100%,0 100%);padding-left:12px;border-radius:8px 0 0 8px}
+.o7n.fl.last{margin-right:0}
+.o7n.better{background:color-mix(in srgb,var(--good) 13%,var(--panel))}
+.o7n.worse{background:color-mix(in srgb,var(--crit) 11%,var(--panel))}
+.o7n .cn{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;font-weight:690;color:var(--ink-2)}
+.o7m{cursor:default;display:flex;flex-direction:column}
+.o7m .o-v b{font-family:var(--mono);font-size:20px;font-weight:600;letter-spacing:-.03em;line-height:1.2;font-variant-numeric:tabular-nums}
+.o7m .o-lab{font-size:10.5px}
+.o7w{margin-top:6px;padding-top:5px;border-top:1px solid color-mix(in srgb,var(--ink) 11%,transparent);border-radius:0}
+.o7w .o-lab{font-weight:620;color:var(--ink)}
+.o7w .o-v b{font-family:var(--mono);font-size:15.5px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.o7n .hs{width:100%;max-width:130px;margin-top:5px}
+.o7n .hs i{height:10px}
+.o7s{padding:8px 12px 0;display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.o7c.fl .o7s{padding-left:22px} .o7c.first .o7s{padding-left:12px}
+.o7s .more{margin-top:auto;padding-top:6px}
+/* 8 driver tree */
+.o8{margin:2px 0 4px}
+.tb{display:flex;align-items:stretch;min-width:0}
+.tnw{display:flex;align-items:center;flex:none;position:relative;padding-right:18px}
+.tnw::after{content:"";position:absolute;right:0;top:50%;width:18px;border-top:1.5px solid var(--dim)}
+.tk{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
+.tkid{position:relative;padding:1px 0 1px 24px;min-width:0}
+.tkid::before{content:"";position:absolute;left:0;top:0;bottom:0;border-left:1.5px solid var(--dim)}
+.tkid:first-child::before{top:50%} .tkid:last-child::before{bottom:50%}
+.tkid::after{content:"";position:absolute;left:0;top:50%;width:20px;border-top:1.5px solid var(--dim)}
+.tkid:has(>.tb){padding-top:4px;padding-bottom:4px}
+.top{position:absolute;left:3px;top:50%;transform:translateY(-50%);z-index:1;width:15px;height:15px;border-radius:50%;background:var(--panel);
+  border:1.5px solid var(--dim);font-family:var(--mono);font-size:11px;font-weight:700;line-height:12px;text-align:center;color:var(--ink-2)}
+.tn{width:158px;border:1px solid var(--rule);border-left:3px solid var(--dim);border-radius:7px;padding:6px 9px 7px;display:flex;flex-direction:column;gap:1px;background:var(--panel)}
+.tn.better{border-left-color:var(--good)} .tn.worse{border-left-color:var(--crit)}
+.tn.big{width:172px;padding:9px 11px 10px;background:var(--sunk)}
+.tn .tnn{font-size:11.5px;font-weight:690}
+.tn .o-v{cursor:default;flex-wrap:wrap;gap:0 6px}
+.tn .o-v b{font-family:var(--mono);font-size:17px;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.25}
+.tn.big .o-v b{font-size:24px}
+.tn .tu{font-size:10.5px;color:var(--ink-3)}
+.tn .o-lab{font-size:10.5px} .tn .o-lab b{font-family:var(--mono);color:var(--ink)}
+.tn .hs{width:100%;margin-top:5px} .tn .hs i{height:9px}
+.o8 .o-l{grid-template-columns:minmax(0,1fr) auto 58px 104px;margin:0;padding:0 5px;line-height:17px}
+.o8 .o-l .o-lab{line-height:17px} .tkid:has(>.o-l){padding-top:0;padding-bottom:0}
+.o8 .mixw{max-width:330px;padding:1px 5px} .o8 .mixbar{margin:2px 0}
+.tp{background:none;border:0;padding:0;font-size:10.5px;color:var(--ink-3);cursor:pointer;text-align:left;white-space:nowrap}
+.tp:hover{color:var(--accent);text-decoration:underline;text-underline-offset:2px}
+.ov8 .o4d{margin-top:6px}
 /* station pages */
 .pq{margin:0;font-size:13.5px;color:var(--ink-2);max-width:80ch}
 .pq b{color:var(--ink);font-weight:650}
@@ -1062,7 +1136,7 @@ function aboutCard(st){
   return card('About these measures','What each number means, and what the published figures say. Colours follow this business’s own history, not the published figures: vendor targets often run far above what most shops achieve.',w);
 }
 
-/* ---------------- the overview: five layout proposals ----------------
+/* ---------------- the overview: layout proposals ----------------
    Same numbers in each; what differs is the structure and where the hierarchy
    comes from. Every part of the business has ONE key number, shown large, and
    supporting numbers shown small. */
@@ -1070,7 +1144,10 @@ const OVS=[['1','Scorecard','One row per part of the business: its key number la
   ['2','Pipeline','The flow as one straight line. Each step leads with its volume; its other numbers sit beneath.'],
   ['3','Tiles','Equal tiles. The dots summarise each part: one per measure, green better, red worse.'],
   ['4','Heat map','Every measure over the last 12 months. Colour shows better or worse than the same month a year earlier.'],
-  ['5','Where each $100 goes','Starts from profit: where each $100 of revenue goes, then the numbers that drive each share.']];
+  ['5','Where each $100 goes','Starts from profit: where each $100 of revenue goes, then the numbers that drive each share.'],
+  ['6','How much / how well','The $100 bar on top, then one row per part with two key numbers: how much flows through it, and how well it is done.'],
+  ['7','Flow columns','The same two key numbers per part, laid out as one straight line of steps with their other numbers beneath.'],
+  ['8','Driver tree','Net profit on the left, split into what makes it. Every number sits under the number it moves.']];
 const FLOW7=['attract','convert','deliver','paid','profit','keep','capacity'];
 const STBY=()=>Object.fromEntries(STATIONS.map(s=>[s.id,s]));
 const DHST={id:'health',page:'health',name:'Data health',q:'How far to trust this picture'};
@@ -1109,8 +1186,8 @@ function spk(v,W=74,H=24){
     P.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join('')}" fill="none" stroke="var(--dim)" stroke-width="1.5" stroke-linejoin="round"/>
     <circle cx="${e[0].toFixed(1)}" cy="${e[1].toFixed(1)}" r="2.4" fill="var(--ink-2)"/></svg>`;
 }
-function it(id,E){const m=KBY[id],x=E.v[id];
-  return{m,x,label:m.short||m.label,val:m.fmt(x.now),d:deltaText(m,x.now,x.was),j:x.j,tip:()=>tipFor(m,x)};}
+function it(id,E,label){const m=KBY[id],x=E.v[id];
+  return{m,x,label:label||m.short||m.label,val:m.fmt(x.now),d:deltaText(m,x.now,x.was),j:x.j,tip:()=>tipFor(m,x)};}
 function dhItems(){
   const od=D.odd;
   const mk=(label,val,t)=>({label,val,d:null,j:'steady',tip:()=>`<div style="font-weight:650;margin-bottom:3px">${label}</div><div style="color:var(--ink-2)">${t}</div>`});
@@ -1264,32 +1341,9 @@ function ovHeat(E){
 
 /* ---- 5. Where each $100 goes: start from profit, then its drivers ---- */
 function ovHundred(E){
-  const v=E.v,ST=STBY(),w=$('div');
-  w.append($('p',{class:'ovh',html:headline(E)}));
-  const d2=x=>'$'+Math.abs(x).toFixed(2);
-  const cw=v.gm.now!=null?100-v.gm.now:null,cwW=v.gm.was!=null?100-v.gm.was:null;
-  const oh=v.oh.now,ohW=v.oh.was,left=v.net.now,leftW=v.net.was;
-  const top=$('div',{class:'o5top'});
-  top.append(cellBig(it('inv',E),{xl:1,spark:1}));
-  const bars=$('div');
-  bars.append($('div',{class:'o5k',html:`<b>Where each $100 of revenue goes</b><span><i style="background:var(--s2)"></i>doing the work</span>
-    <span><i style="background:var(--s4)"></i>running the business</span><span><i style="background:var(--good)"></i>left as profit</span>`}));
-  const SC=Math.max(100,(cw||0)+(oh||0),(cwW||0)+(ohW||0))*1.02,P=x=>(x/SC*100).toFixed(2)+'%';
-  const bar=(lab,c,o,l,dim)=>{
-    if(c==null||o==null)return null;
-    const r=$('div',{class:'o5b'+(dim?' dim':'')});r.append($('span',{text:lab}));
-    const t=$('div',{class:'o5t'});
-    t.append($('span',{style:`width:${P(c)};background:var(--s2)`,text:d2(c)}),$('span',{style:`width:${P(o)};background:var(--s4)`,text:d2(o)}));
-    if(l>0)t.append($('span',{style:`width:${P(l)};background:var(--good)`}));
-    else if(l<0)t.append($('div',{class:'over',style:`left:${P(100)};width:${P(-l)}`}));
-    t.append($('div',{class:'mk',style:`left:${P(100)}`}));
-    r.append(t,$('b',{class:l>=0?'better':'worse',text:l>=0?d2(l)+' left as profit':d2(l)+' short'}));
-    return r;};
-  bars.append(bar('This period',cw,oh,left));
-  if(E.B)bars.append(bar(S.cmp==='year'?'Last year':'Prior period',cwW,ohW,leftW,true));
-  bars.append($('div',{class:'o5n',text:'The black line marks $100. Costs that cross it are a loss.'}));
-  top.append(bars);w.append(top);
-
+  const ST=STBY(),w=$('div');
+  w.append(topBand(E));
+  const {cw,cwW,oh,ohW}=hundred(E);
   const g=$('div',{class:'o5g'});
   const share=(now,was)=>{const d=was!=null?now-was:null;
     return `<b>${d2(now)}</b> of each $100`+(d!=null&&Math.abs(d)>=0.05?` <span class="od ${d>0?'worse':'better'}">${d>0?'+':'−'}${d2(d)}</span>`:'');};
@@ -1312,7 +1366,150 @@ function ovHundred(E){
   w.append(foot('Profit is what is left of each $100 after doing the work and running the business. Under each share are the numbers that drive it; the first line of each group is its key number.'));
   return w;}
 
-const OVB={1:ovScorecard,2:ovPipeline,3:ovTiles,4:ovHeat,5:ovHundred};
+
+/* ---- shared by several layouts: the $100 bar, the top band, month squares ---- */
+const d2=x=>'$'+Math.abs(x).toFixed(2);
+function hundred(E){const v=E.v;
+  return{cw:v.gm.now!=null?100-v.gm.now:null,cwW:v.gm.was!=null?100-v.gm.was:null,oh:v.oh.now,ohW:v.oh.was,left:v.net.now,leftW:v.net.was};}
+function hundredBars(E){
+  const {cw,cwW,oh,ohW,left,leftW}=hundred(E);
+  const bars=$('div');
+  bars.append($('div',{class:'o5k',html:`<b>Where each $100 of revenue goes</b><span><i style="background:var(--s2)"></i>doing the work</span>
+    <span><i style="background:var(--s4)"></i>running the business</span><span><i style="background:var(--good)"></i>left as profit</span>`}));
+  const SC=Math.max(100,(cw||0)+(oh||0),(cwW||0)+(ohW||0))*1.02,P=x=>(x/SC*100).toFixed(2)+'%';
+  const bar=(lab,c,o,l,dim)=>{
+    if(c==null||o==null)return null;
+    const r=$('div',{class:'o5b'+(dim?' dim':'')});r.append($('span',{text:lab}));
+    const t=$('div',{class:'o5t'});
+    t.append($('span',{style:`width:${P(c)};background:var(--s2)`,text:d2(c)}),$('span',{style:`width:${P(o)};background:var(--s4)`,text:d2(o)}));
+    if(l>0)t.append($('span',{style:`width:${P(l)};background:var(--good)`}));
+    else if(l<0)t.append($('div',{class:'over',style:`left:${P(100)};width:${P(-l)}`}));
+    t.append($('div',{class:'mk',style:`left:${P(100)}`}));
+    r.append(t,$('b',{class:l>=0?'better':'worse',text:l>=0?d2(l)+' left as profit':d2(l)+' short'}));
+    return r;};
+  bars.append(bar('This period',cw,oh,left));
+  if(E.B)bars.append(bar(S.cmp==='year'?'Last year':'Prior period',cwW,ohW,leftW,true));
+  bars.append($('div',{class:'o5n',text:'The black line marks $100. Costs that cross it are a loss.'}));
+  return bars;}
+function topBand(E){
+  const f=document.createDocumentFragment();
+  f.append($('p',{class:'ovh',html:headline(E)}));
+  const top=$('div',{class:'o5top'});
+  top.append(cellBig(it('inv',E),{xl:1,spark:1}),hundredBars(E));
+  f.append(top);return f;}
+// 12 squares, one per month, coloured against the same month a year earlier
+function strip12(m,label){
+  const {cur,prev}=MON12(),s=$('div',{class:'hs','aria-hidden':'true'});
+  cur.forEach((mk,k)=>{const now=mval(m,mk),was=prev[k]?mval(m,prev[k]):null;
+    const c=$('i',{class:heatCls(m,now,was)});
+    hover(c,()=>`<div style="font-weight:650;margin-bottom:3px">${label} · ${MONLAB(mk)}</div>
+      <div class="r"><span>${MONLAB(mk)}</span><b>${m.fmt(now)}</b></div><div class="r"><span>A year earlier</span><b>${m.fmt(was)}</b></div>`);
+    s.append(c);});
+  return s;}
+function dhStrip(){
+  const dh=$('div',{class:'o4d'});dh.append($('b',{text:'Data health'}));
+  dhItems().forEach(x=>{const e=$('span',{html:`${x.label} <b>${x.val}</b>`});hover(e,x.tip);dh.append(e);});
+  dh.append(moreBtn(DHST,true));return dh;}
+const SQNOTE=`Each square is one of the last 12 months against the same month a year earlier:
+  <i class="lg4 hg2"></i><i class="lg4 hg1"></i> better <i class="lg4 h0"></i> about the same <i class="lg4 hr1"></i><i class="lg4 hr2"></i> worse.`;
+// two key numbers per part: how much flows through it, and how well it is done
+const PAIR={attract:{much:'calls',well:'cpbj',sup:['mkt','newc']},
+  convert:{much:'bookedN',well:'booked',wl:'Booking rate',sup:['missed','unc','close','rep']},
+  deliver:{much:'jobs',well:'cb',sup:['ticket'],mix:1},
+  paid:{much:'collAmt',well:'dso',sup:['coll']},
+  profit:{much:'netAmt',well:'gm',sup:['oh','net']},
+  keep:{much:'active',well:'renew',sup:['ret','attach','leads']},
+  capacity:{much:'techs',well:'rpt',sup:['jpd']}};
+function keyVal(i,cls){
+  const l=$('div',{class:cls||'kv2'});
+  l.append($('span',{class:'o-lab',text:i.label}),$('div',{class:'o-v'},[$('b',{text:i.val}),i.d?$('span',{class:'od '+i.j,text:i.d}):null]));
+  hover(l,i.tip);return l;}
+
+/* ---- 6. How much / how well: $100 bar, then two key columns per part ---- */
+function ovPair(E){
+  const ST=STBY(),w=$('div');
+  w.append(topBand(E));
+  w.append($('div',{class:'o6h',html:'<span>Part of the business</span><span>How much</span><span>How well <em>· last 12 months</em></span><span>Also</span><span></span>'}));
+  const row=id=>{const st=ST[id],c=PAIR[id],mu=it(c.much,E),we=it(c.well,E,c.wl),r=$('div',{class:'o6r'});
+    const nm=$('div',{class:'o1n'},[$('h3',{text:st.name})]);
+    hover(nm,()=>`<div style="font-weight:650;margin-bottom:3px">${st.name}</div><div style="color:var(--ink-2)">${st.q} ${st.plain||''}</div>`);
+    r.append(nm);
+    r.append($('div',{class:'o6k '+mu.j},[keyVal(mu)]));
+    r.append($('div',{class:'o6k '+we.j},[keyVal(we),strip12(we.m,we.label)]));
+    const al=$('div',{class:'o6a'});
+    c.sup.forEach(x=>al.append(cellStack(it(x,E))));
+    if(c.mix)al.append(mixEl(E));
+    r.append(al,moreBtn(st,true));return r;};
+  FLOW7.slice(0,5).forEach(id=>w.append(row(id)));
+  w.append($('div',{class:'o6sub',text:'What the flow runs on'}));
+  ['keep','capacity'].forEach(id=>w.append(row(id)));
+  w.append(dhStrip());
+  w.append($('p',{class:'ovf',html:`Read down a column: <b>how much</b> went through each part, and <b>how well</b> it was done. The bar beside each takes the colour of its change against the ${BASELAB[S.cmp]}. ${SQNOTE} Hover any number for what it means.`}));
+  return w;}
+
+/* ---- 7. Flow columns: the same pairs as one straight line ---- */
+function ovFlowCols(E){
+  const ST=STBY(),w=$('div');
+  w.append(topBand(E));
+  const g=$('div',{class:'o7'});
+  g.append($('div',{class:'o7g',style:'grid-column:1/6',text:'The flow of work'}),$('div',{class:'o7g',style:'grid-column:7/9',text:'What it runs on'}));
+  FLOW7.forEach((id,k)=>{const st=ST[id],c=PAIR[id],mu=it(c.much,E),we=it(c.well,E,c.wl);
+    const col=$('div',{class:'o7c'+(k<5?' fl':'')+(k?'':' first'),style:`grid-column:${k<5?k+1:k+2}`});
+    const hd=$('div',{class:'o7n '+we.j+(k<5?' fl':'')+(k===0?' first':'')+(k===4?' last':'')});
+    const a=$('div',{class:'o7m'});
+    a.append($('span',{class:'cn',text:st.name}),$('div',{class:'o-v'},[$('b',{text:mu.val}),mu.d?$('span',{class:'od '+mu.j,text:mu.d}):null]),
+      $('span',{class:'o-lab',text:mu.label.toLowerCase()}));
+    hover(a,mu.tip);
+    hd.append(a,keyVal(we,'o7w'),strip12(we.m,we.label));
+    col.append(hd);
+    const b=$('div',{class:'o7s'});
+    c.sup.forEach(x=>b.append(cellStack(it(x,E))));
+    if(c.mix)b.append(mixEl(E));
+    b.append(moreBtn(st));col.append(b);g.append(col);});
+  w.append(g,dhStrip());
+  w.append($('p',{class:'ovf',html:`Read the line left to right: calls become booked calls, booked calls become jobs, jobs become cash, and cash leaves a profit. Each step shows how much went through it, then how well it was done; the step is tinted by the second. ${SQNOTE}
+    Changes are against the ${BASELAB[S.cmp]}. Hover any number for what it means.`}));
+  return w;}
+
+/* ---- 8. Driver tree: net profit, split into what makes it ---- */
+function ovTree(E){
+  const v=E.v,ST=STBY(),w=$('div'),{cw,cwW,oh,ohW}=hundred(E);
+  w.append($('p',{class:'ovh',html:headline(E)}));
+  const node=(o)=>{const n=$('div',{class:'tn '+(o.j||'steady')+(o.big?' big':'')});
+    n.append($('span',{class:'tnn',text:o.name}),$('div',{class:'o-v'},[$('b',{text:o.val}),o.unit?$('span',{class:'tu',text:o.unit}):null,o.d?$('span',{class:'od '+o.j,text:o.d}):null]));
+    if(o.sub)n.append($('span',{class:'o-lab',html:o.sub}));
+    if(o.m)n.append(strip12(o.m,o.name));
+    if(o.tip)hover(n.firstChild.nextSibling,o.tip);
+    return n;};
+  const kid=(el,op)=>{const k=$('div',{class:'tkid'},[el]);if(op)k.append($('span',{class:'top',text:op,'aria-hidden':'true'}));return k;};
+  const branch=(n,kids)=>$('div',{class:'tb'},[$('div',{class:'tnw'},[n]),$('div',{class:'tk'},kids)]);
+  const leaf=(id,st,label)=>{const r=cellLine(it(id,E,label));
+    const b=$('button',{class:'tp',type:'button',text:st.name,'aria-label':'More in '+st.name});b.addEventListener('click',()=>show(st.page));
+    r.append(b);return kid(r);};
+  const share=(name,now,was,m,sub)=>{const d=was!=null&&now!=null?now-was:null,j=d==null||Math.abs(d)<0.5?'steady':(d>0?'worse':'better');
+    return node({name,val:now!=null?d2(now):'—',unit:'of each $100',d:d!=null&&Math.abs(d)>=0.05?(d>0?'+':'−')+d2(d):null,j,m,sub});};
+  const na=it('netAmt',E),nm=it('net',E),rv=it('inv',E),jb=it('jobs',E);
+  const rpj=jb.x.now?rv.x.now/jb.x.now:null,rpjW=jb.x.was?rv.x.was/jb.x.was:null,rd=rpj!=null&&rpjW?(rpj/rpjW-1)*100:null;
+  const mix=kid(mixEl(E));
+  const tree=branch(node({name:'Net profit',val:na.val,d:na.d,j:na.j,big:1,tip:na.tip,m:KBY.net,
+      sub:`net margin <b>${nm.val}</b> <span class="od ${nm.j}">${nm.d||''}</span>`}),[
+    kid(branch(node({name:'Revenue',val:rv.val,d:rv.d,j:rv.j,tip:rv.tip,m:rv.m}),[
+      kid(branch(node({name:'Jobs completed',val:jb.val,d:jb.d,j:jb.j,tip:jb.tip}),[
+        leaf('calls',ST.attract),leaf('newc',ST.attract),leaf('booked',ST.convert,'Booking rate'),leaf('missed',ST.convert),leaf('unc',ST.convert),
+        leaf('active',ST.keep),leaf('renew',ST.keep),leaf('ret',ST.keep)])),
+      kid(branch(node({name:'Revenue per job',val:rpj!=null?fd(rpj):'—',d:rd!=null?pc(rd):null,j:rd==null||Math.abs(rd)<3?'steady':(rd>0?'better':'worse')}),[
+        leaf('ticket',ST.deliver),leaf('close',ST.convert),leaf('rep',ST.convert),leaf('attach',ST.keep),leaf('leads',ST.keep),mix]),'×')])),
+    kid(branch(share('Doing the work',cw,cwW,KBY.gm),[leaf('cb',ST.deliver),leaf('rpt',ST.capacity),leaf('jpd',ST.capacity),leaf('techs',ST.capacity)]),'−'),
+    kid(branch(share('Running the business',oh,ohW,KBY.oh),[leaf('mkt',ST.attract),leaf('cpbj',ST.attract)]),'−')]);
+  w.append($('div',{class:'o8'},[tree]));
+  const cash=$('div',{class:'o4d'});cash.append($('b',{text:'Then getting paid'}));
+  ['collAmt','coll','dso'].forEach(id=>{const i=it(id,E);const e=$('span',{html:`${i.label} <b>${i.val}</b> ${i.d?`<span class="od ${i.j}">${i.d}</span>`:''}`});hover(e,i.tip);cash.append(e);});
+  cash.append(moreBtn(ST.paid,true));
+  w.append(cash,dhStrip());
+  w.append($('p',{class:'ovf',html:`Net profit is revenue, less what doing the work costs, less what running the business costs. Revenue is jobs times revenue per job. Each line on the right sits under the number it moves; the name at its end opens that part of the business. ${SQNOTE}`}));
+  return w;}
+
+const OVB={1:ovScorecard,2:ovPipeline,3:ovTiles,4:ovHeat,5:ovHundred,6:ovPair,7:ovFlowCols,8:ovTree};
 V.overview={t:'Overview',build(){
   const E=evalAll(),out=$('div');
   const sw=$('div',{class:'ovsw'});sw.append($('span',{class:'lbl',text:'Layout proposal'}));

@@ -34,7 +34,7 @@ The **Overview** shows how the business runs on one screen: Revenue and Net marg
 for the whole business, then the parts in a fixed order (Demand → Booking & sales →
 The work → Cash → Profit, then Customers, Team and Data health). Each part leads with
 one key number and carries its supporting numbers, each with its change against the
-comparison period. Five layouts are in the prototype behind a "Layout proposal"
+comparison period. Eight layouts are in the prototype behind a "Layout proposal"
 switcher, pending a choice. Each part links to a **More in …** page that holds
 everything the Overview shows for that part, plus charts, monthly trends and an
 explanation of every measure. Also in the

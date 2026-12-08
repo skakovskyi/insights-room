@@ -65,12 +65,12 @@ redesigned around three ideas:
 | Team | Is there enough of the team, and is the work landing well? | Revenue per technician | Technicians working · Jobs per tech per day |
 | Data health | How far to trust this picture | Ledger vs field revenue gap | Jobs never invoiced · Invoices without a tech · Likely duplicate customers |
 
-### Five layout proposals (a choice is pending)
+### Eight layout proposals (a choice is pending)
 
-The prototype carries five versions of the Overview behind a "Layout proposal"
-switcher (`#overview:1` … `#overview:5`). All five hold the same numbers and fit one
-1360×860 screen. They differ in what organises the page and in how a part's health is
-shown.
+The prototype carries eight versions of the Overview behind a "Layout proposal"
+switcher (`#overview:1` … `#overview:8`). All hold the same numbers and fit roughly
+one 1360×860 screen. They differ in what organises the page and in how a part's
+health is shown. Versions 1–5 were the first round; 6–8 came from reviewing them.
 
 | # | Name | What organises the page | How a part's health shows |
 |---|---|---|---|
@@ -80,10 +80,47 @@ shown.
 | 4 | Heat map | Every measure as a row of 12 monthly squares, coloured against the same month a year earlier | The pattern of squares; the key number is the bold first row of each part |
 | 5 | Where each $100 goes | Profit first: a bar splitting each $100 of revenue into doing the work, running the business and what is left, this period against last year; parts grouped under the share they drive | The dollars-per-$100 figure at the head of each group |
 
+| 6 | How much / how well | The $100 bar on top, then one row per part with two key columns that mean the same in every row; 12 monthly squares on the second | A bar beside each of the two key numbers, coloured by its change |
+| 7 | Flow columns | The same two key numbers per part as one straight line of steps (plus Customers and Team as two more columns); other numbers beneath each | The step is tinted by its "how well" number |
+| 8 | Driver tree | Net profit on the left, split into revenue (jobs × revenue per job), the cost of doing the work and the cost of running the business; every measure is a leaf under the number it moves | Each node carries its own change and monthly squares; leaves name their part |
+
 Proposals 2 and 5 change the hierarchy, not only the layout. In 2 the key number of
 each step is a volume, so Booking leads with booked calls (not the booking rate) and
 Profit with net profit in dollars. In 5 Marketing % of revenue moves from Demand to
 Overhead, because it is part of what running the business costs.
+
+**What the first round showed.** Each of 1–5 is good at one thing: 5 at the result
+(why profit moved), 2 at the flow, 1 at structure, 4 at time, 3 at summarising every
+measure of a part. Their weaknesses: the scorecard's supporting columns line up but
+mean nothing, and its health bar follows one number; the pipeline tints by volume, so
+growth paints everything green; the tile dots are an unlabelled verdict; the heat map
+is hard for a first-time reader; the $100 grouping below the bar is forced.
+
+**The pair model (6 and 7).** One key number cannot say whether a part is healthy,
+so each part gets two, and the two mean the same thing in every row:
+
+| Part | How much | How well |
+|---|---|---|
+| Demand | Inbound calls | Cost per booked job |
+| Booking & sales | Calls booked | Booking rate |
+| The work | Jobs completed | Callbacks (30-day) |
+| Cash | Cash collected | Days to get paid |
+| Profit | Net profit | Gross margin |
+| Customers | Active agreements | Agreement renewals |
+| Team | Technicians working | Revenue per technician |
+
+No composite score or weights are needed: the two columns are the health reading.
+On the mock business the "how much" column is almost all green and the "how well"
+column almost all red (days to get paid is the exception), which is the story in one
+look: more of everything, each step done less well. The "how much" column read top
+to bottom is also the flow (calls → booked → jobs → cash → profit). Data health
+drops from a row to a footer strip. In 6 the part's question moves to a hover on its
+name to keep rows short.
+
+**The driver tree (8)** takes the $100 idea further: instead of grouping parts under
+three shares, it shows the arithmetic. Parts stop being the organising unit (a part's
+measures land under different drivers), so each leaf names its part and links to it.
+Cash sits in a strip below the tree because it is not part of the profit arithmetic.
 
 The wording describes the business as work flowing between steps. It does not call
 it a machine, which reads as if the team were parts.
@@ -201,7 +238,7 @@ Two readings are artefacts of the generator, not findings:
   finding (headcount outgrowing output) shows in the numbers but is not flagged.
 - Whether each part page should also get its own one-picture summary at the top, the
   same rule as the Overview. Today they open with the tiles.
-- Which of the five Overview layouts to keep, or which elements to combine. The
+- Which of the eight Overview layouts to keep, or which elements to combine. The
   part pages should then follow the same pattern.
 - Whether a part's health should stay "the key number's direction" or become a
   composite of all its measures (the dots in proposal 3 are a step toward that). A
