@@ -176,51 +176,123 @@ svg{display:block;width:100%;height:auto;overflow:visible}
 @keyframes sl{0%{transform:translateX(-110%)}100%{transform:translateX(320%)}}
 .rsep{height:1px;background:var(--rule);margin:7px 10px}
 .vh .lens{background:none;border:0;padding:0;color:var(--accent);font-size:12px;font-weight:600;cursor:pointer;margin-left:auto}
-/* the overview: one picture of the business */
-.ov{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:16px 18px 13px;max-width:1240px}
-.ovh{font-size:17px;line-height:1.4;font-weight:560;letter-spacing:-.012em;margin:0 0 14px;text-wrap:pretty}
+/* the overview: five layout proposals */
+.ovsw{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 10px}
+.ovsw button{background:var(--panel);border:1px solid var(--rule);border-radius:7px;padding:4px 10px;font-size:12px;font-weight:560;cursor:pointer;color:var(--ink-2)}
+.ovsw button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);border-color:color-mix(in srgb,var(--accent) 35%,transparent);font-weight:650}
+.ovsw p{margin:0 0 0 6px;font-size:11.5px;color:var(--ink-3);flex:1 1 280px}
+.ov{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:15px 18px 12px;max-width:1240px;overflow-x:auto}
+.ov>div{min-width:1010px}
+.ovh{font-size:17px;line-height:1.4;font-weight:560;letter-spacing:-.012em;margin:0 0 12px;text-wrap:pretty}
 .ovh b{font-weight:690}
-.ovg{display:grid;grid-template-columns:minmax(0,1fr) 52px minmax(0,1fr) 52px minmax(0,1fr) 52px minmax(0,1fr) 52px minmax(0,1fr);
-  row-gap:0;align-items:stretch}
-.sb{border:1px solid var(--rule);border-radius:10px;padding:10px 11px 8px;display:flex;flex-direction:column;min-width:0;background:var(--panel)}
-.sb h3{font-size:13.5px;font-weight:690;letter-spacing:-.01em}
-.sb .sq{margin:1px 0 7px;font-size:11px;color:var(--ink-3);line-height:1.3}
-.sb .rows{display:flex;flex-direction:column;gap:1px;flex:1}
-.sb.wide .rows{display:grid;grid-template-columns:1fr 1fr;column-gap:14px;align-content:start}
-.sb.dh{background:var(--sunk);border-style:dashed}
-.or{display:flex;flex-direction:column;padding:3px 0 4px 7px;margin-left:-7px;border-left:2px solid transparent;cursor:default;border-radius:0 4px 4px 0}
-.or:hover{background:var(--panel-2)}
-.or.hot.worse{border-left-color:var(--crit)} .or.hot.better{border-left-color:var(--good)}
-.or .ol{font-size:11.5px;color:var(--ink-2);line-height:1.25}
-.or .ov2{display:flex;align-items:baseline;gap:7px}
-.or .ov2 b{font-family:var(--mono);font-size:15.5px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.od{font-family:var(--mono);font-size:10.5px;font-weight:620;font-variant-numeric:tabular-nums}
-.od.better,.ovf .better{color:var(--good)} .od.worse,.ovf .worse{color:var(--crit)} .od.steady{color:var(--ink-3)}
-.sb .more{margin-top:7px;align-self:flex-start;background:none;border:0;padding:0;color:var(--accent);font-size:11.5px;font-weight:620;cursor:pointer}
-.sb .more:hover{text-decoration:underline;text-underline-offset:2px}
-.fl{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 3px;text-align:center}
-.fl b{font-family:var(--mono);font-size:11px;font-weight:620;font-variant-numeric:tabular-nums;white-space:nowrap}
-.fl span{font-size:10px;color:var(--ink-3)}
-.fl i{display:block;width:100%;height:2px;background:var(--dim);position:relative;margin-top:5px}
-.fl i::after{content:"";position:absolute;right:-2px;top:-4px;border-style:solid;border-width:5px 0 5px 7px;border-color:transparent transparent transparent var(--dim)}
-.cn{display:flex;align-items:center;gap:7px;padding:9px 6px;font-size:11.5px;color:var(--ink-2);min-height:42px}
-.cn b{font-family:var(--mono);font-weight:620;color:var(--ink)}
-.cn i{font-style:normal;font-size:17px;color:var(--ink-3);line-height:1;margin-right:5px}
-.cn2{justify-content:space-between;gap:12px}
-.em{padding:2px 0 6px}
-.em .ol{font-size:11.5px;color:var(--ink-2)}
-.mixbar{display:flex;height:9px;border-radius:3px;overflow:hidden;gap:1px;margin:4px 0}
+.ovf{margin:10px 0 0;font-size:11.5px;color:var(--ink-3)}
+.od.better,b.better,.ovf .better{color:var(--good)} .od.worse,b.worse,.ovf .worse{color:var(--crit)}
+.od{font-family:var(--mono);font-size:10.5px;font-weight:620;font-variant-numeric:tabular-nums;white-space:nowrap}
+.od.steady{color:var(--ink-3)}
+.o-lab{font-size:11.5px;color:var(--ink-2);line-height:1.25}
+.o-s,.o-l,.o-b{cursor:default;border-radius:5px}
+.o-s:hover,.o-l:hover,.o-b:hover{background:var(--panel-2)}
+.o-s{display:flex;flex-direction:column;min-width:0;padding:2px 5px;margin:0 -5px}
+.o-s .o-v{display:flex;align-items:baseline;gap:6px}
+.o-s .o-v b{font-family:var(--mono);font-size:14.5px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.o-l{display:grid;grid-template-columns:minmax(0,1fr) auto 58px;gap:8px;align-items:baseline;padding:2.5px 5px;margin:0 -5px}
+.o-l b{font-family:var(--mono);font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.o-l .od{text-align:right}
+.o-l.hd .o-lab{font-weight:660;color:var(--ink)} .o-l.hd b{font-size:13.5px}
+.o-b{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;padding:2px 5px;margin:0 -5px}
+.o-b .o-v{display:flex;align-items:baseline;gap:7px}
+.o-b .o-v b{font-family:var(--mono);font-size:22px;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.15}
+.o-b.xl .o-v b{font-size:28px}
+.o-b .od{font-size:11.5px}
+.more{background:none;border:0;padding:0;color:var(--accent);font-size:11.5px;font-weight:620;cursor:pointer;white-space:nowrap;text-align:left}
+.more:hover{text-decoration:underline;text-underline-offset:2px}
+.mixw{min-width:0;cursor:default;padding:2px 0}
+.mixbar{display:flex;height:8px;border-radius:3px;overflow:hidden;gap:1px;margin:4px 0 3px}
 .mixbar i{display:block;height:100%}
 .eml{display:flex;flex-wrap:wrap;gap:1px 8px;font-size:10px;color:var(--ink-3)}
 .eml i{display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:3px}
-.ovf{margin:12px 0 0;font-size:11.5px;color:var(--ink-3)}
-@media (max-width:980px){
-  .ovg{grid-template-columns:minmax(0,1fr)}
-  .ovg>*{grid-column:auto!important}
-  .fl{flex-direction:row;gap:6px;padding:5px 0}
-  .fl i{width:2px;height:14px;margin:0 0 0 4px;order:-1}
-  .fl i::after{right:-4px;top:auto;bottom:-3px;border-width:7px 5px 0 5px;border-color:var(--dim) transparent transparent transparent}
-}
+/* 1 scorecard */
+.o1top{display:flex;align-items:center;gap:24px;margin-bottom:8px}
+.o1top .ovh{flex:1;margin:0}
+.o1top .o-b{flex:0 0 236px;border-left:1px solid var(--rule);border-radius:0;padding-left:20px;margin:0}
+.o1h,.o1r{display:grid;grid-template-columns:158px 226px repeat(4,minmax(0,1fr)) 50px;column-gap:18px;align-items:center}
+.o1h{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-3);font-weight:650;padding:6px 0 5px 11px;border-bottom:1px solid var(--rule)}
+.o1r{padding:6px 0 6px 8px;border-bottom:1px solid var(--rule-2);border-left:3px solid var(--rule)}
+.o1r.better{border-left-color:var(--good)} .o1r.worse{border-left-color:var(--crit)}
+.o1r .mixw{grid-column:span 2}
+.o1n h3{font-size:13.5px;font-weight:690}
+.o1n p{margin:1px 0 0;font-size:10.5px;color:var(--ink-3);line-height:1.25}
+/* 2 pipeline */
+.o2{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:10px}
+.chev{clip-path:polygon(0 0,calc(100% - 15px) 0,100% 50%,calc(100% - 15px) 100%,0 100%,15px 50%);background:var(--sunk);
+  padding:9px 22px 10px 30px;margin-right:-9px;display:flex;flex-direction:column;cursor:default;min-width:0}
+.chev.first{clip-path:polygon(0 0,calc(100% - 15px) 0,100% 50%,calc(100% - 15px) 100%,0 100%);padding-left:15px;border-radius:8px 0 0 8px}
+.chev:nth-child(5){margin-right:0}
+.chev.better{background:color-mix(in srgb,var(--good) 14%,var(--panel))}
+.chev.worse{background:color-mix(in srgb,var(--crit) 13%,var(--panel))}
+.chev .cn{font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;font-weight:690;color:var(--ink-2)}
+.chev b{font-family:var(--mono);font-size:24px;font-weight:600;letter-spacing:-.03em;line-height:1.25;font-variant-numeric:tabular-nums}
+.chev .cl{font-size:11px;color:var(--ink-2);display:flex;gap:6px;align-items:baseline;white-space:nowrap}
+.o2c{padding:10px 12px 0 30px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.o2c.first{padding-left:15px}
+.o2c .more{margin-top:auto;padding-top:7px}
+/* 3 tiles */
+.o3h{display:grid;grid-template-columns:262px 262px minmax(0,1fr);gap:26px;align-items:center;margin-bottom:12px}
+.o3h .ovh{margin:0;font-size:15px;color:var(--ink-2);font-weight:500}
+.o3{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.o3t{border:1px solid var(--rule);border-radius:10px;padding:10px 12px 9px;display:flex;flex-direction:column;min-width:0}
+.o3t.dh{background:var(--sunk);border-style:dashed}
+.o3t>header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.o3t h3{font-size:13.5px;font-weight:690}
+.o3t .q{margin:1px 0 5px;font-size:10.5px;color:var(--ink-3);line-height:1.25}
+.o3t .o-b{padding-bottom:6px;margin-bottom:5px;border-bottom:1px solid var(--rule-2);border-radius:0}
+.o3t .mixw{margin-top:3px}
+.o3t .more{margin-top:auto;padding-top:7px}
+.dts{display:flex;gap:3px;cursor:default;padding:3px}
+.dts i{width:8px;height:8px;border-radius:50%;background:var(--dim)}
+.dts i.better{background:var(--good)} .dts i.worse{background:var(--crit)}
+/* 4 heat map */
+.o4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 38px}
+.o4r{display:grid;grid-template-columns:minmax(0,1fr) repeat(12,14px) 72px 62px;column-gap:2px;align-items:center;height:20px}
+.o4r .o-lab{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:10px;cursor:default}
+.o4r.hd .o-lab{font-weight:660;color:var(--ink)}
+.o4r>b{font-family:var(--mono);font-size:12px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.o4r.hd>b{font-size:13px}
+.o4r .od{text-align:right}
+.o4r>i,.lg4{display:block;height:14px;border-radius:3px;background:var(--grid)}
+.lg4{display:inline-block;width:12px;height:12px;vertical-align:-2px;margin:0 1px 0 6px}
+.hg1{background:color-mix(in srgb,var(--good) 38%,var(--panel))!important} .hg2{background:var(--good)!important}
+.hr1{background:color-mix(in srgb,var(--crit) 36%,var(--panel))!important} .hr2{background:var(--crit)!important}
+.hn1{background:color-mix(in srgb,var(--ink-3) 35%,var(--panel))!important} .hn2{background:color-mix(in srgb,var(--ink-3) 70%,var(--panel))!important}
+.o4r>i.na{background:none;border:1px dashed var(--rule)}
+.o4m{height:15px}
+.o4m span{font-family:var(--mono);font-size:9px;color:var(--ink-3);text-align:center}
+.o4m span:nth-last-child(-n+2){text-align:right;font-family:var(--sans);font-size:9.5px;text-transform:uppercase;letter-spacing:.05em}
+.o4g{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:7px 0 2px;padding-bottom:2px;border-bottom:1px solid var(--rule)}
+.o4g h3{font-size:12.5px;font-weight:690}
+.o4d{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;margin-top:10px;padding:7px 10px;background:var(--sunk);border-radius:8px;font-size:11.5px;color:var(--ink-2)}
+.o4d>b{font-size:12.5px;color:var(--ink)} .o4d span b{font-family:var(--mono);color:var(--ink)} .o4d .more{margin-left:auto}
+/* 5 where each $100 goes */
+.o5top{display:grid;grid-template-columns:262px minmax(0,1fr);gap:30px;align-items:center;margin-bottom:14px}
+.o5k{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap;font-size:11px;color:var(--ink-2);margin-bottom:5px}
+.o5k b{font-size:12.5px;color:var(--ink);font-weight:660;margin-right:4px}
+.o5k i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}
+.o5b{display:grid;grid-template-columns:78px minmax(0,1fr) 150px;gap:10px;align-items:center;margin:5px 0;font-size:11.5px;color:var(--ink-2)}
+.o5b>b{font-family:var(--mono);font-size:12px;font-weight:620;white-space:nowrap}
+.o5b.dim .o5t{opacity:.55;height:18px}
+.o5t{position:relative;height:26px;display:flex}
+.o5t span{height:100%;display:flex;align-items:center;padding:0 8px;font-family:var(--mono);font-size:11.5px;font-weight:620;color:#15181d;white-space:nowrap;overflow:hidden}
+.o5t span:first-child{border-radius:4px 0 0 4px}
+.o5t .mk{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--ink)}
+.o5t .over{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,var(--crit) 0 3px,transparent 3px 6px)}
+.o5n{font-size:10.5px;color:var(--ink-3);margin-left:88px}
+.o5g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 26px}
+.o5h{border-top:3px solid;padding:7px 0 2px;display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.o5h h3{font-size:13.5px;font-weight:690}
+.o5h span{font-size:11.5px;color:var(--ink-2)} .o5h span b{font-family:var(--mono);font-size:15px;color:var(--ink);font-weight:600}
+.o5s h4{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);
+  font-weight:680;margin:10px 0 3px;padding-bottom:3px;border-bottom:1px solid var(--rule-2)}
+.o5s .more{text-transform:none;letter-spacing:0}
 /* station pages */
 .pq{margin:0;font-size:13.5px;color:var(--ink-2);max-width:80ch}
 .pq b{color:var(--ink);font-weight:650}
@@ -311,7 +383,7 @@ const tipOff=()=>{if(tip)tip.style.opacity='0';};
 addEventListener('scroll',tipOff,{passive:true});
 
 /* ---------------- state ---------------- */
-const S={per:'365',cmp:'year',grn:'auto',trade:-1,bu:-1,ch:-1,view:'overview'};
+const S={per:'365',cmp:'year',grn:'auto',trade:-1,bu:-1,ch:-1,view:'overview',ov:'1'};
 function range(key){
   const END=D.span.days-1,end=END;
   const d=dayOf(END);
@@ -822,6 +894,13 @@ const KPI=[
     text:'The average contractor nets about 6% (ACCA/Farmington 2025, 1,000+ contractors). 10% is what sustainable growth needs; vendors call 10–20% healthy.',kind:'measured'},
   note:'From the ledger, whole months only.'},
 
+ {id:'netAmt',st:'profit',ov:false,label:'Net profit',fmt:fk,pol:1,cad:'Monthly',owner:'Owner',
+  calc:o=>o.plRev?o.plRev-o.plCogs-o.plOpex:null,
+  what:'Revenue less every cost, in dollars, for the whole months in the period.',
+  why:'Net margin says how efficient the business is; net profit says how much money that actually is.',
+  moves:'Revenue, gross margin and overhead together.',
+  ref:{text:'Your own last year is the reference.',kind:'none'},
+  note:'From the ledger, whole months only.'},
  {id:'active',short:'Active agreements',st:'keep',label:'Active agreements',fmt:fm,pol:1,cad:'Monthly',owner:'Operations',
   calc:o=>o.active,
   what:'Maintenance agreements in force at the end of the period.',
@@ -983,7 +1062,18 @@ function aboutCard(st){
   return card('About these measures','What each number means, and what the published figures say. Colours follow this business’s own history, not the published figures: vendor targets often run far above what most shops achieve.',w);
 }
 
-/* ---------------- the overview: one picture of the business ---------------- */
+/* ---------------- the overview: five layout proposals ----------------
+   Same numbers in each; what differs is the structure and where the hierarchy
+   comes from. Every part of the business has ONE key number, shown large, and
+   supporting numbers shown small. */
+const OVS=[['1','Scorecard','One row per part of the business: its key number large, its supporting numbers in fixed columns.'],
+  ['2','Pipeline','The flow as one straight line. Each step leads with its volume; its other numbers sit beneath.'],
+  ['3','Tiles','Equal tiles. The dots summarise each part: one per measure, green better, red worse.'],
+  ['4','Heat map','Every measure over the last 12 months. Colour shows better or worse than the same month a year earlier.'],
+  ['5','Where each $100 goes','Starts from profit: where each $100 of revenue goes, then the numbers that drive each share.']];
+const FLOW7=['attract','convert','deliver','paid','profit','keep','capacity'];
+const STBY=()=>Object.fromEntries(STATIONS.map(s=>[s.id,s]));
+const DHST={id:'health',page:'health',name:'Data health',q:'How far to trust this picture'};
 function headline(E){
   const rv=E.v.inv,nt=E.v.net;
   let lead;
@@ -997,79 +1087,241 @@ function headline(E){
   } else lead=`Revenue is <b>${fk(rv.now)}</b> for the period.`;
   return lead;
 }
-function topMovers(E){
-  if(!E.B)return new Set();
-  const r=KPI.filter(m=>m.pol!==0&&m.ov!==false&&E.v[m.id].j!=='steady'&&m.id!=='inv'&&m.id!=='net')
-    .map(m=>({id:m.id,a:Math.abs(E.v[m.id].rel)})).sort((a,b)=>b.a-a.a).slice(0,5);
-  return new Set(r.map(x=>x.id));
+// which number leads each part. 'overall': revenue and net margin sit above the
+// parts, so Profit leads with gross margin. 'flow': each step leads with its volume.
+function catModel(kind){
+  const f=kind==='flow';
+  return{attract:{head:'calls',sup:['cpbj','mkt','newc']},
+    convert:f?{head:'bookedN',sup:['booked','missed','unc','close','rep']}:{head:'booked',sup:['missed','unc','close','rep']},
+    deliver:{head:'jobs',sup:['ticket','cb'],mix:1},
+    paid:f?{head:'collAmt',sup:['inv','coll','dso']}:{head:'collAmt',sup:['coll','dso']},
+    profit:f?{head:'netAmt',sup:['net','gm','oh']}:{head:'gm',sup:['oh']},
+    keep:{head:'active',sup:['ret','renew','attach','leads']},
+    capacity:{head:'rpt',sup:['techs','jpd']}};
 }
-function ovRow(m,E,hot){
-  const x=E.v[m.id],dt=deltaText(m,x.now,x.was);
-  const r=$('div',{class:'or'+(hot.has(m.id)?' hot '+x.j:'')});
-  r.append($('span',{class:'ol',text:m.short||m.label}));
-  r.append($('span',{class:'ov2'},[$('b',{text:m.fmt(x.now)}),dt?$('span',{class:'od '+x.j,text:dt}):null]));
-  hover(r,()=>tipFor(m,x));
-  return r;
+const MON12=()=>{const all=D.pl.slice(0,-1).map(p=>p.m);return{cur:all.slice(-12),prev:all.slice(-24,-12)};};
+const mval=(m,mk)=>m.calc(agg(monthRange(mk)));
+function spk(v,W=74,H=24){
+  const pts=v.map((y,i)=>[i,y]).filter(p=>p[1]!=null);if(pts.length<3)return'';
+  const ys=pts.map(p=>p[1]),mx=Math.max(...ys),mn=Math.min(...ys),rg=(mx-mn)||1;
+  const P=pts.map(([i,y])=>[2+i/(v.length-1)*(W-7),H-4-(y-mn)/rg*(H-8)]),e=P[P.length-1];
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:${W}px;height:${H}px;flex:none" aria-hidden="true"><path d="${
+    P.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join('')}" fill="none" stroke="var(--dim)" stroke-width="1.5" stroke-linejoin="round"/>
+    <circle cx="${e[0].toFixed(1)}" cy="${e[1].toFixed(1)}" r="2.4" fill="var(--ink-2)"/></svg>`;
 }
-function engineMini(E){
+function it(id,E){const m=KBY[id],x=E.v[id];
+  return{m,x,label:m.short||m.label,val:m.fmt(x.now),d:deltaText(m,x.now,x.was),j:x.j,tip:()=>tipFor(m,x)};}
+function dhItems(){
+  const od=D.odd;
+  const mk=(label,val,t)=>({label,val,d:null,j:'steady',tip:()=>`<div style="font-weight:650;margin-bottom:3px">${label}</div><div style="color:var(--ink-2)">${t}</div>`});
+  return[mk('Ledger vs field revenue',((D.recon.fsm-D.recon.qb)/D.recon.fsm*100).toFixed(1)+'% apart','Revenue in the field system and in the ledger differ, mostly sales tax, deferred agreements and refunds.'),
+    mk('Jobs never invoiced',fm(od.uninvoiced.n),'Completed jobs with no invoice. Warranty work and unsold estimate visits are excluded.'),
+    mk('Invoices without a tech',fm(od.notech.n),'Revenue that cannot be credited to any technician.'),
+    mk('Likely duplicate customers',fm(od.duplicate_customers.n),'Same name and street, recorded twice.')];
+}
+function cellStack(i){
+  const r=$('div',{class:'o-s'});
+  r.append($('span',{class:'o-lab',text:i.label}),$('span',{class:'o-v'},[$('b',{text:i.val}),i.d?$('span',{class:'od '+i.j,text:i.d}):null]));
+  hover(r,i.tip);return r;}
+function cellLine(i,hd){
+  const r=$('div',{class:'o-l'+(hd?' hd':'')});
+  r.append($('span',{class:'o-lab',text:i.label}),$('b',{text:i.val}),$('span',{class:'od '+i.j,text:i.d||''}));
+  hover(r,i.tip);return r;}
+function cellBig(i,o={}){
+  const r=$('div',{class:'o-b'+(o.xl?' xl':'')});
+  const l=$('div',{style:'min-width:0'});
+  l.append($('div',{class:'o-lab',text:i.label}),$('div',{class:'o-v'},[$('b',{text:i.val}),i.d?$('span',{class:'od '+i.j,text:i.d}):null]));
+  r.append(l);
+  if(o.spark&&i.m){const s=spk(MON12().cur.map(mk=>mval(i.m,mk)));if(s)r.append($('div',{html:s}));}
+  hover(r,i.tip);return r;}
+function moreBtn(st,short){
+  const b=$('button',{class:'more',type:'button','aria-label':'More in '+st.name,text:short?'More →':`More in ${st.name} →`});
+  b.addEventListener('click',()=>show(st.page));return b;}
+function mixEl(E){
   const A=E.A,names=['Service','Maint.','Replace','Comm.'],cols=['var(--s1)','var(--s3)','var(--s2)','var(--s4)'];
-  const w=$('div',{class:'em'});
-  w.append($('span',{class:'ol',text:'Revenue by kind of work'}));
+  const w=$('div',{class:'mixw'});
+  w.append($('span',{class:'o-lab',text:'Revenue by kind of work'}));
   const bar=$('div',{class:'mixbar'});
   A.eng.forEach((v,i)=>{if(v)bar.append($('i',{style:`width:${(v/A.rev*100).toFixed(2)}%;background:${cols[i]}`}));});
-  w.append(bar);
-  w.append($('div',{class:'eml',html:A.eng.map((v,i)=>`<span><i style="background:${cols[i]}"></i>${names[i]} ${(v/A.rev*100).toFixed(0)}%</span>`).join('')}));
+  w.append(bar,$('div',{class:'eml',html:A.eng.map((v,i)=>`<span><i style="background:${cols[i]}"></i>${names[i]} ${(v/A.rev*100).toFixed(0)}%</span>`).join('')}));
   hover(w,()=>`<div style="font-weight:650;margin-bottom:3px">Four kinds of work, one customer base</div>`+
     D.dims.engine.map((n,i)=>`<div class="r"><span>${n}</span><b>${fk(A.eng[i])}${E.B&&E.B.eng[i]?' · '+pc((A.eng[i]/E.B.eng[i]-1)*100):''}</b></div>`).join(''));
-  return w;
+  return w;}
+const foot=extra=>$('p',{class:'ovf',html:`${extra} Changes are against the ${BASELAB[S.cmp]}: <span class="better">green</span> is better, <span class="worse">red</span> is worse. Hover any number for what it means and what good looks like.`});
+
+/* ---- 1. Scorecard: one row per part, fixed columns ---- */
+function rowEl(st,head,supEls,spark){
+  const r=$('div',{class:'o1r '+(head.j||'')});
+  r.append($('div',{class:'o1n'},[$('h3',{text:st.name}),$('p',{text:st.q})]));
+  r.append(cellBig(head,{spark}));
+  let used=0;
+  supEls.forEach(e=>{used+=e.classList.contains('mixw')?2:1;r.append(e);});
+  for(;used<4;used++)r.append($('div'));
+  r.append(moreBtn(st,true));
+  return r;}
+function scoreRow(st,c,E){
+  const sups=c.sup.map(s=>cellStack(it(s,E)));
+  if(c.mix)sups.push(mixEl(E));
+  return rowEl(st,it(c.head,E),sups,true);}
+function healthRow(){const d=dhItems();return rowEl(DHST,d[0],d.slice(1).map(cellStack),false);}
+function ovScorecard(E){
+  const C=catModel('overall'),ST=STBY(),w=$('div');
+  const top=$('div',{class:'o1top'});
+  top.append($('p',{class:'ovh',html:headline(E)}),cellBig(it('inv',E),{spark:1}),cellBig(it('net',E),{spark:1}));
+  w.append(top);
+  w.append($('div',{class:'o1h',html:'<span>Part of the business</span><span>Key number</span><span style="grid-column:span 5">Supporting numbers</span>'}));
+  FLOW7.forEach(id=>w.append(scoreRow(ST[id],C[id],E)));
+  w.append(healthRow());
+  w.append(foot('Rows follow the work: from demand to profit, then the customers and team underneath. The bar at the left of a row takes the colour of its key number. Small lines show the last 12 months.'));
+  return w;}
+
+/* ---- 2. Pipeline: one straight flow, volumes lead ---- */
+function ovPipeline(E){
+  const C=catModel('flow'),ST=STBY(),w=$('div'),flow=FLOW7.slice(0,5);
+  w.append($('p',{class:'ovh',html:headline(E)}));
+  const g=$('div',{class:'o2'});
+  flow.forEach((id,i)=>{const h=it(C[id].head,E);
+    const c=$('div',{class:'chev '+h.j+(i?'':' first')});
+    c.append($('span',{class:'cn',text:ST[id].name}),$('b',{text:h.val}),
+      $('span',{class:'cl'},[$('span',{text:h.m.label.toLowerCase()}),h.d?$('span',{class:'od '+h.j,text:h.d}):null]));
+    hover(c,h.tip);g.append(c);});
+  flow.forEach((id,i)=>{const col=$('div',{class:'o2c'+(i?'':' first')});
+    C[id].sup.forEach(s=>col.append(cellStack(it(s,E))));
+    if(C[id].mix)col.append(mixEl(E));
+    col.append(moreBtn(ST[id]));g.append(col);});
+  w.append(g);
+  w.append($('div',{class:'o1h',html:'<span>Underneath the flow</span><span>Key number</span><span style="grid-column:span 5">Supporting numbers</span>'}));
+  ['keep','capacity'].forEach(id=>w.append(scoreRow(ST[id],C[id],E)));
+  w.append(healthRow());
+  w.append(foot('Read the top line left to right: calls become booked calls, booked calls become jobs, jobs become cash, and cash leaves a profit. A step is tinted by how its volume moved.'));
+  return w;}
+
+/* ---- 3. Tiles: equal grid, dots summarise each part ---- */
+function ovTiles(E){
+  const C=catModel('overall'),ST=STBY(),w=$('div');
+  const hero=$('div',{class:'o3h'});
+  hero.append(cellBig(it('inv',E),{xl:1,spark:1}),cellBig(it('net',E),{xl:1,spark:1}),$('p',{class:'ovh',html:headline(E)}));
+  w.append(hero);
+  const g=$('div',{class:'o3'});
+  FLOW7.forEach(id=>{const st=ST[id],c=C[id],ids=[c.head,...c.sup];
+    const t=$('section',{class:'o3t'});
+    const dts=$('div',{class:'dts','aria-label':'Measures better, steady or worse'},ids.map(k=>$('i',{class:E.v[k].j})));
+    hover(dts,()=>`<div style="font-weight:650;margin-bottom:3px">${st.name}: each dot is one measure</div>`+
+      ids.map(k=>`<div class="r"><span>${KBY[k].short||KBY[k].label}</span><b class="od ${E.v[k].j}">${E.v[k].j}</b></div>`).join(''));
+    t.append($('header',{},[$('h3',{text:st.name}),dts]),$('p',{class:'q',text:st.q}));
+    t.append(cellBig(it(c.head,E),{spark:1}));
+    c.sup.forEach(s=>t.append(cellLine(it(s,E))));
+    if(c.mix)t.append(mixEl(E));
+    t.append(moreBtn(st));g.append(t);});
+  const d=dhItems(),t=$('section',{class:'o3t dh'});
+  t.append($('header',{},[$('h3',{text:DHST.name})]),$('p',{class:'q',text:DHST.q}),cellBig(d[0]));
+  d.slice(1).forEach(x=>t.append(cellLine(x)));t.append(moreBtn(DHST));g.append(t);
+  w.append(g);
+  w.append(foot('Revenue and net margin sit above the parts because they belong to the whole business. Each tile leads with its key number; the dots show how all of its measures moved.'));
+  return w;}
+
+/* ---- 4. Heat map: every measure, month by month ---- */
+function heatCls(m,now,was){
+  if(now==null||was==null)return'na';
+  const d=m.pct?now-was:(was?(now-was)/Math.abs(was)*100:0);
+  const t1=m.pct?(m.id==='cb'?0.3:1):3,t2=m.pct?(m.id==='cb'?1:4):15;
+  if(Math.abs(d)<t1)return'h0';
+  const s=Math.abs(d)>=t2?2:1;
+  return m.pol===0?'hn'+s:(d*m.pol>0?'hg'+s:'hr'+s);
 }
-function stBlock(st,E,hot,wide){
-  const b=$('section',{class:'sb'+(wide?' wide':'')});
-  b.append($('h3',{text:st.name}));
-  b.append($('p',{class:'sq',text:st.q}));
-  const rows=$('div',{class:'rows'});
-  if(st.id==='deliver')rows.append(engineMini(E));
-  KPI.filter(m=>m.st===st.id&&m.ov!==false).forEach(m=>rows.append(ovRow(m,E,hot)));
-  b.append(rows);
-  const mo=$('button',{class:'more',type:'button',text:`More in ${st.name} →`});
-  mo.addEventListener('click',()=>show(st.page));b.append(mo);
-  return b;
-}
-function flowArrow(val,cap){
-  return $('div',{class:'fl'},[$('b',{text:val}),$('span',{text:cap}),$('i',{'aria-hidden':'true'})]);
-}
+function ovHeat(E){
+  const C=catModel('overall'),ST=STBY(),w=$('div'),{cur,prev}=MON12();
+  w.append($('p',{class:'ovh',html:headline(E)}));
+  const row=(id,hd)=>{const i=it(id,E),m=i.m;
+    const r=$('div',{class:'o4r'+(hd?' hd':'')});
+    const lab=$('span',{class:'o-lab',text:i.label});hover(lab,i.tip);r.append(lab);
+    cur.forEach((mk,k)=>{const now=mval(m,mk),was=prev[k]?mval(m,prev[k]):null;
+      const c=$('i',{class:heatCls(m,now,was)});
+      hover(c,()=>`<div style="font-weight:650;margin-bottom:3px">${i.label} · ${MONLAB(mk)}</div>
+        <div class="r"><span>${MONLAB(mk)}</span><b>${m.fmt(now)}</b></div><div class="r"><span>A year earlier</span><b>${m.fmt(was)}</b></div>`);
+      r.append(c);});
+    r.append($('b',{text:i.val}),$('span',{class:'od '+i.j,text:i.d||''}));
+    return r;};
+  const months=()=>{const r=$('div',{class:'o4r o4m'});r.append($('span'));
+    cur.forEach(mk=>r.append($('span',{text:MONN[+mk.slice(5)-1][0]})));
+    r.append($('span',{text:'period'}),$('span',{text:'change'}));return r;};
+  const group=(name,st,ids)=>{const g=$('div');
+    g.append($('div',{class:'o4g'},[$('h3',{text:name}),st?moreBtn(st,true):null]));
+    ids.forEach((id,k)=>g.append(row(id,k===0&&!!st)));return g;};
+  const cat=id=>group(ST[id].name,ST[id],[C[id].head,...C[id].sup]);
+  const g=$('div',{class:'o4'});
+  const L=$('div'),R=$('div');
+  L.append(months(),group('The whole business',null,['inv','net']),cat('attract'),cat('convert'),cat('deliver'));
+  R.append(months(),cat('paid'),cat('profit'),cat('keep'),cat('capacity'));
+  g.append(L,R);w.append(g);
+  const dh=$('div',{class:'o4d'});dh.append($('b',{text:'Data health'}));
+  dhItems().forEach(x=>{const s=$('span',{html:`${x.label} <b>${x.val}</b>`});hover(s,x.tip);dh.append(s);});
+  dh.append(moreBtn(DHST,true));w.append(dh);
+  w.append($('p',{class:'ovf',html:`Each square is one of the last 12 months, compared with the same month a year earlier:
+    <i class="lg4 hg2"></i><i class="lg4 hg1"></i> better <i class="lg4 h0"></i> about the same <i class="lg4 hr1"></i><i class="lg4 hr2"></i> worse
+    <i class="lg4 hn1"></i> moved, neither good nor bad. The first row of each part is its key number. The last two columns are the selected period against the ${BASELAB[S.cmp]}.`}));
+  return w;}
+
+/* ---- 5. Where each $100 goes: start from profit, then its drivers ---- */
+function ovHundred(E){
+  const v=E.v,ST=STBY(),w=$('div');
+  w.append($('p',{class:'ovh',html:headline(E)}));
+  const d2=x=>'$'+Math.abs(x).toFixed(2);
+  const cw=v.gm.now!=null?100-v.gm.now:null,cwW=v.gm.was!=null?100-v.gm.was:null;
+  const oh=v.oh.now,ohW=v.oh.was,left=v.net.now,leftW=v.net.was;
+  const top=$('div',{class:'o5top'});
+  top.append(cellBig(it('inv',E),{xl:1,spark:1}));
+  const bars=$('div');
+  bars.append($('div',{class:'o5k',html:`<b>Where each $100 of revenue goes</b><span><i style="background:var(--s2)"></i>doing the work</span>
+    <span><i style="background:var(--s4)"></i>running the business</span><span><i style="background:var(--good)"></i>left as profit</span>`}));
+  const SC=Math.max(100,(cw||0)+(oh||0),(cwW||0)+(ohW||0))*1.02,P=x=>(x/SC*100).toFixed(2)+'%';
+  const bar=(lab,c,o,l,dim)=>{
+    if(c==null||o==null)return null;
+    const r=$('div',{class:'o5b'+(dim?' dim':'')});r.append($('span',{text:lab}));
+    const t=$('div',{class:'o5t'});
+    t.append($('span',{style:`width:${P(c)};background:var(--s2)`,text:d2(c)}),$('span',{style:`width:${P(o)};background:var(--s4)`,text:d2(o)}));
+    if(l>0)t.append($('span',{style:`width:${P(l)};background:var(--good)`}));
+    else if(l<0)t.append($('div',{class:'over',style:`left:${P(100)};width:${P(-l)}`}));
+    t.append($('div',{class:'mk',style:`left:${P(100)}`}));
+    r.append(t,$('b',{class:l>=0?'better':'worse',text:l>=0?d2(l)+' left as profit':d2(l)+' short'}));
+    return r;};
+  bars.append(bar('This period',cw,oh,left));
+  if(E.B)bars.append(bar(S.cmp==='year'?'Last year':'Prior period',cwW,ohW,leftW,true));
+  bars.append($('div',{class:'o5n',text:'The black line marks $100. Costs that cross it are a loss.'}));
+  top.append(bars);w.append(top);
+
+  const g=$('div',{class:'o5g'});
+  const share=(now,was)=>{const d=was!=null?now-was:null;
+    return `<b>${d2(now)}</b> of each $100`+(d!=null&&Math.abs(d)>=0.05?` <span class="od ${d>0?'worse':'better'}">${d>0?'+':'−'}${d2(d)}</span>`:'');};
+  const head=(title,html,col,span)=>$('div',{class:'o5h',style:`grid-column:span ${span};border-top-color:${col}`,html:`<h3>${title}</h3><span>${html}</span>`});
+  const ri=it('inv',E);
+  g.append(head('Bringing revenue in',`<b>${ri.val}</b> ${ri.d?`<span class="od ${ri.j}">${ri.d}</span>`:''}`,'var(--s1)',2),
+    head('Doing the work',cw!=null?share(cw,cwW):'—','var(--s2)',1),
+    head('Running the business',oh!=null?share(oh,ohW):'—','var(--s4)',1));
+  const grp=(st,ids,extra)=>{const x=$('div',{class:'o5s'});
+    x.append($('h4',{},[$('span',{text:st.name}),moreBtn(st,true)]));
+    ids.forEach((id,k)=>x.append(cellLine(it(id,E),k===0)));
+    if(extra)x.append(extra);return x;};
+  const dh=$('div',{class:'o5s'});dh.append($('h4',{},[$('span',{text:DHST.name}),moreBtn(DHST,true)]));
+  dhItems().forEach(x=>dh.append(cellLine(x)));
+  g.append($('div',{},[grp(ST.attract,['calls','newc','cpbj']),grp(ST.convert,['booked','missed','unc','close','rep'])]),
+    $('div',{},[grp(ST.keep,['active','ret','renew','attach','leads'])]),
+    $('div',{},[grp(ST.deliver,['jobs','ticket','cb'],mixEl(E)),grp(ST.capacity,['rpt','techs','jpd'])]),
+    $('div',{},[grp({name:'Overhead',page:'profit'},['oh','mkt']),grp(ST.paid,['collAmt','coll','dso']),dh]));
+  w.append(g);
+  w.append(foot('Profit is what is left of each $100 after doing the work and running the business. Under each share are the numbers that drive it; the first line of each group is its key number.'));
+  return w;}
+
+const OVB={1:ovScorecard,2:ovPipeline,3:ovTiles,4:ovHeat,5:ovHundred};
 V.overview={t:'Overview',build(){
-  const E=evalAll(),A=E.A,v=E.v,hot=topMovers(E);
-  const ST=Object.fromEntries(STATIONS.map(s=>[s.id,s]));
-  const box=$('div',{class:'ov'});
-  box.append($('p',{class:'ovh',html:headline(E)}));
-  const g=$('div',{class:'ovg'});
-  g.append(stBlock(ST.attract,E,hot),flowArrow(fm(A.calls.n),'calls'),
-    stBlock(ST.convert,E,hot),flowArrow(fm(A.calls.b),'booked'),
-    stBlock(ST.deliver,E,hot),flowArrow(fk(A.rev),'invoiced'),
-    stBlock(ST.paid,E,hot),flowArrow(fk(A.coll||A.billed),'collected'),
-    stBlock(ST.profit,E,hot));
-  g.append($('div',{class:'cn',style:'grid-column:1/4',html:`<i>↑</i><span><b>${pctf(v.ret.now)}</b> of revenue comes back from returning customers</span>`}));
-  g.append($('div',{class:'cn cn2',style:'grid-column:4/7',html:`<span><i>↙</i>visits sell agreements and set replacement leads</span><span><i>↑</i><b>${fm(v.techs.now)}</b> technicians</span>`}));
-  const cu=stBlock(ST.keep,E,hot,true);cu.style.gridColumn='1/4';g.append(cu);
-  const tm=stBlock(ST.capacity,E,hot);tm.style.gridColumn='5/6';g.append(tm);
-  // data health: how far the picture can be taken at face value
-  const od=D.odd,dh=$('section',{class:'sb dh wide'});dh.style.gridColumn='7/10';
-  dh.append($('h3',{text:'Data health'}),$('p',{class:'sq',text:'How far to trust this picture'}));
-  const rows=$('div',{class:'rows'});
-  [['Ledger vs field revenue',((D.recon.fsm-D.recon.qb)/D.recon.fsm*100).toFixed(1)+'% apart','Revenue in the field system and in the ledger differ, mostly sales tax, deferred agreements and refunds.'],
-   ['Jobs never invoiced',fm(od.uninvoiced.n),'Completed jobs with no invoice. Warranty work and unsold estimate visits are excluded.'],
-   ['Invoices without a tech',fm(od.notech.n),'Revenue that cannot be credited to any technician.'],
-   ['Likely duplicate customers',fm(od.duplicate_customers.n),'Same name and street, recorded twice.']]
-  .forEach(([k,val,t])=>{const r=$('div',{class:'or'});r.append($('span',{class:'ol',text:k}),$('span',{class:'ov2'},[$('b',{text:val})]));
-    hover(r,()=>`<div style="font-weight:650;margin-bottom:3px">${k}</div><div style="color:var(--ink-2)">${t}</div>`);rows.append(r);});
-  dh.append(rows);
-  const mo=$('button',{class:'more',type:'button',text:'More in Data health →'});
-  mo.addEventListener('click',()=>show('health'));dh.append(mo);
-  g.append(dh);
-  box.append(g);
-  box.append($('p',{class:'ovf',html:`Work flows left to right; customers who come back and the team underneath feed it. Each number is compared with the ${BASELAB[S.cmp]}: <span class="better">green</span> is better, <span class="worse">red</span> is worse, and the five largest moves are marked at the edge. Hover any number for what it means and what good looks like.`}));
-  return box;}};
+  const E=evalAll(),out=$('div');
+  const sw=$('div',{class:'ovsw'});sw.append($('span',{class:'lbl',text:'Layout proposal'}));
+  OVS.forEach(([k,n])=>{const b=$('button',{type:'button','aria-pressed':String(S.ov===k),text:k+' · '+n});
+    b.addEventListener('click',()=>show('overview:'+k));sw.append(b);});
+  sw.append($('p',{text:OVS.find(o=>o[0]===S.ov)[2]}));
+  out.append(sw);
+  const box=$('div',{class:'ov ov'+S.ov});box.append((OVB[S.ov]||ovScorecard)(E));out.append(box);
+  return out;}};
 
 /* ---------------- station pages: everything on the overview, and more ---------------- */
 function stationPage(st,extra){return{t:st.name,build(){
@@ -1298,7 +1550,9 @@ V.health={t:'Data health',build(){
 const MENU=['overview','changed','demand','booking','work','cash','profit','customers','team','health'];
 const rail=document.getElementById('rail'),main=document.getElementById('main');
 function show(k){
+  let sub=null;if(k&&k.includes(':'))[k,sub]=k.split(':');
   if(!V[k])k='overview';
+  if(k==='overview'&&sub&&OVB[sub])S.ov=sub;
   S.view=k;tipOff();
   rail.querySelectorAll('.nav').forEach(b=>b.setAttribute('aria-current',String(b.dataset.k===k)));
   const r=range(S.per);
@@ -1311,8 +1565,9 @@ function show(k){
   main.append(h);
   try{main.append(V[k].build());}
   catch(e){main.append($('p',{class:'base',text:'Could not render this view: '+e.message}));console.error(e);}
-  if(location.hash.slice(1)!==k)history.replaceState(null,'','#'+k);
-  scrollTo(0,0);
+  const hk=k==='overview'?'overview:'+S.ov:k;
+  if(location.hash.slice(1)!==hk)history.replaceState(null,'','#'+hk);
+  if(!sub)scrollTo(0,0);
 }
 function opt(sel,items,val,on){
   sel.replaceChildren();

@@ -40,28 +40,50 @@ list of numbers:
   feed demand without new marketing;
 - the technicians are the scarce resource underneath it all.
 
-The Overview draws exactly that, as one picture:
+The first Overview drew that as blocks joined by arrows, some of them running up and
+diagonally. It held the right numbers but read as too much: every number had the same
+weight and the arrows had no predictable direction. The Overview is now being
+redesigned around three ideas:
 
-```
- Demand ─calls→ Booking & sales ─booked→ The work ─invoiced→ Cash ─collected→ Profit
-   ↑ returning customers                  ↙ agreements, leads    ↑ technicians
- Customers                                          Team              Data health
-```
+- **A fixed, predictable layout.** Parts always sit in the same order (Demand →
+  Booking & sales → The work → Cash → Profit, then Customers, Team and Data health).
+  No arrows other than, at most, one straight left-to-right line.
+- **A hierarchy inside each part.** One *key number* leads each part and is drawn
+  larger; the rest are *supporting numbers*.
+- **Numbers that belong to the whole business sit outside the parts.** Revenue
+  invoiced and Net margin are shown above the parts, with the generated sentence.
 
-| Block | Question it answers | Numbers on it |
-|---|---|---|
-| Demand | Is work coming in, and what does it cost to get? | Inbound calls · Marketing % of revenue · Cost per booked job |
-| Booking & sales | Is that demand being booked and sold? | Missed calls · Calls booked · Bought leads never called · Replacement close rate · Avg replacement sale |
-| The work | Is the work getting done, and done well? | Revenue by kind of work · Jobs completed · Avg service ticket · Callbacks (30-day) |
-| Cash | Is the work turning into cash? | Revenue invoiced · Collected / invoiced · Days to get paid |
-| Profit | What is left once the work is paid for? | Gross margin · Overhead % of revenue · Net margin |
-| Customers | Are customers staying and coming back? | Active agreements · Agreements sold on visits · Agreement renewals · Replacement leads set by techs · Returning-customer revenue |
-| Team | Is there enough of the team, and is the work landing well? | Technicians working · Revenue per technician · Jobs per tech per day |
-| Data health | How far to trust this picture | Ledger vs field revenue gap · Jobs never invoiced · Invoices without a tech · Duplicate customers |
+| Part | Question it answers | Key number | Supporting numbers |
+|---|---|---|---|
+| Whole business | — | Revenue invoiced · Net margin | — |
+| Demand | Is work coming in, and what does it cost to get? | Inbound calls | Cost per booked job · Marketing % of revenue · New customers |
+| Booking & sales | Is that demand being booked and sold? | Calls booked | Missed calls · Bought leads never called · Replacement close rate · Avg replacement sale |
+| The work | Is the work getting done, and done well? | Jobs completed | Avg service ticket · Callbacks (30-day) · Revenue by kind of work |
+| Cash | Is the work turning into cash? | Cash collected | Collected / invoiced · Days to get paid |
+| Profit | What is left once the work is paid for? | Gross margin | Overhead % of revenue |
+| Customers | Are customers staying and coming back? | Active agreements | Returning-customer revenue · Agreement renewals · Agreements sold on visits · Replacement leads set by techs |
+| Team | Is there enough of the team, and is the work landing well? | Revenue per technician | Technicians working · Jobs per tech per day |
+| Data health | How far to trust this picture | Ledger vs field revenue gap | Jobs never invoiced · Invoices without a tech · Likely duplicate customers |
 
-The arrows carry the period's flow: calls, booked calls, revenue invoiced, cash
-collected, the share of revenue from returning customers, and the number of
-technicians.
+### Five layout proposals (a choice is pending)
+
+The prototype carries five versions of the Overview behind a "Layout proposal"
+switcher (`#overview:1` … `#overview:5`). All five hold the same numbers and fit one
+1360×860 screen. They differ in what organises the page and in how a part's health is
+shown.
+
+| # | Name | What organises the page | How a part's health shows |
+|---|---|---|---|
+| 1 | Scorecard | One row per part: name and question, key number large with a 12-month line, supporting numbers in fixed columns | A bar at the left of the row takes the colour of the key number's change |
+| 2 | Pipeline | One straight line of five steps, each leading with its volume (calls → booked → jobs → cash → profit in dollars); Customers, Team and Data health as rows underneath | The step is tinted by how its volume moved |
+| 3 | Tiles | Revenue and Net margin on top, then a 4×2 grid of equal tiles | A row of dots per tile, one per measure: green better, red worse, grey unchanged |
+| 4 | Heat map | Every measure as a row of 12 monthly squares, coloured against the same month a year earlier | The pattern of squares; the key number is the bold first row of each part |
+| 5 | Where each $100 goes | Profit first: a bar splitting each $100 of revenue into doing the work, running the business and what is left, this period against last year; parts grouped under the share they drive | The dollars-per-$100 figure at the head of each group |
+
+Proposals 2 and 5 change the hierarchy, not only the layout. In 2 the key number of
+each step is a volume, so Booking leads with booked calls (not the booking rate) and
+Profit with net profit in dollars. In 5 Marketing % of revenue moves from Demand to
+Overhead, because it is part of what running the business costs.
 
 The wording describes the business as work flowing between steps. It does not call
 it a machine, which reads as if the team were parts.
@@ -73,8 +95,8 @@ it a machine, which reads as if the team were parts.
   last year, but net margin fell from 6.0% to −1.5%."
 - **Each number has its change** against the comparison period. Green means better
   and red means worse, using the metric's own direction: missed calls going up is red.
-- **The five largest moves** are marked with a bar at the edge of the number. There
-  are no block-level verdicts and no counts of slipping metrics.
+- **There are no block-level verdicts in words** and no counts of slipping metrics. A
+  part's health is carried by its key number (see the proposals above).
 - **Hovering any number** shows what it means, its value then and now, and the
   published range.
 - **Default period:** last 12 months against the 12 before. A whole-business view
@@ -179,3 +201,8 @@ Two readings are artefacts of the generator, not findings:
   finding (headcount outgrowing output) shows in the numbers but is not flagged.
 - Whether each part page should also get its own one-picture summary at the top, the
   same rule as the Overview. Today they open with the tiles.
+- Which of the five Overview layouts to keep, or which elements to combine. The
+  part pages should then follow the same pattern.
+- Whether a part's health should stay "the key number's direction" or become a
+  composite of all its measures (the dots in proposal 3 are a step toward that). A
+  composite needs weights, and those would be guesses today.

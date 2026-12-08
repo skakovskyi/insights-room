@@ -30,11 +30,14 @@ ServiceTitan and a worse copy of their ops tool is not the offer. Three tiers:
 - **Highlights**: what moved further than the business as a whole moved (What changed)
 - **Signals**: records that do not fit the pattern, shown as evidence (Data health)
 
-The **Overview** is one picture of how the business runs: Demand → Booking & sales →
-The work → Cash → Profit, with Customers and Team underneath and a Data health box,
-every important number on it with its change against the comparison period. Each
-block links to a **More in …** page that holds everything the Overview shows for that
-part, plus charts, monthly trends and an explanation of every measure. Also in the
+The **Overview** shows how the business runs on one screen: Revenue and Net margin
+for the whole business, then the parts in a fixed order (Demand → Booking & sales →
+The work → Cash → Profit, then Customers, Team and Data health). Each part leads with
+one key number and carries its supporting numbers, each with its change against the
+comparison period. Five layouts are in the prototype behind a "Layout proposal"
+switcher, pending a choice. Each part links to a **More in …** page that holds
+everything the Overview shows for that part, plus charts, monthly trends and an
+explanation of every measure. Also in the
 menu: What changed, and Data health. Design and rules: `docs/stage-design.md`.
 
 Cash is the only page the dimension filters do not fully reach: payments and supplier
