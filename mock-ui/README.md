@@ -1,15 +1,49 @@
 # Mock UI
 
-A working prototype of the product. **Published:** https://claude.ai/artifact/U3U8ZkRTzHhts73U7tvQ6G
+A working prototype of the product, in two sides: **Insights** (the measures) and
+**Data** (what feeds them).
+
+**Published:** https://claude.ai/artifact/LzvTMCxEJkfni51SuJnQ34 — both sides, built on
+this branch's Insights views. The earlier page,
+https://claude.ai/artifact/U3U8ZkRTzHhts73U7tvQ6G, carries a later rework of the
+Insights side from `claude/sleepy-planck-nehp1g` and has no Data side yet.
 
 ```
-extract.py    mock-data/ -> a columnar fact table
-data.json     674 KB: 18k job facts, daily call and spend series, membership
-              events, estimates, and the detected oddities
-index.html    the prototype; fetches data.json and aggregates client-side
+extract.py      mock-data/ -> a columnar fact table
+data.json       18k job facts, daily call and spend series, membership events,
+                estimates, and the detected oddities
+extract_ops.py  mock-data/ -> a delivery history, raw-row slices and clean models
+ops.json        474 arrivals, 1,514 deliveries, 26 datasets, 9 models
+ops.js          the Data side
+index.html      the shell and the Insights side; loads both JSON files
 ```
 
-Rebuild after regenerating the dataset: `python3 mock-ui/extract.py`.
+Rebuild after regenerating the dataset: `python3 mock-ui/extract.py` and
+`python3 mock-ui/extract_ops.py`.
+
+## The Data side
+
+Five views, one per question (`docs/data-operations.md` has the reasoning and the
+gaps this exposed in the concept model):
+
+| View | Answers |
+|---|---|
+| **Status** | Is everything current, and what is worth a look |
+| **Expected** | What should arrive, when, by which route, and who it depends on — as a calendar of expected against received |
+| **Received** | Every arrival: when, how, sent by whom, what it carried, how it was checked |
+| **Raw data** | The rows exactly as delivered, per dataset, with search, per-column filters, the contract, held rows and deliveries |
+| **Models** | The clean rows measures are calculated on, what each reads and feeds, the rule, and the exceptions |
+
+Everything links both ways. A model row names the raw rows it was built from; a raw
+row names its delivery; a delivery names its arrival. From the Insights side, the
+provenance footer of any drawer opens the model behind the number.
+
+The Data side lives in its own files and touches `index.html` in six places (mode
+switch, styles, `show()`, `boot()`, the drawer link, the loader), so moving it onto
+another version of the Insights side is a small job.
+
+Row counts, models and the dataset's own defects are real; arrival times, people and
+transport incidents are invented, because a snapshot has no delivery history.
 
 ## It aggregates in the browser
 
