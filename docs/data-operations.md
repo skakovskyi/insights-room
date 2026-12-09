@@ -3,8 +3,10 @@
 The four things the product has to show about its own data, checked against the
 concept model, and what the mock UI built for them had to invent.
 
-Mock UI: the **Data** side of `mock-ui/` (Status, Expected, Received, Raw data,
-Models). Built by `mock-ui/extract_ops.py` from `mock-data/`.
+Mock UI: the **Data** side of `mock-ui/`. Built by `mock-ui/extract_ops.py` from
+`mock-data/`. Sections 1 to 4 are the first pass. Section 5 is the review of that
+first pass against two things it ignored: that all of this is configurable, and
+that a screen may only show what the product can actually know.
 
 ---
 
@@ -70,8 +72,9 @@ there is a parse step in front of the Dataset that the model does not name.
 **G-7. A Model has no runtime record.** Delivery is the runtime record of a Feed.
 The equivalent for a Model — when it was rebuilt, rows in, rows out, how many folded
 or left unmatched — is missing, and it is where "calls with no matching job" and
-"people on payroll with no technician record" live. Unmatched rows are kept as
-exceptions, never dropped.
+"people on payroll with no technician record" live. Unmatched rows are kept and
+counted, never dropped. Section 5 gives this record a fixed shape: one line per step
+of the definition with that step's counters, plus the results of declared checks.
 
 **G-8. A checksum does not detect a duplicate.** The re-sent calls file in
 `mock-data/` differs from the original only in line endings, so its checksum is
@@ -120,3 +123,112 @@ gives it one: an onboarding backfill on Sep 8 2026, then scheduled arrivals.
 One inconsistency is left in on purpose and should be closed when this is built for
 real: the Insights side reads every file to its end, while the Data side says Angi
 is delivered through Nov 29 and payroll through Nov 26.
+
+---
+
+## 5. Second pass: configurable, and only what can be known
+
+The first mock answered the four asks and looked right. Reviewed as a product
+rather than as a demo, it had three kinds of weak spot.
+
+### 5.1 It assumed the counts
+
+Sources, datasets, models and lookup tables are all configuration (G1), so their
+number and names differ per client and change over time. The first mock had them
+baked into the layout.
+
+| Was | Why it fails | Now |
+|---|---|---|
+| Models as a row of chips across the top | Nine fit. Forty do not, and three look empty | A **Models** list page, and a page per model |
+| Datasets in a dropdown inside "Raw data" | No search, no state, no way to compare two | A **Datasets** list page, and a page per dataset |
+| Sources as a drawer over a table | No address, nothing to link to, no room to manage | A **Sources** list page, and a page per source |
+| Every object equal | Some models carry most of the measures; most datasets are plumbing | `key` is a flag in configuration. Key objects are pinned in the rail and on Status, and sort first |
+| "Nine ways in, twenty-six datasets", `openRaw(0)`, a link to `spend_item` | Text and code that knew this client | Every count, name and link is read from the data |
+| A delivery picker listing every delivery | 76 already; thousands in a year | Reached from the Deliveries tab; shown as one removable filter |
+| Lookup tables invisible | They are the configuration people edit most | A **Lookup tables** list and a page per table |
+
+The rule that came out of it: **nothing in the interface may know how many objects
+there are or what they are called.** Each kind gets a list (search, filters, sort,
+paging) and each object gets a page with its own address. Navigation is three fixed
+groups — Monitor, Catalog, Key objects — and only the last grows, by configuration.
+
+### 5.2 It showed things only a person or a model could have written
+
+The first mock was persuasive partly because a script that knew the answers wrote
+sentences about them. An importer cannot.
+
+| Was | Why it is not real | Now |
+|---|---|---|
+| Held rows with a sentence explaining what went wrong | Nothing at import time knows *why* a row is malformed | The list of contract rules the row failed: column, rule, value found |
+| A hand-built "Exceptions" tab per model, each with its own title, columns and commentary | A different shape for every model; someone would have to design each | A **Build** tab, the same for every model: one line per step of the definition, with that step's counters, then the declared checks |
+| "The rule, in words" | Prose that must be kept in step with the definition by hand | The definition, and the description field from configuration |
+| Notes on arrivals ("the vendor had an outage") | The system does not know | The source's own error message, quoted; a log of what the importer did; and notes that are signed by a person |
+| "What it touches: marketing spend, cost per booked job…" typed into the overdue drawer | Hand-listed consequences | Worked out by walking the model definitions downstream |
+| "Worth a look", ordered "by what it does to the numbers" | An editorial judgment | Open findings of fixed kinds, ordered by severity and then by measures downstream |
+| "Worth knowing" notes on contract columns | Mixed measured facts with advice | Type, required and accepted values (configuration), filled % (measured), description (configuration, written by whoever set the dataset up) |
+
+The rule: **a screen may show only what comes from one of four places.**
+
+1. **Configuration** — names, descriptions, schedules, contracts, definitions,
+   declared checks, failure policies. Somebody wrote it down once.
+2. **The engine** — counters and check results, in the same shape for every object
+   of a kind. Rows read, matched, unmatched, folded, held; rule, checked, failed.
+3. **The source system** — its messages, verbatim.
+4. **A person** — a note, with a name and a time.
+
+What this costs: the interface no longer says *why*. It says "409 of 18,745 rows
+fail `not_null(lead_technician)`" and opens those rows; it does not say "these are
+mostly cancelled jobs". That sentence is the valuable one, and it belongs to a
+separate, clearly labelled layer (G5: an assistant that reads the same counters and
+rows and proposes an explanation or a fix, attributed and dismissible) — not to the
+import path, and not presented as fact.
+
+Two things the generic version made possible that the hand-written one could not:
+every counter opens the rows behind it (a counter carries its own filter), and a
+new check or a contract change can be **tried against loaded rows before saving**,
+because checks are evaluated by one small rule set rather than per-object code. The
+mock runs that rule set in the browser: the upload dialog checks a real CSV against
+a dataset's contract.
+
+### 5.3 It was read-only
+
+The same screens have to serve the person who reviews and the person who manages.
+The mock now has a **scope**: Review sees everything; Manage sees the same pages
+with actions on them. In the product this is a permission, not a switch.
+
+- Actions sit on the object they act on: run, pause, edit and upload on a source;
+  edit contract, upload, correct or discard a held row on a dataset; rebuild, edit
+  definition and add a check on a model; add a row on a table; withdraw or annotate
+  an arrival; remind the owner or waive one expected arrival.
+- Every action first shows **what it would touch**, computed from lineage: the rows
+  and deliveries involved, the models that would rebuild, the measures downstream.
+- Every object has a **Configuration** tab: what is declared, which pack it came
+  from, and the local changes made since. A **Configuration** page lists all local
+  changes across objects.
+
+### 5.4 What this adds to the concept model
+
+- **Check** — a declared rule on a Dataset or Model with a severity (hold the
+  arrival, hold the row, stop the build, warn) and a runtime result. Contract
+  validation, model tests and "a row for every month" are all this one thing.
+- **Build** — the runtime record of a Model (closes G-7): per step, the counters
+  that step's operator always produces; per check, checked and failed.
+- **Lookup table** — a first-class configuration object with its own change
+  history and a declared behaviour when a value is absent.
+- **Key** — an importance flag on Dataset and Model, used for ordering and pinning.
+- **Change** — who changed which setting when, over which pack version. Pack
+  provenance (§ Pack) needs this to be useful.
+- **Note** — a signed annotation on a runtime record. The only free text about data.
+- **Scope** — review and manage, at least. The mock does not go further (per-source
+  or per-pack permissions).
+
+### 5.5 Still open
+
+- A warning that never clears becomes wallpaper. Checks need an acknowledged state
+  (who, when, why) so that Status shows what is new. Not in the mock.
+- Step counters are per operator. The set of operators (from, join, match, collapse,
+  union, map, key) and what each one counts is a real design decision the mock only
+  sketches.
+- "Tried on the loaded rows" in the mock runs on the slice the page has. The product
+  has to run it on everything, which makes it a job, not a keystroke.
+- The explanation layer of 5.2 is not designed.

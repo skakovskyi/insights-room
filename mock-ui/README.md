@@ -13,7 +13,7 @@ extract.py      mock-data/ -> a columnar fact table
 data.json       18k job facts, daily call and spend series, membership events,
                 estimates, and the detected oddities
 extract_ops.py  mock-data/ -> a delivery history, raw-row slices and clean models
-ops.json        474 arrivals, 1,514 deliveries, 26 datasets, 9 models
+ops.json        474 arrivals, 1,514 deliveries, 26 datasets, 9 models, 5 lookup tables
 ops.js          the Data side
 index.html      the shell and the Insights side; loads both JSON files
 ```
@@ -23,27 +23,51 @@ Rebuild after regenerating the dataset: `python3 mock-ui/extract.py` and
 
 ## The Data side
 
-Five views, one per question (`docs/data-operations.md` has the reasoning and the
-gaps this exposed in the concept model):
+`docs/data-operations.md` has the reasoning, the gaps this exposed in the concept
+model, and the review that led to the current shape.
 
-| View | Answers |
-|---|---|
-| **Status** | Is everything current, and what is worth a look |
-| **Expected** | What should arrive, when, by which route, and who it depends on — as a calendar of expected against received |
-| **Received** | Every arrival: when, how, sent by whom, what it carried, how it was checked |
-| **Raw data** | The rows exactly as delivered, per dataset, with search, per-column filters, the contract, held rows and deliveries |
-| **Models** | The clean rows measures are calculated on, what each reads and feeds, the rule, and the exceptions |
+| Group | Page | Answers |
+|---|---|---|
+| Monitor | **Status** | Is everything current; open findings; the key objects; sources that need a look |
+| | **Expected** | What should arrive, when, by which route, and who it depends on — as a calendar of expected against received |
+| | **Received** | Every arrival: when, how, sent by whom, what it carried, how it was checked |
+| Catalog | **Sources**, **Datasets**, **Models**, **Lookup tables** | One list per kind of object, with search, filters and sorting |
+| | a page per object | Source: schedule, arrivals, datasets. Dataset: rows, contract and checks, held rows, deliveries, what reads it. Model: rows, the last build step by step, lineage. Each with its configuration and change history |
+| | **Configuration** | The pack in use and every local change on top of it |
+| Key objects | pinned pages | Whatever is marked `key` in configuration |
+
+Two rules hold throughout.
+
+**Nothing knows the counts.** No page assumes how many sources, datasets, models or
+tables exist or what they are called. Lists page and filter; objects have their own
+address (`#dataset-servicetitan-jobs`, `#model-invoice-line`); the box in the top
+bar jumps to any of them by name.
+
+**Nothing is written about the data.** Every figure and sentence comes from
+configuration, from the engine (counters and check results in one shape per kind of
+object), from the source system (its messages, quoted) or from a person (signed
+notes). A held row lists the rules it failed; a model build lists what each step
+counted; "downstream" is computed from the model definitions.
+
+**Scope.** The switch at the top right is a stand-in for a permission. Review sees
+everything. Manage adds the actions, each on the object it acts on, and each showing
+what it would touch before anything happens. Nothing is applied — the prototype
+reads a snapshot — except notes, key marks, and three things that really compute in
+the browser: uploading a CSV checks it against the dataset's contract, editing a
+contract or adding a model check tries it on the loaded rows, and correcting a held
+row re-checks it as you type.
 
 Everything links both ways. A model row names the raw rows it was built from; a raw
 row names its delivery; a delivery names its arrival. From the Insights side, the
 provenance footer of any drawer opens the model behind the number.
 
-The Data side lives in its own files and touches `index.html` in six places (mode
-switch, styles, `show()`, `boot()`, the drawer link, the loader), so moving it onto
-another version of the Insights side is a small job.
+The Data side lives in its own files and touches `index.html` in a handful of places
+(mode switch, styles, `setMode()`, `show()`, `boot()`, the drawer link, the loader),
+so moving it onto another version of the Insights side is a small job.
 
-Row counts, models and the dataset's own defects are real; arrival times, people and
-transport incidents are invented, because a snapshot has no delivery history.
+Row counts, models, build counters and the dataset's own defects are real; arrival
+times, people, notes and transport incidents are invented, because a snapshot has no
+delivery history.
 
 ## It aggregates in the browser
 
