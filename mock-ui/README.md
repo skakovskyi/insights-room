@@ -58,7 +58,9 @@ contract or adding a model check tries it on the loaded rows, and correcting a h
 row re-checks it as you type.
 
 Everything links both ways. A model row names the raw rows it was built from; a raw
-row names its delivery; a delivery names its arrival. From the Insights side, the
+row names its delivery; a delivery names its arrival and keeps its **original** — the
+file, sheet range or API response as it arrived — which opens at the row you came
+from and can be copied or downloaded. From the Insights side, the
 provenance footer of any drawer opens the model behind the number.
 
 The Data side lives in its own files and touches `index.html` in a handful of places

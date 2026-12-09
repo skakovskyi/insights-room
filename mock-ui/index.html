@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <meta charset="utf-8">
 <title>Ridgeline Insights and Data</title>
-<meta name="claude:search" content="Working prototype of an analytics product for a home services business, built on a three-year mock dataset. The Insights side shows revenue, demand, technicians, cash and customers with drill-down. The Data side shows which data is expected and when, what arrived or was missed, the raw rows as delivered, and the clean models that measures are calculated on, each with search and filters.">
+<meta name="claude:search" content="Working prototype of an analytics product for a home services business, built on a three-year mock dataset. The Insights side shows revenue, demand, technicians, cash and customers with drill-down. The Data side shows which data is expected and when, what arrived or was missed, the raw rows as delivered with the original file or API response behind them, and the clean models that measures are calculated on, each with its own page, search and filters.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
@@ -361,6 +361,17 @@ button.cnt2::after{content:"›";color:var(--accent);font-weight:700}
 .does{margin:0;padding-left:17px;font-size:12.5px;color:var(--ink-2);display:grid;gap:4px}
 .dr .acts{margin-left:0}
 .dr .callout{overflow-wrap:anywhere}
+/* an original, as it arrived */
+.dr.wide{width:min(980px,100%)}
+.orig{background:var(--sunk);border-radius:8px;padding:8px 0;overflow:auto;max-height:58vh;font-family:var(--mono);font-size:11.5px;line-height:1.65}
+.ol{display:flex;min-width:max-content;padding-right:12px}
+.ol .ln{flex:none;width:52px;text-align:right;padding-right:10px;color:var(--ink-3);user-select:none;position:sticky;left:0;background:var(--sunk)}
+.ol .lt{white-space:pre}
+.ol.gap .lt{color:var(--ink-3);font-family:var(--sans);font-style:italic}
+.ol.oheld .ln{box-shadow:inset 3px 0 0 var(--serious)}
+.ol.oheld .lt{color:var(--serious)}
+.ol.ohit,.ol.ohit .ln{background:var(--accent-soft)}
+.ol.ohit .ln{color:var(--accent);font-weight:600}
 @media (max-width:860px){
   .shell{grid-template-columns:minmax(0,1fr)}
   .rail{position:static;flex-direction:row;overflow-x:auto;gap:5px;padding:9px 0;border-bottom:1px solid var(--rule);

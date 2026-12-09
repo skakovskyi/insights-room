@@ -974,19 +974,29 @@ for (did, src, f, key, tf, bind, grain) in DS:
     take = {x[2]: x for x in srt[-RAW_N:]}
     for x in allr:
         if x[2] in need[did]: take[x[2]] = x
+    # where each row sat in the original it arrived in: its position among everything that delivery
+    # carried, held rows included. Line 1 of a file is its header, so record n is on line n + 1.
+    held = rejected.get(did, [])
+    inside = defaultdict(list)
+    for x in allr: inside[row_dlv[(did, x[2])]["id"]].append((x[1], x[2], None))
+    for h in held: inside[held_dlv[did]["id"]].append((h["line"], None, h))
+    pos = {}
+    for xs in inside.values():
+        for i, (ln, k, h) in enumerate(sorted(xs, key=lambda x: x[0])):
+            if h is None: pos[k] = i + 1
+            else: h["pos"] = i + 1
+    def place(how, n): return "record %d" % n if how == "api" else ("row %d" % (n + 1) if how == "sheet" else "line %d" % (n + 1))
+    for h in held: h["ref"] = place(held_dlv[did]["run"]["how"], h["pos"])
     rows = []; meta = []
     for d, ln, k, r, run in sorted(take.values(), key=lambda x: (x[0], x[1]), reverse=True):
         dl = row_dlv[(did, k)]
-        how = dl["run"]["how"]
-        ref = ("id " + k) if how == "api" else (("row %d" % (ln - 1)) if how == "sheet" else "line %d" % ln)
-        rows.append(list(r)); meta.append([dl["id"], k, ref])
+        rows.append(list(r)); meta.append([dl["id"], k, place(dl["run"]["how"], pos[k]), pos[k]])
     cols = []
     for i, c in enumerate(contract[did]):
         vals = [x[3][i] if i < len(x[3]) else "" for x in allr]
         cols.append(dict(n=c["n"], t=c["t"], req=c["req"], accept=c["accept"],
                          fill=round(100 * sum(1 for v in vals if v != "") / max(1, len(vals))), desc=COLDESC.get((did, c["n"]), "")))
     # the checks a dataset declares, with their standing result
-    held = rejected.get(did, [])
     dls = [d for d in deliveries if d["ds"] == did]
     arr = len({id(d["run"]) for d in dls})
     kc = Counter(x[2] for x in allr); dup = sum(n - 1 for n in kc.values() if n > 1)

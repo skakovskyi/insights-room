@@ -232,3 +232,32 @@ with actions on them. In the product this is a permission, not a switch.
 - "Tried on the loaded rows" in the mock runs on the slice the page has. The product
   has to run it on everything, which makes it a job, not a keystroke.
 - The explanation layer of 5.2 is not designed.
+
+---
+
+## 6. Originals
+
+**G-9. The original is not kept.** The concept model gives a Delivery a checksum
+but never says the thing that arrived is stored. Without it, "raw rows" are already
+one step removed (parsed, split into columns), a held row cannot be judged in
+context, and nobody can answer "what exactly did they send us?".
+
+What the mock now assumes:
+
+- **One original per delivery**, kept as received, before anything is parsed or
+  checked: the file for an upload, SFTP drop or email attachment; the response
+  bodies for an API sync; the values of the range at the moment of reading for a
+  sheet (a sheet has no file).
+- It is **kept even when nothing loads from it** — a failed parse, a duplicate, a
+  delivery later withdrawn. Those are the cases where it is wanted most.
+- **A row's `source_row_ref` is its position in that original** (line, sheet row or
+  record number), so a raw row, and a held row, opens the original at its own line.
+  The first pass used the position in the mock's snapshot file, which was wrong for
+  every delivery after the backfill.
+- It can be **opened and downloaded** from the arrival, from the dataset's
+  Deliveries tab, from any raw row and from any held row.
+
+Left open: how long originals are kept; whether downloading one is a separate
+permission from seeing rows (it is the least filtered view of the client's data);
+and what the original of a paged API sync looks like as one download (the mock
+shows the records, one per line, and says it has no copy of the response bodies).

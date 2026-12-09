@@ -109,6 +109,8 @@ function prepOps(){
   const rk=o=>(o.issues[0]?{c:0,w:1,n:2}[o.issues[0].c]:3)*2+(o.star?0:1);
   [...O.datasets,...O.models].forEach(o=>o.rank=rk(o));
   OX.findings=findings();
+  // saving a file: the platform's capability when the page is published, a plain download when opened from disk
+  OX.saver=window.claude&&window.claude.use?window.claude.use('downloads').catch(()=>null):Promise.resolve('local');
 }
 /* Open findings. Each kind is a typed result the engine has anyway; the wording is assembled from it. */
 function findings(){const out=[],wk=7*864e5,now=pt(O.now);
@@ -178,7 +180,7 @@ function dataBar(){const el=document.getElementById('dctl');
   setScope('review');}
 
 /* ---------------- small builders ---------------- */
-function drawer(...nodes){drc.replaceChildren(...nodes.flat(4).filter(Boolean));dr.classList.add('on');scrim.classList.add('on');dr.scrollTop=0;}
+function drawer(...nodes){dr.classList.remove('wide');drc.replaceChildren(...nodes.flat(4).filter(Boolean));dr.classList.add('on');scrim.classList.add('on');dr.scrollTop=0;}
 const sec=(t,...b)=>$('section',{},[$('h4',{text:t}),...b.flat().filter(Boolean)]);
 function kv(pairs){const d=$('dl',{class:'kv'});
   pairs.filter(Boolean).forEach(([k,v])=>{d.append($('dt',{text:k}));
@@ -357,13 +359,14 @@ function runDrawer(id){const r=OX.run[id];if(!r)return;const s=OX.src[r.src];
   if(r.error)body.push(sec('Message from the source',$('pre',{class:'cfg',text:r.error})));
   if(r.ev.length)body.push(sec('Log',evLog(r.ev)));
   if(r.parts.length){const tb=$('table',{class:'mini'});
-    tb.innerHTML='<thead><tr><th>Dataset</th><th>Rows</th><th>Usual</th><th>Held</th><th>Covers</th></tr></thead>';
+    tb.innerHTML='<thead><tr><th>Dataset</th><th>Rows</th><th>Usual</th><th>Held</th><th>Covers</th><th class="tx"></th></tr></thead>';
     const b=$('tbody');r.parts.forEach(p=>{const d=O.datasets[p.ds],tr=$('tr');
       tr.innerHTML=`<td>${esc(d.id)}</td><td>${fm(p.rows)}</td><td>${p.usual!=null?'~'+fm(p.usual):'—'}</td><td>${p.rej||'—'}</td><td>${span(p.lo,p.hi)}</td>`;
+      tr.append($('td',{class:'tx'},[link('Original',e=>{e.stopPropagation();originalDrawer(p);})]));
       tr.title='Open these rows';tr.addEventListener('click',()=>openObj(d,{dlv:p.id,tab:p.rej?'held':'rows'}));b.append(tr);});
     tb.append(b);
     body.push(sec('What it carried',$('div',{class:'tw0'},[tb]),
-      $('p',{class:'base',style:'margin:6px 0 0',text:'One delivery per dataset. Usual is the median of the last four arrivals on the same weekday. Click a line to see its rows.'})));}
+      $('p',{class:'base',style:'margin:6px 0 0',text:'One delivery per dataset, each with its original kept as received. Usual is the median of the last four arrivals on the same weekday. Click a line to see its rows.'})));}
   if(r.state!=='failed'){const checks=[];
     checks.push([r.drift?'w':'g','Columns match the contract',r.drift||'Yes']);
     checks.push([r.rej?'w':'g','Types, required fields, accepted values',r.rej?plural(r.rej,'row')+' failed and are held':'Every row passed']);
@@ -377,7 +380,8 @@ function runDrawer(id){const r=OX.run[id];if(!r)return;const s=OX.src[r.src];
   const f=[];if(r.file)f.push(['Name',r.file]);if(r.bytes)f.push(['Size',fBytes(r.bytes)]);if(r.sum)f.push(['Checksum','sha256:'+r.sum+'…']);
   f.push(['Connection',r.how===s.how?s.conn:'Uploaded by hand'],['Arrival id',r.id]);
   if(r.parts.length)f.push(['Delivery ids',r.parts[0].id+(r.parts.length>1?' – '+r.parts[r.parts.length-1].id:'')]);
-  body.push(sec(r.file?'The file':'Reference',$('div',{class:'prov'},[kv(f)])));
+  body.push(sec(r.file?'The file':'Reference',$('div',{class:'prov'},[kv(f)]),
+    r.parts.length===1?$('p',{style:'margin:8px 0 0'},[link(r.file?'Open or download the file as it arrived':'Open or download the response as it arrived',()=>originalDrawer(r.parts[0]))]):null));
   body.push($('div',{class:'acts mg',style:'margin:0'},[
     r.state==='failed'?act('Run it again',()=>runNow(s)):null,
     r.parts.length&&r.state!=='duplicate'?act('Withdraw this arrival',()=>withdraw(r),'dng'):null,
@@ -416,7 +420,7 @@ function rawRowDrawer(d,j){const m=d.meta[j],p=OX.dlv[m[0]],r=p.run,s=OX.src[d.s
   body.push(sec('As delivered',kv(d.cols.map((c,i)=>[c.n,d.rows[j][i]]))));
   body.push(sec('Where it came from',$('div',{class:'prov'},[kv([['Delivery',m[0]],['Received',fAt(r.at)],['Arrived by',O.how[r.how]+(r.file?' · '+r.file:'')],
     ['Sent by',r.by],['Place in source',m[2]],['Source',s.name]])]),
-    $('p',{style:'margin:8px 0 0'},[link('Open the arrival',()=>runDrawer(r.id))])));
+    $('p',{style:'margin:8px 0 0'},[link('Open the original at this '+m[2].split(' ')[0],()=>originalDrawer(p,{key:m[1]})),' · ',link('Open the arrival',()=>runDrawer(r.id))])));
   const u=OX.used.get(d.i+'|'+m[1])||[];
   if(u.length){const l=$('div',{class:'lin'});u.slice(0,8).forEach(([mid,ri])=>{const mo=OX.model[mid];
     l.append($('button',{class:'linr',type:'button',onclick:()=>modelRowDrawer(mo,ri)},[$('b',{text:mo.name}),$('span',{text:mo.cols[0]+' = '+mo.rows[ri].v[0]})]));});
@@ -435,6 +439,66 @@ function modelRowDrawer(m,ri){const r=m.rows[ri];
   const c=$('div',{class:'chips'});m.metrics.forEach(x=>c.append($('span',{class:'tag s',text:x})));
   body.push(sec('Measures that read this model',c));
   drawer(body);}
+
+/* ---------------- originals: what arrived, kept as it arrived, one per delivery ---------------- */
+const cap=t=>t[0].toUpperCase()+t.slice(1);
+const csvCell=v=>/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;
+function jsonRecord(cols,vals){const o={};
+  cols.forEach((c,i)=>{let v=vals[i]==null?'':vals[i];
+    v=v===''?null:c.t==='boolean'&&TYPE_OK.boolean(v)?v==='true':(c.t==='integer'||c.t==='decimal')&&TYPE_OK.decimal(v)?+v:v;
+    const path=c.n.split('.');let at=o;path.slice(0,-1).forEach(k=>at=at[k]=at[k]&&typeof at[k]==='object'?at[k]:{});at[path[path.length-1]]=v;});
+  if(vals.length>cols.length)o._unmapped=vals.slice(cols.length);
+  return JSON.stringify(o);}
+const FMT={json:'API response, JSON',csv:'CSV file',sheet:'Sheet range, values as read',xlsx:'Excel workbook'};
+function originalOf(p){const d=O.datasets[p.ds],r=p.run;
+  const fmt=r.how==='api'?'json':/\.xlsx$/i.test(r.file)?'xlsx':r.how==='sheet'?'sheet':'csv';
+  const items=[];d.meta.forEach((m,j)=>{if(m[0]===p.id)items.push({pos:m[3],key:m[1],vals:d.rows[j]});});
+  d.rejected.forEach(x=>{if(x.dlv===p.id)items.push({pos:x.pos,held:1,vals:x.text.split(',')});});
+  items.sort((a,b)=>a.pos-b.pos);
+  const total=r.state==='duplicate'?r.read:p.rows+p.rej,complete=items.length===total;
+  const js=fmt==='json',lines=[];let prev=0;
+  lines.push({n:1,t:js?'[':d.cols.map(c=>csvCell(c.n)).join(',')});
+  items.forEach((it,i)=>{if(it.pos>prev+1)lines.push({gap:it.pos-prev-1});prev=it.pos;
+    lines.push({n:it.pos+1,key:it.key,held:it.held,pos:it.pos,
+      t:js?jsonRecord(d.cols,it.vals)+(it.pos<total?',':''):it.vals.map(csvCell).join(',')});});
+  if(prev<total)lines.push({gap:total-prev});
+  if(js)lines.push({n:total+2,t:']'});
+  const body=js?'[\n'+items.map(it=>jsonRecord(d.cols,it.vals)).join(',\n')+'\n]\n':lines.filter(l=>!l.gap).map(l=>l.t).join('\n')+'\n';
+  const base=(js?d.id:r.file.replace(/\.(csv|xlsx)$/i,'')).replace(/[\/\\:]+/g,'-').replace(/\s+/g,' ').trim();
+  return{d,r,p,fmt,lines,total,loaded:items.length,complete,body,
+    name:js?d.id+'.json':r.file,save:base+(fmt==='xlsx'?' (sheet as read)':'')+(complete?'':' (partial)')+(js?'.json':'.csv')};}
+async function saveFile(name,text){
+  try{const d=await OX.saver;
+    if(d==='local'){const a=$('a',{href:URL.createObjectURL(new Blob([text])),download:name});document.body.append(a);a.click();a.remove();return'Saved.';}
+    if(!d)return'Saving a file is not available in this view. Copy still works.';
+    await d.save({filename:name,data:text});return'Saved.';}
+  catch(e){return e&&e.code==='declined'?'Not saved.':e&&e.code==='rate_limited'?'A save is already waiting. Try again in a moment.':'Could not save here. Copy still works.';}}
+function originalDrawer(p,at={}){const o=originalOf(p),{d,r}=o,s=OX.src[r.src],unit=o.fmt==='json'?'record':'row';
+  const pre=$('div',{class:'orig',role:'region','aria-label':'Original content',tabindex:'0'});let target=null;
+  o.lines.forEach(l=>{
+    if(l.gap){pre.append($('div',{class:'ol gap'},[$('span',{class:'ln'}),$('span',{class:'lt',text:'⋯ '+plural(l.gap,unit)+' not loaded in this prototype ⋯'})]));return;}
+    const hit=(at.key!=null&&l.key===at.key)||(at.pos!=null&&l.pos===at.pos);
+    const el=$('div',{class:'ol'+(l.held?' oheld':'')+(hit?' ohit':'')},[$('span',{class:'ln',text:String(l.n)}),$('span',{class:'lt',text:l.t})]);
+    if(l.held)el.title='Held: failed the contract';if(hit)target=el;pre.append(el);});
+  const msg=$('span',{class:'base',role:'status'});
+  const dl=$('button',{class:'btn sm pri',type:'button',text:'Download',onclick:async()=>{msg.textContent='';msg.textContent=await saveFile(o.save,o.body);}});
+  const cp=$('button',{class:'btn sm',type:'button',text:'Copy',onclick:async()=>{
+    try{await navigator.clipboard.writeText(o.body);msg.textContent='Copied.';}catch(e){msg.textContent='Could not copy here. Select the text instead.';}}});
+  const notes=[];
+  if(o.fmt==='json')notes.push('The product keeps each response body as the API returned it, page by page. This prototype has no copy of those bodies: it shows the records, one per line.');
+  if(o.fmt==='xlsx')notes.push('A workbook is binary. This is the sheet as the importer read it. In the product, Download returns the workbook itself.');
+  if(o.fmt==='sheet')notes.push('A sheet has no file, so the values of the range are kept as they were at the moment it was read.');
+  if(!o.complete)notes.push('This prototype holds '+fm(o.loaded)+' of the '+plural(o.total,unit)+' in this original, so Download and Copy give those '+fm(o.loaded)+'. The product keeps and returns all of it.');
+  drawer($('h3',{text:o.name}),
+    $('div',{class:'sub',text:'Original · '+s.name+' · received '+fAt(r.at)+' · '+O.how[r.how]+' · '+r.by}),
+    $('div',{class:'prov'},[kv([['Format',FMT[o.fmt]],[cap(unit)+'s',fm(o.total)+(p.rej?' · '+p.rej+' held':'')],
+      r.bytes&&r.parts.length===1?['Size',fBytes(r.bytes)]:null,r.sum&&r.parts.length===1?['Checksum','sha256:'+r.sum+'…']:null,
+      ['Delivery',p.id+' into '+d.id],['Kept','As received, before anything was parsed or checked']])]),
+    $('div',{class:'tools',style:'margin:12px 0 8px'},[dl,cp,msg]),pre,
+    notes.map(t=>$('p',{class:'base',style:'margin:8px 0 0',text:t})),
+    $('p',{style:'margin:12px 0 0'},[link('Open the arrival',()=>runDrawer(r.id)),' · ',link('Its rows in '+d.id,()=>openObj(d,{dlv:p.id,tab:'rows'}))]));
+  dr.classList.add('wide');
+  if(target)requestAnimationFrame(()=>target.scrollIntoView({block:'center'}));}
 
 /* ---------------- manage: every action shows what it would touch, computed from lineage ---------------- */
 function actionDrawer({title,sub,fields=[],does=[],ids,extra,verb='Apply'}){
@@ -572,7 +636,7 @@ function heldFix(d,r){const out=$('div');const ta=$('textarea',{'aria-label':'Th
   const run=()=>{const fl=checkRow(d.cols,ta.value.split(','));
     out.replaceChildren(fl.length?failTable(fl):$('div',{class:'ck g'},[$('i',{text:'✓'}),$('b',{text:'Passes every rule'}),$('span',{text:'It can be loaded.'})]));};
   ta.addEventListener('input',run);
-  actionDrawer({title:'Correct and re-check',sub:d.id+' · line '+r.line+' of '+r.dlv,ids:[d.id],verb:'Load the corrected row',
+  actionDrawer({title:'Correct and re-check',sub:d.id+' · '+r.ref+' of '+r.dlv,ids:[d.id],verb:'Load the corrected row',
     extra:[sec('The row, as delivered',$('div',{class:'form'},[ta])),sec('Checked as you type',out)],
     does:['The corrected row lands as a manual delivery of one row, with your name. The original stays on record as held, then superseded.',
       'The correction is to this copy only. The source still holds the row as it was.']});run();}
@@ -868,11 +932,12 @@ PAGE.dataset={data:1,nav:()=>'datasets',
       if(!d.rejected.length)out.append(card('Held rows','',note('No row delivered to this dataset has failed the contract. Nothing is held.')));
       else{const l=$('div',{class:'grid'});
         d.rejected.forEach(r=>{const run=OX.dlv[r.dlv].run;
-          l.append($('div',{class:'held'},[$('div',{class:'hh'},[chip('partial','Held'),$('b',{text:'Line '+r.line}),
-            $('span',{class:'base',text:r.dlv+' · received '+fDate(run.at)+' · '+plural(r.fails.length,'rule')+' failed'}),link('Open the arrival',()=>runDrawer(run.id))]),
+          l.append($('div',{class:'held'},[$('div',{class:'hh'},[chip('partial','Held'),$('b',{text:cap(r.ref)}),
+            $('span',{class:'base',text:r.dlv+' · received '+fDate(run.at)+' · '+plural(r.fails.length,'rule')+' failed'}),
+            link('Open the original here',()=>originalDrawer(OX.dlv[r.dlv],{pos:r.pos})),link('Open the arrival',()=>runDrawer(run.id))]),
             failTable(r.fails),$('pre',{class:'cfg',style:'margin-top:8px',text:r.text}),
             $('div',{class:'acts mg',style:'margin:9px 0 0'},[act('Correct and re-check',()=>heldFix(d,r)),act('Change the contract',()=>contractDrawer(d)),
-              act('Discard',()=>actionDrawer({title:'Discard a held row',sub:d.id+' · line '+r.line,does:['The row is never loaded. It stays on record as discarded, with who decided and when.',
+              act('Discard',()=>actionDrawer({title:'Discard a held row',sub:d.id+' · '+r.ref,does:['The row is never loaded. It stays on record as discarded, with who decided and when, and it stays in the original.',
                 'Nothing downstream changes: a held row is already counted nowhere.'],verb:'Discard'}),'dng')])]));});
         out.append(card('Held rows','Rows that arrived and failed a rule in the contract. Each one lists the rules it failed and what was found. They are kept as delivered and counted in no model until someone decides.',l));}
     }else if(tab==='deliveries'){
@@ -881,10 +946,10 @@ PAGE.dataset={data:1,nav:()=>'datasets',
       const bd=$('tbody'),all=[...d.dl].reverse(),more=$('button',{class:'btn',type:'button',text:'Show 60 more',onclick:()=>{n+=60;draw();}});
       const draw=()=>{bd.replaceChildren();all.slice(0,n).forEach(p=>{const tr=$('tr');
         tr.innerHTML=`<td style="font-family:var(--mono)">${p.id}</td><td>${fAt(p.run.at)}</td><td class="tx">${O.how[p.run.how]}</td><td>${fm(p.rows)}</td><td>${p.usual!=null?'~'+fm(p.usual):'—'}</td><td>${p.rej||'·'}</td><td>${span(p.lo,p.hi)}</td>`;
-        tr.append($('td',{class:'tx'},[chip(p.state)]),$('td',{class:'tx'},[p.rows?link('Its rows',e=>{e.stopPropagation();openObj(d,{dlv:p.id,tab:'rows'});}):null]));
+        tr.append($('td',{class:'tx'},[chip(p.state)]),$('td',{class:'tx'},[link('Original',e=>{e.stopPropagation();originalDrawer(p);}),p.rows?' · ':null,p.rows?link('Its rows',e=>{e.stopPropagation();openObj(d,{dlv:p.id,tab:'rows'});}):null]));
         tr.addEventListener('click',()=>runDrawer(p.run.id));bd.append(tr);});more.style.display=all.length>n?'':'none';};
       draw();tb.append(bd);tw.append(tb);
-      out.append(card('Deliveries into this dataset',plural(d.dl.length,'delivery')+'. Click one for the arrival it was part of.',[tw,more]));
+      out.append(card('Deliveries into this dataset',plural(d.dl.length,'delivery')+'. Each keeps its original: the file or the response as it arrived. Click a line for the arrival it was part of.',[tw,more]));
     }else if(tab==='used'){
       const direct=(OX.readers[d.id]||[]).map(m=>OX.model[m]);
       if(!direct.length)out.append(card('Used by','',note('No model reads this dataset yet. Its rows are kept and can be browsed, and nothing is calculated from them.')));
