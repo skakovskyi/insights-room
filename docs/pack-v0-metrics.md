@@ -293,6 +293,10 @@ specific demand on it.
 
 ## 9. Dashboards
 
+> **Superseded** by `stage-design.md`: the Overview is one picture of how the business
+> runs, with a "More in …" page per part. Kept for the chart-form reasoning, which still
+> applies.
+
 Form chosen by the data's job, not by habit. Two rules that matter most here:
 
 - **Never a dual axis.** Cost per lead and close rate on one chart with two scales is

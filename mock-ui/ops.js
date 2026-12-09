@@ -961,7 +961,7 @@ PAGE.dataset={data:1,nav:()=>'datasets',
       const direct=(OX.readers[d.id]||[]).map(m=>OX.model[m]);
       if(!direct.length&&!d.metrics.length)out.append(card('Used by','',note('No model or measure reads this dataset yet. Its rows are kept and can be browsed, and nothing is calculated from them.')));
       if(d.metrics.length)out.append(card('Measured directly','Measures whose definition reads this dataset, without a model in between.',listTable({id:'usedm-'+d.id,items:d.metrics,ph:'Search these measures',onRow:openObj,
-        cols:[{n:'Measure',get:m=>m.name,cell:m=>nameCell(m)},{n:'State',get:m=>m.rank,cell:stChip},{n:'Calculation',get:m=>m.expr,cell:m=>code(m.expr)},{n:'Time field',get:m=>m.time}]})));
+        cols:[{n:'Measure',get:m=>m.name,cell:m=>nameCell(m)},{n:'State',get:m=>m.rank,cell:stChip},{n:'Calculation',get:m=>m.expr||'SQL',cell:m=>code(m.expr||'SQL')},{n:'Time field',get:m=>m.time}]})));
       if(direct.length)out.append(card('Read directly by','Models whose definition names this dataset, with the step that reads it.',listTable({id:'used-'+d.id,items:direct,ph:'Search these models',onRow:openObj,
           cols:[{n:'Model',get:m=>m.name,cell:m=>nameCell(m)},{n:'Step',get:m=>{const s=m.steps.find(x=>x.text.includes(d.id));return s?s.op+' '+s.text:'';},wrap:1},
             {n:'Rows',get:m=>m.total,num:1},{n:'Last built',get:m=>m.built,cell:m=>fAt(m.built),num:1},{n:'State',get:m=>m.rank,cell:stChip}]})));

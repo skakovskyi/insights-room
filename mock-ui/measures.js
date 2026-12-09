@@ -7,119 +7,167 @@
    Nothing here is written about a measure after the fact. */
 const PACK='Home services 0.3',SUPPORT='Insights Room support';
 const MCFG={
-  topics:[['demand','Demand','Where is my work coming from?'],['sales','Sales','Am I closing the work I get?'],
-    ['delivery','Delivery','Are we delivering it efficiently?'],['money','Money','Am I making money?'],
-    ['customers','Customers','Are customers staying?'],['growth','Growth','Is the business healthy and growing?'],
-    ['trust','Data quality','Can I trust these numbers?']],
+  // one topic per part of the business, the same parts the dashboards are laid out in
+  topics:[['demand','Demand','Is work coming in, and what does it cost to get?'],['booking','Booking & sales','Is that demand being booked and sold?'],
+    ['work','The work','Is the work getting done, and done well?'],['cash','Cash','Is the work turning into cash?'],
+    ['profit','Profit','What is left once the work is paid for?'],['customers','Customers','Are customers staying and coming back?'],
+    ['team','Team','Is there enough of the team, and is the work landing well?'],['trust','Data health','How far to trust this picture?']],
   dimensions:[
-    {id:'trade',name:'Trade',desc:'The kind of work: heating and cooling, or plumbing.',values:'trade',on:{job:'trade',invoice_line:'trade'}},
+    {id:'trade',name:'Trade',desc:'The kind of work: heating and cooling, or plumbing.',values:'trade',on:{job:'trade',invoice_line:'trade',customer:'job.trade'},how:{customer:'of the first invoiced job'}},
     {id:'line',name:'Service line',desc:'Service, install or membership work.',values:'line',on:{job:'line',invoice_line:'line'}},
-    {id:'unit',name:'Business unit',desc:'The branch that did the work.',values:'bu',on:{job:'unit',invoice_line:'job.unit'}},
+    {id:'unit',name:'Business unit',desc:'The branch that did the work.',values:'bu',on:{job:'unit',invoice_line:'job.unit',customer:'job.unit'},how:{customer:'of the first invoiced job'}},
     {id:'channel',name:'Channel',desc:'Where the work came from.',values:'channel',
       on:{job:'channel',invoice_line:'channel',call:'channel',lead:'channel',spend_item:'channel',customer:'job.channel'},
       how:{customer:'of the first invoiced job'},changes:[{at:'2026-09-22T16:44',by:SUPPORT,what:'mapped onto customer as job.channel'}]},
     {id:'job_type',name:'Job type',desc:'The job type after aliases are applied.',values:'jobtype',on:{job:'job_type',invoice_line:'job_type'}},
-    {id:'technician',name:'Technician',desc:'The technician the work is credited to.',values:'tech',on:{job:'lead_technician',invoice_line:'technician'}}],
+    {id:'technician',name:'Technician',desc:'The technician the work is credited to.',values:'tech',on:{job:'lead_technician',invoice_line:'technician'}},
+    {id:'work_kind',name:'Kind of work',desc:'Service and repair, maintenance, replacement or commercial. Commercial is a kind of customer, so it overrides the job type.',
+      values:'engine',on:{job:'work_kind',invoice_line:'work_kind'}}],
   measures:[
-    // ---- money
-    {id:'revenue',name:'Revenue',topic:'money',unit:'money',better:'higher',star:1,desc:'What was invoiced for completed work, before tax.',
-      source:'invoice_line',expr:'sum(revenue)',time:'date',sem:'flow',grain:'day',dims:['trade','line','unit','channel','job_type','technician']},
-    {id:'direct_cost',name:'Direct cost',topic:'money',unit:'money',better:'lower',desc:'Materials, equipment and labour recorded against invoice lines.',
-      source:'invoice_line',expr:'sum(cost)',time:'date',sem:'flow',grain:'day',dims:['trade','line','unit','channel','job_type','technician']},
-    {id:'gross_profit',name:'Gross profit',topic:'money',unit:'money',better:'higher',desc:'Revenue left after direct cost.',formula:'revenue - direct_cost'},
-    {id:'gross_margin',name:'Gross margin',topic:'money',unit:'pct',better:'higher',star:1,desc:'Share of revenue left after direct cost.',formula:'(revenue - direct_cost) / revenue'},
-    {id:'average_ticket',name:'Average ticket',topic:'money',unit:'money',better:'higher',star:1,desc:'Revenue per completed job.',formula:'revenue / completed_jobs'},
-    {id:'qb_revenue',name:'Revenue in QuickBooks',topic:'money',unit:'money',better:'higher',desc:'Income as the books have it.',
-      source:'ledger_entry',expr:"sum(amount) where section = 'Income'",time:'date',sem:'flow',grain:'month',dims:[]},
-    {id:'cost_of_goods_sold',name:'Cost of goods sold',topic:'money',unit:'money',better:'lower',desc:'Direct costs as the books have them.',
-      source:'ledger_entry',expr:"sum(amount) where section = 'Cost of goods sold'",time:'date',sem:'flow',grain:'month',dims:[]},
-    {id:'operating_expenses',name:'Operating expenses',topic:'money',unit:'money',better:'lower',desc:'Overhead as the books have it.',
-      source:'ledger_entry',expr:"sum(amount) where section = 'Expense'",time:'date',sem:'flow',grain:'month',dims:[]},
-    {id:'net_profit',name:'Net profit',topic:'money',unit:'money',better:'higher',desc:'What is left after direct costs and overhead.',formula:'qb_revenue - cost_of_goods_sold - operating_expenses'},
-    {id:'net_margin',name:'Net margin',topic:'money',unit:'pct',better:'higher',star:1,desc:'Net profit as a share of revenue in the books.',formula:'net_profit / qb_revenue'},
-    {id:'invoiced',name:'Invoiced',topic:'money',unit:'money',desc:'Invoice totals including tax, by invoice date.',
-      source:'servicetitan.invoices',expr:'sum(total)',time:'invoiceDate',sem:'flow',grain:'month',dims:[]},
-    {id:'collected',name:'Collected',topic:'money',unit:'money',better:'higher',desc:'Payments received, by the day they were paid.',
-      source:'servicetitan.payments',expr:'sum(total)',time:'paidOn',sem:'flow',grain:'month',dims:[]},
-    {id:'collection_rate',name:'Collected against invoiced',topic:'money',unit:'pct',better:'higher',desc:'Payments received for every dollar invoiced in the same period.',formula:'collected / invoiced'},
-    // ---- delivery
-    {id:'completed_jobs',name:'Completed jobs',topic:'delivery',unit:'count',better:'higher',star:1,desc:'Jobs marked completed.',
-      source:'job',expr:"count() where status = 'Completed'",time:'date',sem:'flow',grain:'day',dims:['trade','line','unit','channel','job_type','technician']},
-    {id:'callbacks',name:'Callbacks',topic:'delivery',unit:'count',better:'lower',desc:'Completed jobs that were a return visit under warranty.',
-      source:'job',expr:"count() where status = 'Completed' and job_type = 'Warranty Callback'",time:'date',sem:'flow',grain:'day',dims:['trade','unit','channel','technician']},
-    {id:'callback_rate',name:'Callback rate',topic:'delivery',unit:'pct',better:'lower',desc:'Share of completed jobs that were a callback.',formula:'callbacks / completed_jobs'},
-    {id:'technicians_working',name:'Technicians working',topic:'delivery',unit:'count',desc:'Technicians credited with at least one invoice line.',
-      source:'invoice_line',expr:'count_distinct(technician)',time:'date',sem:'flow',grain:'day',dims:['trade','line','unit','channel','job_type']},
-    {id:'revenue_per_technician',name:'Revenue per technician',topic:'delivery',unit:'money',better:'higher',desc:'Revenue for each technician who worked in the period.',formula:'revenue / technicians_working'},
     // ---- demand
-    {id:'calls',name:'Calls',topic:'demand',unit:'count',desc:'Inbound calls on tracked numbers.',
+    {id:'calls',name:'Inbound calls',topic:'demand',unit:'count',better:'higher',desc:'Inbound calls on tracked numbers.',
       source:'call',expr:'count()',time:'started',sem:'flow',grain:'day',dims:['channel']},
     {id:'answered_calls',name:'Answered calls',topic:'demand',unit:'count',better:'higher',desc:'Inbound calls a person picked up.',
       source:'call',expr:"count() where answer_status = 'answered'",time:'started',sem:'flow',grain:'day',dims:['channel']},
     {id:'missed_calls',name:'Missed calls',topic:'demand',unit:'count',better:'lower',desc:'Inbound calls that went to voicemail or rang out.',
       source:'call',expr:"count() where answer_status != 'answered'",time:'started',sem:'flow',grain:'day',dims:['channel']},
-    {id:'booked_calls',name:'Booked calls',topic:'demand',unit:'count',better:'higher',desc:'Calls tagged as having booked an appointment.',
-      source:'call',expr:'count() where booked_tag',time:'started',sem:'flow',grain:'day',dims:['channel']},
-    {id:'answer_rate',name:'Answer rate',topic:'demand',unit:'pct',better:'higher',desc:'Share of inbound calls that were answered.',formula:'answered_calls / calls'},
-    {id:'booked_call_rate',name:'Booked-call rate',topic:'demand',unit:'pct',better:'higher',star:1,desc:'Share of answered calls that booked an appointment.',formula:'booked_calls / answered_calls',
-      changes:[{at:'2026-09-22T16:52',by:SUPPORT,what:'formula: booked_calls / calls -> booked_calls / answered_calls'}]},
     {id:'marketing_spend',name:'Marketing spend',topic:'demand',unit:'money',star:1,desc:'What was paid to channels that charge by the day or by the lead.',
       source:'spend_item',expr:'sum(spend)',time:'period',sem:'flow',grain:'day',dims:['channel']},
+    {id:'marketing_share_of_revenue',name:'Marketing as % of revenue',topic:'demand',unit:'pct',desc:'Marketing spend for every dollar of revenue.',formula:'marketing_spend / revenue'},
+    {id:'paid_channel_jobs',name:'Jobs from paid channels',topic:'demand',unit:'count',better:'higher',desc:'Completed jobs that came from a channel the business pays for.',
+      source:'job',expr:"count() where status = 'Completed' and channel in ('Google Ads', 'Local Services', 'Angi', 'Offline print')",time:'date',sem:'flow',grain:'day',dims:['trade','line','unit','channel','job_type','technician','work_kind']},
+    {id:'cost_per_booked_job',name:'Cost per booked job',topic:'demand',unit:'money',better:'lower',desc:'Marketing spend for each completed job from a paid channel.',formula:'marketing_spend / paid_channel_jobs',
+      changes:[{at:'2026-11-03T09:12',by:SUPPORT,what:'formula: marketing_spend / completed_jobs -> marketing_spend / paid_channel_jobs'}]},
+    {id:'new_customers',name:'New customers',topic:'demand',unit:'count',better:'higher',desc:'Households invoiced for the first time.',
+      source:'customer',expr:'count()',time:'first_seen',sem:'flow',grain:'day',dims:['trade','unit','channel']},
+    {id:'acquisition_cost',name:'Acquisition cost per new customer',topic:'demand',unit:'money',better:'lower',desc:'Marketing spend for each new customer.',formula:'marketing_spend / new_customers'},
     {id:'purchased_leads',name:'Purchased leads',topic:'demand',unit:'count',desc:'Leads that were paid for one at a time.',
       source:'lead',expr:"count() where kind = 'Purchased lead'",time:'at',sem:'flow',grain:'day',dims:['channel']},
     {id:'uncontacted_leads',name:'Purchased leads never contacted',topic:'demand',unit:'count',better:'lower',desc:'Paid leads nobody called back.',
       source:'lead',expr:"count() where kind = 'Purchased lead' and not contacted",time:'at',sem:'flow',grain:'day',dims:['channel']},
-    {id:'uncontacted_lead_share',name:'Share of purchased leads never contacted',topic:'demand',unit:'pct',better:'lower',desc:'Paid leads nobody called back, against all paid leads.',formula:'uncontacted_leads / purchased_leads'},
-    {id:'cost_per_booked_job',name:'Cost per booked job',topic:'demand',unit:'money',better:'lower',desc:'Marketing spend for each completed job.',formula:'marketing_spend / completed_jobs'},
-    {id:'marketing_share_of_revenue',name:'Marketing as a share of revenue',topic:'demand',unit:'pct',better:'lower',desc:'Marketing spend for every dollar of revenue.',formula:'marketing_spend / revenue'},
+    // ---- booking and sales
+    {id:'missed_call_rate',name:'Missed-call rate',topic:'booking',unit:'pct',better:'lower',desc:'Share of inbound calls nobody answered.',formula:'missed_calls / calls'},
+    {id:'answer_rate',name:'Answer rate',topic:'booking',unit:'pct',better:'higher',desc:'Share of inbound calls that were answered.',formula:'answered_calls / calls'},
+    {id:'booked_calls',name:'Calls booked',topic:'booking',unit:'count',better:'higher',desc:'Calls tagged as having booked an appointment.',
+      source:'call',expr:'count() where booked_tag',time:'started',sem:'flow',grain:'day',dims:['channel']},
+    {id:'booked_call_rate',name:'Booked-call rate',topic:'booking',unit:'pct',better:'higher',star:1,desc:'Share of answered calls that booked an appointment.',formula:'booked_calls / answered_calls',
+      changes:[{at:'2026-09-22T16:52',by:SUPPORT,what:'formula: booked_calls / calls -> booked_calls / answered_calls'}]},
+    {id:'uncontacted_lead_share',name:'Bought leads never contacted',topic:'booking',unit:'pct',better:'lower',desc:'Paid leads nobody called back, against all paid leads.',formula:'uncontacted_leads / purchased_leads'},
+    {id:'estimates_presented',name:'Estimates presented',topic:'booking',unit:'count',desc:'Estimates created, by the day they were created.',
+      source:'servicetitan.estimates',expr:'count()',time:'createdOn',sem:'flow',grain:'day',dims:[]},
+    {id:'estimates_sold',name:'Estimates sold',topic:'booking',unit:'count',better:'higher',desc:'Estimates the customer accepted, by the day they decided.',
+      source:'servicetitan.estimates',expr:"count() where status.name = 'Sold'",time:'decidedOn',sem:'flow',grain:'day',dims:[],
+      changes:[{at:'2026-11-03T09:20',by:SUPPORT,what:'time_field: createdOn -> decidedOn'}]},
+    {id:'estimates_dismissed',name:'Estimates dismissed',topic:'booking',unit:'count',better:'lower',desc:'Estimates the customer turned down, by the day they decided.',
+      source:'servicetitan.estimates',expr:"count() where status.name = 'Dismissed'",time:'decidedOn',sem:'flow',grain:'day',dims:[]},
+    {id:'estimate_value_sold',name:'Value of estimates sold',topic:'booking',unit:'money',better:'higher',desc:'Subtotal of accepted estimates.',
+      source:'servicetitan.estimates',expr:"sum(subtotal) where status.name = 'Sold'",time:'decidedOn',sem:'flow',grain:'day',dims:[]},
+    {id:'close_rate',name:'Replacement close rate',topic:'booking',unit:'pct',better:'higher',desc:'Estimates sold against estimates decided in the period. Estimates still open have no outcome yet.',
+      formula:'estimates_sold / (estimates_sold + estimates_dismissed)'},
+    {id:'replacement_revenue',name:'Replacement revenue',topic:'booking',unit:'money',better:'higher',desc:'Revenue on replacement jobs that were billed.',
+      source:'invoice_line',expr:"sum(revenue) where work_kind = 'Replacement' and revenue > 0",time:'date',sem:'flow',grain:'day',dims:['trade','line','unit','channel','job_type','technician','work_kind']},
+    {id:'replacement_jobs',name:'Replacement jobs billed',topic:'booking',unit:'count',better:'higher',desc:'Replacement jobs with something billed.',
+      source:'invoice_line',expr:"count_distinct(job_id) where work_kind = 'Replacement' and revenue > 0",time:'date',sem:'flow',grain:'day',dims:['trade','line','unit','channel','job_type','technician','work_kind']},
+    {id:'average_replacement_sale',name:'Average replacement sale',topic:'booking',unit:'money',better:'higher',desc:'Revenue per replacement job.',formula:'replacement_revenue / replacement_jobs'},
+    // ---- the work
+    {id:'completed_jobs',name:'Jobs completed',topic:'work',unit:'count',better:'higher',star:1,desc:'Jobs marked completed.',
+      source:'job',expr:"count() where status = 'Completed'",time:'date',sem:'flow',grain:'day',dims:['trade','line','unit','channel','job_type','technician','work_kind']},
+    {id:'service_revenue',name:'Service revenue',topic:'work',unit:'money',better:'higher',desc:'Revenue on service and repair jobs that were billed. Callbacks are left out.',
+      source:'invoice_line',expr:"sum(revenue) where work_kind = 'Service & repair' and job_type != 'Warranty Callback' and revenue > 0",time:'date',sem:'flow',grain:'day',dims:['trade','line','unit','channel','job_type','technician','work_kind']},
+    {id:'service_jobs',name:'Service jobs billed',topic:'work',unit:'count',better:'higher',desc:'Service and repair jobs with something billed. Callbacks are left out.',
+      source:'invoice_line',expr:"count_distinct(job_id) where work_kind = 'Service & repair' and job_type != 'Warranty Callback' and revenue > 0",time:'date',sem:'flow',grain:'day',dims:['trade','line','unit','channel','job_type','technician','work_kind']},
+    {id:'average_service_ticket',name:'Average service ticket',topic:'work',unit:'money',better:'higher',star:1,desc:'Revenue per billed service and repair job.',formula:'service_revenue / service_jobs'},
+    {id:'average_ticket',name:'Revenue per job',topic:'work',unit:'money',better:'higher',desc:'Revenue per completed job, every kind of work together.',formula:'revenue / completed_jobs'},
+    {id:'callbacks',name:'Callbacks',topic:'work',unit:'count',better:'lower',desc:'Completed jobs that were a return visit under warranty.',
+      source:'job',expr:"count() where status = 'Completed' and job_type = 'Warranty Callback'",time:'date',sem:'flow',grain:'day',dims:['trade','line','unit','channel','job_type','technician','work_kind']},
+    {id:'non_callback_jobs',name:'Jobs that were not a callback',topic:'work',unit:'count',desc:'Completed jobs other than warranty callbacks: the visits that could have gone wrong.',
+      source:'job',expr:"count() where status = 'Completed' and job_type != 'Warranty Callback'",time:'date',sem:'flow',grain:'day',dims:['trade','line','unit','channel','job_type','technician','work_kind']},
+    {id:'jobs_causing_callback',name:'Jobs that led to a callback',topic:'work',unit:'count',better:'lower',desc:'Jobs followed by a warranty callback at the same address within 30 days. Counted on the job that failed, by its date.',
+      source:'job',expr:"count() where status = 'Completed' and job_type != 'Warranty Callback' and caused_callback",time:'date',sem:'flow',grain:'day',dims:['trade','line','unit','channel','job_type','technician','work_kind']},
+    {id:'callback_rate',name:'Callback rate, 30-day',topic:'work',unit:'pct',better:'lower',desc:'Share of jobs that led to a callback within 30 days.',formula:'jobs_causing_callback / non_callback_jobs',
+      changes:[{at:'2026-11-03T09:31',by:SUPPORT,what:'formula: callbacks / completed_jobs -> jobs_causing_callback / non_callback_jobs'}]},
+    {id:'drive_time',name:'Drive time',topic:'work',unit:'count',better:'lower',desc:'Minutes technicians spent driving between jobs.',
+      source:'telematics.trips',expr:'sum(drive_minutes)',time:'started_at',sem:'flow',grain:'day',dims:['technician']},
+    // ---- cash
+    {id:'revenue',name:'Revenue invoiced',topic:'cash',unit:'money',better:'higher',star:1,desc:'What was invoiced for completed work, before tax.',
+      source:'invoice_line',expr:'sum(revenue)',time:'date',sem:'flow',grain:'day',dims:['trade','line','unit','channel','job_type','technician','work_kind']},
+    {id:'invoiced',name:'Invoiced, with tax',topic:'cash',unit:'money',desc:'Invoice totals including tax, by invoice date.',
+      source:'servicetitan.invoices',expr:'sum(total)',time:'invoiceDate',sem:'flow',grain:'month',dims:[]},
+    {id:'collected',name:'Cash collected',topic:'cash',unit:'money',better:'higher',desc:'Payments received, by the day they were paid.',
+      source:'servicetitan.payments',expr:'sum(total)',time:'paidOn',sem:'flow',grain:'month',dims:[]},
+    {id:'collection_rate',name:'Collected vs invoiced',topic:'cash',unit:'pct',better:'higher',desc:'Payments received for every dollar invoiced in the same months.',formula:'collected / invoiced'},
+    {id:'days_sales_outstanding',name:'Days sales outstanding',topic:'cash',unit:'days',better:'lower',desc:'How many days of billing are still unpaid at the end of the month.',
+      source:'servicetitan.invoices',reads:['servicetitan.invoices','servicetitan.payment_applications'],time:'invoiceDate',sem:'stock',grain:'month',dims:[],
+      sql:"select  m.month_end                                        as period,\n        sum(i.total - coalesce(p.applied, 0))\n          / (sum(i.total) filter (where i.invoiceDate > m.month_end - 90) / 90)  as value\nfrom    month_ends m\njoin    servicetitan.invoices i on i.invoiceDate <= m.month_end\nleft join (select invoiceId, sum(amount) as applied, max(appliedOn) as last_on\n           from servicetitan.payment_applications group by 1) p\n       on p.invoiceId = i.id and p.last_on <= m.month_end\ngroup by 1"},
+    // ---- profit
+    {id:'qb_revenue',name:'Revenue in the ledger',topic:'profit',unit:'money',better:'higher',desc:'Income as the books have it.',
+      source:'ledger_entry',expr:"sum(amount) where section = 'Income'",time:'date',sem:'flow',grain:'month',dims:[]},
+    {id:'cost_of_goods_sold',name:'Cost of goods sold',topic:'profit',unit:'money',better:'lower',desc:'Direct costs as the books have them.',
+      source:'ledger_entry',expr:"sum(amount) where section = 'Cost of goods sold'",time:'date',sem:'flow',grain:'month',dims:[]},
+    {id:'operating_expenses',name:'Overhead',topic:'profit',unit:'money',better:'lower',desc:'Operating expenses as the books have them.',
+      source:'ledger_entry',expr:"sum(amount) where section = 'Expense'",time:'date',sem:'flow',grain:'month',dims:[]},
+    {id:'gross_profit',name:'Gross profit',topic:'profit',unit:'money',better:'higher',desc:'Ledger revenue left after direct costs.',formula:'qb_revenue - cost_of_goods_sold'},
+    {id:'gross_margin',name:'Gross margin',topic:'profit',unit:'pct',better:'higher',star:1,desc:'Share of ledger revenue left after direct costs.',formula:'(qb_revenue - cost_of_goods_sold) / qb_revenue',
+      changes:[{at:'2026-11-03T09:40',by:SUPPORT,what:'formula: (revenue - direct_cost) / revenue -> (qb_revenue - cost_of_goods_sold) / qb_revenue'}]},
+    {id:'overhead_share',name:'Overhead as % of revenue',topic:'profit',unit:'pct',better:'lower',desc:'Operating expenses for every dollar of ledger revenue.',formula:'operating_expenses / qb_revenue'},
+    {id:'net_profit',name:'Net profit',topic:'profit',unit:'money',better:'higher',desc:'What is left after direct costs and overhead.',formula:'qb_revenue - cost_of_goods_sold - operating_expenses'},
+    {id:'net_margin',name:'Net margin',topic:'profit',unit:'pct',better:'higher',star:1,desc:'Net profit as a share of revenue in the books.',formula:'net_profit / qb_revenue'},
+    {id:'direct_cost',name:'Job cost from the price book',topic:'profit',unit:'money',better:'lower',desc:'Materials and equipment recorded against invoice lines. Labour is not in it.',
+      source:'invoice_line',expr:'sum(cost)',time:'date',sem:'flow',grain:'day',dims:['trade','line','unit','channel','job_type','technician','work_kind']},
+    {id:'job_margin',name:'Margin from job costing',topic:'profit',unit:'pct',better:'higher',desc:'Share of invoiced revenue left after price-book cost. Reads above the ledger margin because labour is not in it.',
+      formula:'(revenue - direct_cost) / revenue',changes:[{at:'2026-11-03T09:41',by:SUPPORT,what:'created from the former definition of gross_margin'}]},
+    // ---- customers
+    {id:'active_memberships',name:'Active agreements',topic:'customers',unit:'count',better:'higher',star:1,desc:'Agreements in force.',
+      source:'membership',expr:"count() where status = 'Active'",time:'status_since',sem:'stock',grain:'day',dims:[]},
+    {id:'memberships_started',name:'Agreements started',topic:'customers',unit:'count',better:'higher',desc:'New agreements, not counting renewals.',
+      source:'servicetitan.membership_status_changes',expr:"count() where eventType = 'New Sale'",time:'statusChangeAsOf',sem:'flow',grain:'day',dims:[]},
+    {id:'membership_cancellations',name:'Agreements cancelled',topic:'customers',unit:'count',better:'lower',desc:'Agreements cancelled before their term ended.',
+      source:'servicetitan.membership_status_changes',expr:"count() where eventType = 'Cancellation'",time:'statusChangeAsOf',sem:'flow',grain:'day',dims:[]},
+    {id:'agreements_due',name:'Agreements that came due',topic:'customers',unit:'count',desc:'Agreements whose term ended in the period.',
+      source:'servicetitan.membership_status_changes',expr:"count() where toStatus = 'Expired'",time:'statusChangeAsOf',sem:'flow',grain:'day',dims:[]},
+    {id:'agreements_renewed',name:'Agreements renewed',topic:'customers',unit:'count',better:'higher',desc:'Agreements that came due and were renewed.',
+      source:'servicetitan.membership_status_changes',expr:"count() where toStatus = 'Expired' and eventType = 'Renewal'",time:'statusChangeAsOf',sem:'flow',grain:'day',dims:[]},
+    {id:'renewal_rate',name:'Agreement renewal rate',topic:'customers',unit:'pct',better:'higher',desc:'Share of agreements that came due in the period and were renewed.',formula:'agreements_renewed / agreements_due'},
+    {id:'service_visits',name:'Service and maintenance visits',topic:'customers',unit:'count',desc:'Completed service, repair and maintenance jobs: the visits where a technician can sell an agreement or spot a replacement. Callbacks are left out.',
+      source:'job',expr:"count() where status = 'Completed' and work_kind in ('Service & repair', 'Maintenance') and job_type != 'Warranty Callback'",time:'date',sem:'flow',grain:'day',dims:['trade','line','unit','channel','job_type','technician','work_kind']},
+    {id:'agreements_sold_on_visits',name:'Visits that sold an agreement',topic:'customers',unit:'count',better:'higher',desc:'Service and maintenance visits whose invoice carries a membership agreement.',
+      source:'invoice_line',expr:"count_distinct(job_id) where sku = 'MEM-AGR' and work_kind in ('Service & repair', 'Maintenance') and job_type != 'Warranty Callback'",time:'date',sem:'flow',grain:'day',dims:['trade','line','unit','channel','job_type','technician','work_kind']},
+    {id:'agreement_attach_rate',name:'Agreements sold on visits',topic:'customers',unit:'pct',better:'higher',desc:'Share of service and maintenance visits that sold an agreement.',formula:'agreements_sold_on_visits / service_visits'},
+    {id:'replacement_leads_set',name:'Visits that set a replacement lead',topic:'customers',unit:'count',better:'higher',desc:'Service and maintenance visits followed by a replacement estimate at the same address within 30 days.',
+      source:'job',expr:"count() where status = 'Completed' and work_kind in ('Service & repair', 'Maintenance') and job_type != 'Warranty Callback' and set_replacement_lead",time:'date',sem:'flow',grain:'day',dims:['trade','line','unit','channel','job_type','technician','work_kind']},
+    {id:'tech_lead_rate',name:'Replacement leads set by techs',topic:'customers',unit:'pct',better:'higher',desc:'Share of service and maintenance visits that set a replacement lead.',formula:'replacement_leads_set / service_visits'},
+    {id:'returning_revenue',name:'Revenue from returning customers, amount',topic:'customers',unit:'money',better:'higher',desc:'Revenue on jobs other than a household’s first invoiced job.',
+      source:'invoice_line',expr:'sum(revenue) where not first_job',time:'date',sem:'flow',grain:'day',dims:['trade','line','unit','channel','job_type','technician','work_kind']},
+    {id:'returning_revenue_share',name:'Revenue from returning customers',topic:'customers',unit:'pct',better:'higher',desc:'Share of revenue that came from customers who had been invoiced before.',formula:'returning_revenue / revenue'},
+    {id:'cancellation_rate',name:'Agreement cancellation rate',topic:'customers',unit:'pct',better:'lower',desc:'Cancellations in the period against agreements in force at its end.',formula:'membership_cancellations / active_memberships'},
+    // ---- team
+    {id:'technicians_working',name:'Technicians working',topic:'team',unit:'count',desc:'Technicians credited with at least one job in the period.',
+      source:'invoice_line',expr:'count_distinct(technician)',time:'date',sem:'flow',grain:'day',dims:['trade','line','unit','channel','job_type','work_kind']},
+    {id:'revenue_per_technician',name:'Revenue per technician',topic:'team',unit:'money',better:'higher',desc:'Revenue for each technician who worked in the period, scaled to a year so that periods of different length compare.',
+      formula:'revenue / technicians_working / days * 365',changes:[{at:'2026-11-03T09:48',by:SUPPORT,what:'formula: revenue / technicians_working -> revenue / technicians_working / days * 365'}]},
+    {id:'jobs_with_technician',name:'Jobs with a technician',topic:'team',unit:'count',desc:'Completed jobs that have a lead technician.',
+      source:'job',expr:"count() where status = 'Completed' and lead_technician is not empty",time:'date',sem:'flow',grain:'day',dims:['trade','line','unit','channel','job_type','technician','work_kind']},
+    {id:'technician_days',name:'Technician days worked',topic:'team',unit:'count',desc:'Days on which a technician completed at least one job, added up over technicians.',
+      source:'job',expr:"count_distinct(lead_technician, date) where status = 'Completed'",time:'date',sem:'flow',grain:'day',dims:['trade','line','unit','channel','job_type','technician','work_kind']},
+    {id:'jobs_per_technician_day',name:'Jobs per technician per day',topic:'team',unit:'num',desc:'Completed jobs for each day a technician worked.',formula:'jobs_with_technician / technician_days'},
+    // ---- data health
     {id:'unattributed_jobs',name:'Unattributed jobs',topic:'trust',unit:'count',better:'lower',desc:'Completed jobs with no known channel.',
-      source:'job',expr:"count() where status = 'Completed' and channel = 'Unattributed'",time:'date',sem:'flow',grain:'day',dims:['trade','line','unit','job_type','technician']},
+      source:'job',expr:"count() where status = 'Completed' and channel = 'Unattributed'",time:'date',sem:'flow',grain:'day',dims:['trade','line','unit','job_type','technician','work_kind']},
     {id:'unattributed_job_share',name:'Unattributed job share',topic:'trust',unit:'pct',better:'lower',local:1,desc:'Share of completed jobs with no known channel.',formula:'unattributed_jobs / completed_jobs',
       changes:[{at:'2026-10-06T10:20',by:SUPPORT,what:'created'}]},
     {id:'jobs_without_technician',name:'Completed jobs with no technician',topic:'trust',unit:'count',better:'lower',local:1,desc:'Completed jobs where nobody is assigned.',
-      source:'job',expr:"count() where status = 'Completed' and lead_technician is empty",time:'date',sem:'flow',grain:'day',dims:['trade','line','unit','channel','job_type'],
+      source:'job',expr:"count() where status = 'Completed' and lead_technician is empty",time:'date',sem:'flow',grain:'day',dims:['trade','line','unit','channel','job_type','work_kind'],
       changes:[{at:'2026-10-06T10:31',by:SUPPORT,what:'created'}]},
-    {id:'books_variance',name:'ServiceTitan against QuickBooks',topic:'trust',unit:'pct',desc:'How far revenue in ServiceTitan is from income in the books.',formula:'(revenue - qb_revenue) / qb_revenue'},
-    // ---- sales
-    {id:'estimates_presented',name:'Estimates presented',topic:'sales',unit:'count',desc:'Estimates created, by the day they were created.',
-      source:'servicetitan.estimates',expr:'count()',time:'createdOn',sem:'flow',grain:'day',dims:[]},
-    {id:'estimates_sold',name:'Estimates sold',topic:'sales',unit:'count',better:'higher',desc:'Estimates the customer accepted, by the day they were created.',
-      source:'servicetitan.estimates',expr:"count() where status.name = 'Sold'",time:'createdOn',sem:'flow',grain:'day',dims:[]},
-    {id:'estimate_value_sold',name:'Value of estimates sold',topic:'sales',unit:'money',better:'higher',desc:'Subtotal of accepted estimates.',
-      source:'servicetitan.estimates',expr:"sum(subtotal) where status.name = 'Sold'",time:'createdOn',sem:'flow',grain:'day',dims:[]},
-    {id:'estimate_close_rate',name:'Estimate close rate',topic:'sales',unit:'pct',better:'higher',desc:'Share of estimates that were accepted.',formula:'estimates_sold / estimates_presented'},
-    // ---- customers
-    {id:'agreements_sold',name:'Agreements sold on a job',topic:'customers',unit:'count',better:'higher',desc:'Jobs whose invoice carries a membership agreement.',
-      source:'invoice_line',expr:"count_distinct(job_id) where sku = 'MEM-AGR'",time:'date',sem:'flow',grain:'day',dims:['trade','unit','channel','technician']},
-    {id:'memberships_started',name:'Memberships started',topic:'customers',unit:'count',better:'higher',desc:'New agreements, not counting renewals.',
-      source:'servicetitan.membership_status_changes',expr:"count() where eventType = 'New Sale'",time:'statusChangeAsOf',sem:'flow',grain:'day',dims:[]},
-    {id:'membership_cancellations',name:'Memberships cancelled',topic:'customers',unit:'count',better:'lower',desc:'Agreements cancelled before their term ended.',
-      source:'servicetitan.membership_status_changes',expr:"count() where eventType = 'Cancellation'",time:'statusChangeAsOf',sem:'flow',grain:'day',dims:[]},
-    {id:'active_memberships',name:'Active memberships',topic:'customers',unit:'count',better:'higher',star:1,desc:'Agreements in force.',
-      source:'membership',expr:"count() where status = 'Active'",time:'status_since',sem:'stock',grain:'day',dims:[]},
-    {id:'cancellation_rate',name:'Membership cancellation rate',topic:'customers',unit:'pct',better:'lower',desc:'Cancellations in the period against agreements in force at its end.',formula:'membership_cancellations / active_memberships'},
-    // ---- growth
-    {id:'new_customers',name:'New customers',topic:'growth',unit:'count',better:'higher',desc:'Households invoiced for the first time.',
-      source:'customer',expr:'count()',time:'first_seen',sem:'flow',grain:'day',dims:['channel']},
-    {id:'acquisition_cost',name:'Acquisition cost',topic:'growth',unit:'money',better:'lower',desc:'Marketing spend for each new customer.',formula:'marketing_spend / new_customers'},
+    {id:'books_variance',name:'Field system against the ledger',topic:'trust',unit:'pct',desc:'How far revenue in ServiceTitan is from income in the books.',formula:'(revenue - qb_revenue) / revenue'},
     // ---- shipped by the pack, with nothing here to calculate them on
     {id:'disputed_leads',name:'Leads disputed',topic:'demand',unit:'count',desc:'Local Services leads the business asked to be credited for.',
       source:'google_lsa.leads',expr:'count() where dispute_status is not empty',time:'local_services_lead.creation_date_time',sem:'flow',grain:'day',dims:[]},
     {id:'approved_disputes',name:'Disputes approved',topic:'demand',unit:'count',better:'higher',desc:'Disputed leads that were credited.',
       source:'google_lsa.leads',expr:"count() where dispute_status = 'approved'",time:'local_services_lead.creation_date_time',sem:'flow',grain:'day',dims:[]},
-    {id:'dispute_approval_rate',name:'Dispute approval rate',topic:'demand',unit:'pct',better:'higher',desc:'Share of disputed leads that were credited.',formula:'approved_disputes / disputed_leads'},
-    {id:'drive_time',name:'Drive time',topic:'delivery',unit:'count',better:'lower',desc:'Minutes technicians spent driving between jobs.',
-      source:'telematics.trips',expr:'sum(drive_minutes)',time:'started_at',sem:'flow',grain:'day',dims:['technician']}],
-  // which measures each dashboard declares that it shows
-  dashboards:[
-    {id:'pulse',measures:['revenue','completed_jobs','average_ticket','gross_margin','booked_call_rate','agreements_sold']},
-    {id:'demand',measures:['calls','booked_calls','booked_call_rate','marketing_spend','cost_per_booked_job','purchased_leads','uncontacted_lead_share','unattributed_job_share']},
-    {id:'delivery',measures:['completed_jobs','average_ticket','revenue_per_technician','callback_rate']},
-    {id:'money',measures:['revenue','gross_margin','gross_profit','net_margin','books_variance']},
-    {id:'cash',measures:['invoiced','collected','collection_rate']},
-    {id:'customers',measures:['active_memberships','memberships_started','membership_cancellations','agreements_sold']},
-    {id:'growth',measures:['revenue','new_customers','acquisition_cost','revenue_per_technician','net_margin','marketing_share_of_revenue']},
-    {id:'signals',measures:['unattributed_job_share','jobs_without_technician','books_variance']}]};
+    {id:'dispute_approval_rate',name:'Dispute approval rate',topic:'demand',unit:'pct',better:'higher',desc:'Share of disputed leads that were credited.',formula:'approved_disputes / disputed_leads'}],
+  // what a dashboard shows beyond its tiles: the measures behind its other charts and tables
+  alsoOn:{demand:['marketing_spend','purchased_leads'],work:['revenue'],cash:['invoiced','collected'],profit:['qb_revenue','cost_of_goods_sold','operating_expenses','job_margin'],
+    customers:['returning_revenue','memberships_started'],changed:['revenue'],health:['books_variance','jobs_without_technician']}};
 
 /* ---------------- calendar: day index -> the start of its week, month, quarter, year ---------------- */
 const GORD=['second','minute','hour','day','week','month','quarter','year'],GRAINS=['day','week','month','quarter','year'];
@@ -153,9 +201,10 @@ const rangeText=r=>fullDay(r[0])+' to '+fullDay(r[1]);
 /* ---------------- definitions: read, checked against the real columns, then compiled ---------------- */
 const MX={list:[],by:{},dims:[],dim:{},memo:new Map(),dash:[]};
 function parseExpr(text){
-  const m=/^\s*(sum|count_distinct|count)\s*\(\s*([\w.]*)\s*\)\s*(?:where\s+(.+?))?\s*$/i.exec(text||'');
+  const m=/^\s*(sum|count_distinct|count)\s*\(\s*([\w.]*(?:\s*,\s*[\w.]+)*)\s*\)\s*(?:where\s+(.+?))?\s*$/i.exec(text||'');
   if(!m)throw new Error('Write it as sum(column), count() or count_distinct(column), then optionally: where condition and condition.');
-  const fn=m[1].toLowerCase(),col=m[2];
+  const fn=m[1].toLowerCase(),cols=m[2]?m[2].split(/\s*,\s*/):[],col=cols.join(', ');
+  if(fn==='sum'&&cols.length>1)throw new Error('sum() takes one column. Several columns only make sense in count_distinct().');
   if(fn==='count'&&col)throw new Error('count() takes no column. To count different values use count_distinct('+col+').');
   if(fn!=='count'&&!col)throw new Error(fn+'() needs a column.');
   const where=(m[3]?m[3].split(/\s+and\s+/i):[]).map(t=>{t=t.trim();let x;
@@ -166,7 +215,7 @@ function parseExpr(text){
     if(x=/^([\w.]+)\s+in\s*\(\s*('[^']*'(?:\s*,\s*'[^']*')*)\s*\)$/i.exec(t))return{c:x[1],op:'in',v:x[2].match(/'[^']*'/g).map(s=>s.slice(1,-1))};
     if(x=/^([\w.]+)$/.exec(t))return{c:x[1],op:'true'};
     throw new Error('Could not read the condition "'+t+'". Use: column = \'value\', column != \'value\', column in (\'a\', \'b\'), column > 100, column is empty, column, not column.');});
-  return{fn,col,where};}
+  return{fn,col,cols,where};}
 const lit=v=>typeof v==='number'?String(v):"'"+v+"'";
 const canonT=t=>t.op==='true'?t.c:t.op==='false'?'not '+t.c:t.op==='empty'?t.c+' is empty':t.op==='filled'?t.c+' is not empty':
   t.op==='in'?t.c+' in ('+t.v.map(lit).join(', ')+')':t.c+' '+t.op+' '+lit(t.v);
@@ -178,35 +227,47 @@ const refName=o=>(o.kind==='model'?'model ':'dataset ')+oname(o);
 /* What this prototype holds in the browser, standing in for the model tables. Not configuration. */
 function protoBind(){const J=D.jobs,T=D.dims,C=D.calls,S=D.spend,M=D.memb,E=D.est,techs=T.tech.map(t=>t.name);
   const seq=n=>Array.from({length:n},(_,i)=>i),mday=m=>dix(new Date(m+'-01T00:00:00'));
-  const jd={trade:J.t,line:J.l,unit:J.b,channel:J.c,job_type:J.j,technician:J.k},jn=seq(J.d.length);
+  const jd={trade:J.t,line:J.l,unit:J.b,channel:J.c,job_type:J.j,technician:J.k,work_kind:J.e},jn=seq(J.d.length);
+  const mend=m=>{const x=new Date(m+'-01T00:00:00');return dix(new Date(x.getFullYear(),x.getMonth()+1,0));},dso=D.cash.map(r=>r.dso||0);
   const pl=D.pl.map(r=>mday(r.m)),ca=D.cash.map(r=>mday(r.m));
   return{
     invoice_line:{day:J.d,dims:jd,held:'summed per job',cols:{date:{day:1},revenue:{num:J.r},cost:{num:J.x},job_id:{num:jn},technician:{dict:J.k,of:techs},
-      trade:{dict:J.t,of:T.trade},line:{dict:J.l,of:T.line},channel:{dict:J.c,of:T.channel},job_type:{dict:J.j,of:T.jobtype},sku:{eq:{'MEM-AGR':J.m}}},
-      show:[['date',J.d,'day'],['job_type',J.j,T.jobtype],['trade',J.t,T.trade],['channel',J.c,T.channel],['technician',J.k,techs],['revenue',J.r],['cost',J.x]]},
+      trade:{dict:J.t,of:T.trade},line:{dict:J.l,of:T.line},channel:{dict:J.c,of:T.channel},job_type:{dict:J.j,of:T.jobtype},sku:{eq:{'MEM-AGR':J.m}},
+      work_kind:{dict:J.e,of:T.engine},first_job:{bool:J.f}},
+      show:[['date',J.d,'day'],['job_type',J.j,T.jobtype],['work_kind',J.e,T.engine],['trade',J.t,T.trade],['channel',J.c,T.channel],['technician',J.k,techs],['revenue',J.r],['cost',J.x],['first_job',J.f,YN]]},
     job:{day:J.d,dims:jd,held:'completed jobs only',cols:{date:{day:1},job_id:{num:jn},status:{konst:'Completed'},job_type:{dict:J.j,of:T.jobtype},trade:{dict:J.t,of:T.trade},
-      line:{dict:J.l,of:T.line},unit:{dict:J.b,of:T.bu},channel:{dict:J.c,of:T.channel},lead_technician:{dict:J.k,of:techs}},
-      show:[['date',J.d,'day'],['job_type',J.j,T.jobtype],['trade',J.t,T.trade],['line',J.l,T.line],['unit',J.b,T.bu],['channel',J.c,T.channel],['lead_technician',J.k,techs]]},
-    customer:{day:J.d,pre:J.f,dims:{channel:J.c},held:'as the first invoiced job of each household',cols:{first_seen:{day:1},customer_key:{num:jn}},show:[['first_seen',J.d,'day'],['job.channel',J.c,T.channel]]},
-    'servicetitan.estimates':{day:E.d,dims:{},cols:{createdOn:{day:1},id:{num:seq(E.d.length)},subtotal:{num:E.a},'status.name':{dict:E.s,of:T.estatus}},
-      show:[['createdOn',E.d,'day'],['status.name',E.s,T.estatus],['subtotal',E.a]]},
+      line:{dict:J.l,of:T.line},unit:{dict:J.b,of:T.bu},channel:{dict:J.c,of:T.channel},lead_technician:{dict:J.k,of:techs},
+      work_kind:{dict:J.e,of:T.engine},caused_callback:{bool:J.q},set_replacement_lead:{bool:J.g}},
+      show:[['date',J.d,'day'],['job_type',J.j,T.jobtype],['work_kind',J.e,T.engine],['trade',J.t,T.trade],['unit',J.b,T.bu],['channel',J.c,T.channel],['lead_technician',J.k,techs],
+        ['caused_callback',J.q,YN],['set_replacement_lead',J.g,YN]]},
+    customer:{day:J.d,pre:J.f,dims:{trade:J.t,unit:J.b,channel:J.c},held:'as the first invoiced job of each household',cols:{first_seen:{day:1},customer_key:{num:jn}},
+      show:[['first_seen',J.d,'day'],['job.trade',J.t,T.trade],['job.unit',J.b,T.bu],['job.channel',J.c,T.channel]]},
+    'servicetitan.estimates':{day:E.d,days:{createdOn:E.d,decidedOn:E.dec},dims:{},cols:{createdOn:{day:1},decidedOn:{day:1},id:{num:seq(E.d.length)},subtotal:{num:E.a},'status.name':{dict:E.s,of:T.estatus}},
+      show:[['createdOn',E.d,'day'],['decidedOn',E.dec,'day'],['status.name',E.s,T.estatus],['subtotal',E.a]]},
     'servicetitan.membership_status_changes':{day:M.d,dims:{},cols:{statusChangeAsOf:{day:1},id:{num:seq(M.d.length)},eventType:{dict:M.e,of:T.mevent},toStatus:{dict:M.s,of:T.mstatus}},
       show:[['statusChangeAsOf',M.d,'day'],['eventType',M.e,T.mevent],['toStatus',M.s,T.mstatus]]},
     call:{day:C.d,dims:{channel:C.c},counted:'per day and channel',forms:{'count()':C.n,"count() where answer_status = 'answered'":C.a,
       "count() where answer_status != 'answered'":C.n.map((n,i)=>n-C.a[i]),'count() where booked_tag':C.b}},
     spend_item:{day:S.d,dims:{channel:S.c},counted:'per day and channel',forms:{'sum(spend)':S.v}},
     lead:{day:S.d,dims:{channel:S.c},counted:'per day and channel',forms:{"count() where kind = 'Purchased lead'":S.l,"count() where kind = 'Purchased lead' and not contacted":S.u}},
-    membership:{day:M.d,dims:{},counted:'as one +1 or -1 per status change',forms:{"count() where status = 'Active'":M.s.map(s=>s===0?1:-1)}},
+    membership:{day:M.d,dims:{},counted:'as +1 for each change to Active and -1 for each change to Expired',forms:{"count() where status = 'Active'":M.s.map(s=>s===0?1:s===1?-1:0)}},
     ledger_entry:{day:pl,dims:{},counted:'per month and section',forms:{"sum(amount) where section = 'Income'":D.pl.map(r=>r.rev),
       "sum(amount) where section = 'Cost of goods sold'":D.pl.map(r=>r.cogs),"sum(amount) where section = 'Expense'":D.pl.map(r=>r.opex)}},
     'servicetitan.invoices':{day:ca,dims:{},counted:'per month',forms:{'sum(total)':D.cash.map(r=>r.billed)}},
-    'servicetitan.payments':{day:ca,dims:{},counted:'per month',forms:{'sum(total)':D.cash.map(r=>r.collected)}}};}
+    'servicetitan.payments':{day:ca,dims:{},counted:'per month',forms:{'sum(total)':D.cash.map(r=>r.collected)}},
+    // what a SQL measure returns, held as the change from one month end to the next so that a level reads like any other level
+    sql:{days_sales_outstanding:{day:D.cash.map(r=>mend(r.m)),dims:{},held:'one value per month end',val:dso.map((v,i)=>+(v-(i?dso[i-1]:0)).toFixed(1)),
+      show:[['period',D.cash.map(r=>mend(r.m)),'day'],['value',dso]]}}};}
+const YN=['no','yes'];
 function term(B,t,notes){const s=B.cols[t.c],bad=m=>{throw new Error(m);};
   if(!s)bad('This prototype does not hold the column '+t.c+', so it cannot preview a condition on it.');
   if(s.day)bad('The period is chosen when the measure is read, so '+t.c+' cannot be a condition.');
   if(s.konst!=null){const ok=t.op==='='?t.v===s.konst:t.op==='!='?t.v!==s.konst:t.op==='in'?t.v.includes(s.konst):t.op==='filled';return()=>ok;}
   if(s.eq){const a=s.eq[t.v];if(!a||(t.op!=='='&&t.op!=='!='))bad('This prototype holds '+t.c+' only as: '+Object.keys(s.eq).map(lit).join(', ')+'.');
     return t.op==='='?i=>a[i]===1:i=>a[i]!==1;}
+  if(s.bool){const a=s.bool;if(t.op==='true')return i=>a[i]===1;if(t.op==='false')return i=>a[i]!==1;
+    bad(t.c+' holds yes or no. Write it as '+t.c+' or not '+t.c+'.');}
+  if(t.op==='true'||t.op==='false')bad(t.c+' does not hold yes or no. Compare it with a value.');
   if(s.dict){const a=s.dict,ix=v=>{const k=s.of.indexOf(v);if(k<0)notes.push('No row has '+t.c+' = '+lit(v)+'.');return k;};
     if(t.op==='='){const k=ix(t.v);return i=>a[i]===k;}
     if(t.op==='!='){const k=ix(t.v);return i=>a[i]!==k;}
@@ -219,9 +280,15 @@ function term(B,t,notes){const s=B.cols[t.c],bad=m=>{throw new Error(m);};
   if(t.op==='filled')return i=>a[i]!=null&&a[i]>=0;
   if(typeof t.v!=='number')bad(t.c+' holds numbers. Compare it with a number, for example '+t.c+' > 100.');
   const v=t.v;return{'=':i=>a[i]===v,'!=':i=>a[i]!==v,'>':i=>a[i]>v,'<':i=>a[i]<v,'>=':i=>a[i]>=v,'<=':i=>a[i]<=v}[t.op];}
-function compile(m,ast){const B=MX.bind[m.source],o=srcObj(m.source);
+function compile(m,ast){const o=srcObj(m.source);
+  if(m.sql!=null){const B=MX.bind.sql[m.id];
+    if(!B)throw new Error('SQL is run by the database when the measure is built. This prototype has no database, so there is nothing to preview.');
+    return{day:B.day,n:B.day.length,dim:{},pre:null,stock:m.sem==='stock',notes:[],B,kind:'num',val:B.val};}
+  const B=MX.bind[m.source];
   if(!B)throw new Error('This prototype does not hold '+refName(o)+' in the browser, so there is nothing to preview.');
-  const c={day:B.day,n:B.day.length,dim:B.dims,pre:B.pre||null,stock:m.sem==='stock',notes:[],B};
+  const day=B.days?B.days[m.time]:B.day;
+  if(!day)throw new Error('This prototype does not hold '+refName(o)+' by '+m.time+', so there is nothing to preview.');
+  const c={day,n:day.length,dim:B.dims,pre:B.pre||null,stock:m.sem==='stock',notes:[],B};
   m.dims.forEach(d=>{if(!B.dims[d])throw new Error('This prototype does not hold '+d+' for '+refName(o)+'.');});
   if(B.forms){const w=B.forms[canon(ast)];
     if(!w)throw new Error('This prototype holds '+refName(o)+' already counted '+B.counted+', so it can only preview: '+Object.keys(B.forms).join('; ')+'.');
@@ -229,12 +296,17 @@ function compile(m,ast){const B=MX.bind[m.source],o=srcObj(m.source);
   const ps=ast.where.map(t=>term(B,t,c.notes));
   c.pred=ps.length?i=>{for(const p of ps)if(!p(i))return false;return true;}:null;
   if(ast.fn==='count'){c.kind='one';return c;}
+  if(ast.cols.length>1){   // different combinations: one number per row that is the same exactly when every column is
+    const as=ast.cols.map(n=>{const x=B.cols[n];if(!x)throw new Error('This prototype does not hold the column '+n+', so there is nothing to preview.');
+      const a=x.day?day:x.num||x.dict;if(!a)throw new Error('This prototype cannot count different values of '+n+'.');return a;});
+    c.kind='set';c.val=as[0].map((_,i)=>{let v=0;for(const a of as){if(a[i]==null||a[i]<0)return -1;v=v*8192+a[i];}return v;});return c;}
   const s=B.cols[ast.col];
   if(!s)throw new Error('This prototype does not hold the column '+ast.col+', so there is nothing to preview.');
   if(ast.fn==='sum'){if(!s.num)throw new Error('sum() needs a column of numbers. '+ast.col+' holds '+(s.day?'dates':'text')+'.');c.kind='num';c.val=s.num;}
   else{c.kind='set';c.val=s.num||s.dict;if(!c.val)throw new Error('This prototype cannot count different values of '+ast.col+'.');}
   return c;}
-const fIds=x=>x.formula!=null?(x.formula.match(/[A-Za-z_]\w*/g)||[]):[];
+const BUILTIN={days:'the number of days in the period being read'};
+const fIds=x=>x.formula!=null?(x.formula.match(/[A-Za-z_]\w*/g)||[]).filter(i=>!BUILTIN[i]):[];
 function reaches(x,id,reg,seen){if(seen.includes(x.id))return false;seen.push(x.id);
   return fIds(x).some(i=>i===id||(reg[i]&&reaches(reg[i],id,reg,seen)));}
 /* resolve one definition: errors are typed results, the wording is assembled from them */
@@ -243,13 +315,13 @@ function resolve(m,reg,stack){
   const E=(kind,text)=>m.errs.push({kind,text});
   if(m.formula!=null){m.base=false;m.inputs=[];
     if(!/^[\w\s+\-*/().]+$/.test(m.formula))E('syntax','A formula may only use measure names, numbers, + - * / and brackets.');
-    else{m.inputs=[...new Set(m.formula.match(/[A-Za-z_]\w*/g)||[])];
+    else{m.inputs=[...new Set(fIds(m))];
       if(!m.inputs.length)E('syntax','A formula needs at least one measure.');
       m.inputs.forEach(i=>{const x=reg[i];
         if(!x)E('unknown_measure','There is no measure called '+i+'.');
         else if(i===m.id||reaches(x,m.id,reg,[]))E('cycle',x.name+' is calculated from this measure, so it cannot also be an input to it.');
         else{resolve(x,reg,[...stack,m.id]);if(!x.ok)E('input','Its input '+x.name+' cannot be calculated.');}});
-      if(!m.errs.length)try{m.fn=new Function(...m.inputs,'"use strict";return ('+m.formula+');');m.fn(...m.inputs.map(()=>1));}
+      if(!m.errs.length)try{m.fn=new Function(...m.inputs,'days','"use strict";return ('+m.formula+');');m.fn(...m.inputs.map(()=>1),1);}
         catch(e){m.fn=null;E('syntax','The formula cannot be read: '+e.message+'.');}}
     const ins=m.inputs.map(i=>reg[i]).filter(x=>x&&x.bases);
     m.bases=[...new Set(ins.flatMap(x=>x.bases))];m.objs=[...new Set(ins.flatMap(x=>x.objs))];
@@ -259,12 +331,13 @@ function resolve(m,reg,stack){
     m.ok=!m.errs.length;m.live=m.ok&&ins.every(x=>x.live);
     if(m.ok&&!m.live)m.proto=(ins.find(x=>!x.live)||{}).proto;
     return m;}
-  m.base=true;m.inputs=[];m.bases=[m.id];m.objs=[m.source];m.dims=m.dims||[];
+  m.base=true;m.inputs=[];m.bases=[m.id];m.objs=m.sql!=null?[...new Set([m.source,...(m.reads||[])])]:[m.source];m.dims=m.dims||[];
   const o=srcObj(m.source);let ast=null;
-  if(!o)E('no_object','Nothing called '+m.source+' is set up here. The measure needs a dataset or a model with that name.');
-  try{ast=parseExpr(m.expr);}catch(e){E('syntax',e.message);}
+  m.objs.forEach(id=>{if(!srcObj(id))E('no_object','Nothing called '+id+' is set up here. The measure needs a dataset or a model with that name.');});
+  if(m.sql==null)try{ast=parseExpr(m.expr);}catch(e){E('syntax',e.message);}
+  else if(m.dims.length)E('no_dimension_map','A SQL measure can be split only by what its query returns. This one returns period and value.');
   if(o){const cols=colsOf(o);
-    if(ast)[...new Set([ast.col,...ast.where.map(t=>t.c)].filter(Boolean))].forEach(c=>{if(!cols.includes(c))E('no_column','The column '+c+' is not in '+refName(o)+'.');});
+    if(ast)[...new Set([...ast.cols,...ast.where.map(t=>t.c)].filter(Boolean))].forEach(c=>{if(!cols.includes(c))E('no_column','The column '+c+' is not in '+refName(o)+'.');});
     if(!cols.includes(m.time))E('no_column','The time field '+(m.time||'(none)')+' is not in '+refName(o)+'.');
     m.dims.forEach(d=>{const x=MX.dim[d];
       if(!x)E('no_dimension','There is no dimension called '+d+'.');
@@ -277,7 +350,7 @@ function resolve(m,reg,stack){
 
 /* ---------------- the engine: one pass over the rows per base measure, formulas on top ---------------- */
 function baseMap(m,q){const c=m.c,day=c.day,n=c.n,lo=c.stock?-1e9:q.a,b=q.b,out=new Map(),fl=[];
-  for(const d in q.filt||{})fl.push([c.dim[d],q.filt[d]]);
+  for(const d in q.filt||{}){if(m.dims.includes(d))fl.push([c.dim[d],q.filt[d]]);else if(!q.loose)throw new Error(m.name+' has no '+d+' to filter by.');}
   const kc=q.by?c.dim[q.by]:null,g=q.g,set=c.kind==='set',one=c.kind==='one',val=c.val,pre=c.pre,pred=c.pred;
   rows:for(let i=0;i<n;i++){const d=day[i];if(d<lo||d>b)continue;if(pre&&!pre[i])continue;
     for(let f=0;f<fl.length;f++)if(fl[f][0][i]!==fl[f][1])continue rows;
@@ -291,17 +364,18 @@ function baseMap(m,q){const c=m.c,day=c.day,n=c.n,lo=c.stock?-1e9:q.a,b=q.b,out=
     for(const k of buckets(q.a,b,g)){while(j<keys.length&&keys[j]<=k){run+=out.get(keys[j]);j++;}res.set(k,run);}
     return res;}
   return out;}
-function mMap(m,q){const reg=m.reg||MX.by,key=m.id+'|'+q.a+'|'+q.b+'|'+(q.g||'')+'|'+(q.by||'')+'|'+JSON.stringify(q.filt||{});
+function mMap(m,q){const reg=m.reg||MX.by,key=m.id+'|'+q.a+'|'+q.b+'|'+(q.g||'')+'|'+(q.by||'')+'|'+(q.loose?'~':'')+JSON.stringify(q.filt||{});
   if(!m.draft&&MX.memo.has(key))return MX.memo.get(key);
   let out;
   if(m.base)out=baseMap(m,q);
   else{const ins=m.inputs.map(i=>mMap(reg[i],q)),keys=new Set();ins.forEach(x=>x.forEach((_,k)=>keys.add(k)));out=new Map();
     keys.forEach(k=>{const vs=ins.map(x=>x.get(k));
       if(vs.some(v=>v===null)){out.set(k,null);return;}
-      const v=m.fn(...vs.map(v=>v||0));out.set(k,Number.isFinite(v)?v:null);});}
+      const days=q.g&&!q.by?Math.min(bEnd(q.g,k),q.b)-Math.max(k,q.a)+1:q.b-q.a+1;
+      const v=m.fn(...vs.map(v=>v||0),days);out.set(k,Number.isFinite(v)?v:null);});}
   if(!m.draft)MX.memo.set(key,out);return out;}
-const Q=(r,filt)=>({a:r[0],b:r[1],filt:filt||{}});
-function mVal(m,r,filt){const v=mMap(m,Q(r,filt)).get(0);return v===undefined?(m.base?0:null):v;}
+const Q=(r,filt,loose)=>({a:r[0],b:r[1],filt:filt||{},loose:!!loose});
+function mVal(m,r,filt,loose){const v=mMap(m,Q(r,filt,loose)).get(0);return v===undefined?(m.base?0:null):v;}
 function mSeries(m,r,g,filt){const x=mMap(m,Object.assign(Q(r,filt),{g}));return buckets(r[0],r[1],g).map(k=>{const v=x.get(k);return{k,v:v===undefined?(m.base?0:null):v};});}
 function mBy(m,r,dim,filt){return mMap(m,Object.assign(Q(r,filt),{by:dim}));}
 function rowCount(m,r,filt){const c=m.c;let n=0;const fl=[];for(const d in filt||{})fl.push([c.dim[d],filt[d]]);
@@ -309,18 +383,18 @@ function rowCount(m,r,filt){const c=m.c;let n=0;const fl=[];for(const d in filt|
     for(const[a,v]of fl)if(a[i]!==v)continue rows;if(c.pred&&!c.pred(i))continue;n++;}return n;}
 
 /* ---------------- formats ---------------- */
-const UNIT={money:'Money',count:'Count',pct:'Percentage'};
+const UNIT={money:'Money',count:'Count',pct:'Percentage',num:'Number',days:'Days'};
 function mf(m,v){if(v==null)return'—';
-  return m.unit==='money'?(Math.abs(v)>=1e5?fk(v):Math.abs(v)<100?'$'+v.toFixed(2):fd(v)):m.unit==='pct'?(v*100).toFixed(1)+'%':fm(v);}
+  return m.unit==='money'?(Math.abs(v)>=1e5?fk(v):Math.abs(v)<100?'$'+v.toFixed(2):fd(v)):m.unit==='pct'?(v*100).toFixed(1)+'%':m.unit==='num'?v.toFixed(2):m.unit==='days'?v.toFixed(1)+' days':fm(v);}
 function mDelta(m,now,was){if(now==null||was==null)return null;
   let t,d=now-was;if(m.unit==='pct')t=(d>=0?'+':'')+(d*100).toFixed(1)+' pts';else if(!was)return null;else t=pc(d/Math.abs(was)*100);
   const good=!m.better||Math.abs(d)<1e-12?'flat':(d>0)===(m.better==='higher')?'up':'dn';
   return{t,cls:good};}
 const deltaEl=x=>x?$('span',{class:'dl '+x.cls,text:x.t}):$('span',{class:'flat',text:'—'});
 const SEM={flow:'Flow: adds up over time',stock:'Level: read at the end of the period',mixed:'A flow divided by a level'};
-const aggText=m=>!m.base?'Recalculated from its inputs for every period and slice. Never averaged.':m.sem==='stock'?'Over time: the last value. Across slices: a sum.':
+const aggText=m=>!m.base?'Recalculated from its inputs for every period and slice. Never averaged.':m.sql!=null?'Whatever the query returns for each period. Never added up or averaged afterwards.':m.sem==='stock'?'Over time: the last value. Across slices: a sum.':
   /^count_distinct/.test(m.expr)?'Different values are merged, then counted. Never added up.':'A sum, over time and across slices.';
-const aggShort=m=>!m.base?'recalculated':m.sem==='stock'?'last value':/^count_distinct/.test(m.expr)?'merged count':'sum';
+const aggShort=m=>!m.base?'recalculated':m.sql!=null?'as the query returns it':m.sem==='stock'?'last value':/^count_distinct/.test(m.expr)?'merged count':'sum';
 const topicOf=m=>MCFG.topics.find(t=>t[0]===m.topic)||['','Other',''];
 
 /* ---------------- preparation: runs inside prepOps, once the models and datasets are indexed ---------------- */
@@ -337,11 +411,15 @@ function prepMeasures(){calInit();MX.bind=protoBind();
   MX.list=MCFG.measures.map(c=>Object.assign({},c,{kind:'measure',route:'measure-'+slug(c.id),star:!!c.star,cfg:cfg(c),issues:[]}));
   MX.by={};MX.list.forEach(m=>MX.by[m.id]=m);
   MX.list.forEach(m=>resolve(m,MX.by,[]));
-  MX.dash=MCFG.dashboards.map(d=>({id:d.id,name:V[d.id].t,measures:d.measures.map(i=>MX.by[i]).filter(Boolean)}));
+  // a dashboard declares what it shows through its tiles; the overview shows the tiles of every part
+  const page={};STATIONS.forEach(s=>page[s.id]=s.page);
+  MX.dash=ORDER.map(id=>{const ids=KPI.filter(k=>id==='overview'?k.ov!==false:page[k.st]===id).map(k=>k.measure);
+    return{id,name:V[id].t,measures:[...new Set([...ids,...(MCFG.alsoOn[id]||[])])].map(i=>MX.by[i]).filter(Boolean)};});
+  MX.list.forEach(m=>{m.tile=KPI.find(k=>k.measure===m.id)||null;});
   MX.list.forEach(m=>{m.usedBy=MX.list.filter(x=>x.inputs.includes(m.id));m.dash=MX.dash.filter(d=>d.measures.includes(m));});
   MX.dims.forEach(d=>d.measures=MX.list.filter(m=>m.dims.includes(d.id)));
   O.models.forEach(m=>m.metrics=MX.list.filter(x=>x.base&&x.source===m.id));
-  O.datasets.forEach(d=>d.metrics=MX.list.filter(x=>x.base&&x.source===d.id));}
+  O.datasets.forEach(d=>d.metrics=MX.list.filter(x=>x.base&&x.objs.includes(d.id)));}
 /* everything a measure stands on, nearest first: the objects it reads, then what those read */
 function mUp(m){const seen=new Map(),q=m.objs.filter(srcObj).map(id=>[id,1]);
   while(q.length){const[id,direct]=q.shift();if(seen.has(id))continue;const o=srcObj(id);if(!o)continue;seen.set(id,{o,direct});
@@ -390,9 +468,11 @@ function pick(label,items,val,on){const s=$('select',{class:'sel','aria-label':l
 const CMPLAB={year:'same period last year',prior:'the period before'};
 /* the calculation as written, with every input a link carrying its own value for the period */
 function calcLine(m,r,filt){const w=$('div',{class:'calc'});
+  if(m.sql!=null){w.append(code('SQL'),$('span',{text:'on'}),...m.objs.map(i=>srcObj(i)?objTag(srcObj(i)):$('span',{class:'tag s',text:i+' (not set up here)'})),$('span',{text:'by'}),code(m.time));return w;}
   if(m.base){w.append(code(m.expr),$('span',{text:'on'}),srcTag(m),$('span',{text:'by'}),code(m.time));return w;}
   m.formula.split(/([A-Za-z_]\w*)/).forEach(t=>{if(!t)return;const x=MX.by[t];
-    if(x)w.append(mTag(x,m.live&&x.live?mf(x,mVal(x,r,filt)):null));
+    if(BUILTIN[t])w.append($('span',{class:'tag s',title:BUILTIN[t],text:t+(m.live?' '+(r[1]-r[0]+1):'')}));
+    else if(x)w.append(mTag(x,m.live&&x.live?mf(x,mVal(x,r,filt)):null));
     else if(/^[A-Za-z_]/.test(t))w.append($('span',{class:'tag s',text:t+' (no such measure)'}));
     else w.append($('span',{class:'opr',text:t.replace(/\//g,'÷').replace(/\*/g,'×').replace(/-/g,'−').trim()}));});
   return w;}
@@ -438,9 +518,10 @@ PAGE.measure={data:1,nav:()=>'measures',
     else head.append($('p',{class:'lead',text:m.desc}),calcLine(m,r1),$('div',{style:'margin-top:10px'},[m.ok?$('div',{class:'callout',text:m.proto}):errBlock(m)]));
     const flow=$('div',{class:'flow',style:'margin:12px 0 0'});
     const cin=$('div',{class:'fcol'},[$('div',{class:'lbl',text:m.base?'Reads':'Calculated from'})]);
-    if(m.base)cin.append(srcTag(m));else{m.inputs.slice(0,5).forEach(i=>cin.append(MX.by[i]?mTag(MX.by[i]):$('span',{class:'tag s',text:i})));
+    if(m.sql!=null)m.objs.forEach(i=>cin.append(srcObj(i)?objTag(srcObj(i)):$('span',{class:'tag s',text:i})));
+    else if(m.base)cin.append(srcTag(m));else{m.inputs.slice(0,5).forEach(i=>cin.append(MX.by[i]?mTag(MX.by[i]):$('span',{class:'tag s',text:i})));
       if(m.inputs.length>5)cin.append(link('and '+(m.inputs.length-5)+' more, under Lineage',()=>setTab(m,'lineage')));}
-    const cm=$('div',{class:'fcol mid'},[$('div',{class:'lbl',text:'Measure'}),$('div',{class:'fbox'},[$('b',{text:m.name}),$('span',{text:m.id}),$('span',{text:m.base?'base':'calculated'})])]);
+    const cm=$('div',{class:'fcol mid'},[$('div',{class:'lbl',text:'Measure'}),$('div',{class:'fbox'},[$('b',{text:m.name}),$('span',{text:m.id}),$('span',{text:m.sql!=null?'SQL':m.base?'base':'calculated'})])]);
     const co=$('div',{class:'fcol'},[$('div',{class:'lbl',text:'Used by'})]);
     const users=[...m.usedBy.map(x=>mTag(x)),...m.dash.map(dashTag)];
     users.slice(0,5).forEach(x=>co.append(x));
@@ -450,12 +531,21 @@ PAGE.measure={data:1,nav:()=>'measures',
     head.append(flow);out.append(head);
     out.append(tabs([['explore','Explore'],['rows','Rows'],['lineage','Lineage',m.up.length],['config','Definition']],tab,k=>setTab(m,k)));
     if((tab==='explore'||tab==='rows')&&!m.live)out.append(card(tab==='explore'?'Explore':'Rows','',note(m.ok?m.proto:'There is nothing to show until the measure can be calculated. The Definition tab lists what is missing.')));
-    else if(tab==='explore')exploreTab(m,out);
+    else if(tab==='explore'){exploreTab(m,out);const a=aboutMeasure(m);if(a)out.append(a);}
     else if(tab==='rows')rowsTab(m,out);
     else if(tab==='lineage')lineageTab(m,out);
     else defTab(m,out);
     return out;}};
 
+/* what the pack says about a measure that has a tile: shipped text, shown as shipped */
+function aboutMeasure(m){const k=m.tile;if(!k)return null;
+  const t=$('div',{class:'teach',style:'max-width:78ch'}),p=(h,x)=>t.append($('p',{},[$('b',{text:h+' '}),x]));
+  p('What it is.',k.what);p('Why it matters.',k.why);p('What moves it.',k.moves);
+  t.append($('p',{},[$('b',{text:'What good looks like. '}),$('span',{class:'kind '+(k.ref.kind==='mixed'?'vendor':k.ref.kind),text:KINDLAB[k.ref.kind]}),k.ref.text]));
+  if(k.note)p('How it is computed here.',k.note);
+  const on=MX.dash.filter(d=>d.measures.includes(m));
+  t.append($('div',{class:'chips',style:'margin-top:8px'},[$('span',{class:'lbl',text:'Reviewed '+k.cad.toLowerCase()+' · watched by '+k.owner+' · shown as “'+k.label+'” on'}),...on.map(dashTag)]));
+  return card('About this measure','The text the pack ships with the tile for this measure. Colours on the dashboards follow this business’s own history, not the published figures.',t);}
 function readingTools(m,st,withSplit){const re=()=>show(m.route),coarse=GI(m.grain)>GI('day'),t=$('div',{class:'tools'});
   t.append(pick('Period',PERIODS.map(([k,l])=>[k,l,coarse&&k[0]==='d'?'finer than this measure goes':null]),st.per,v=>{MS.per=v;MS.grain='';re();}));
   if(withSplit){t.append(pick('Every',GRAINS.map(g=>[g,cap(g),GI(g)<GI(m.grain)?'finer than this measure goes':null]),st.g,v=>{MS.grain=v;re();}),
@@ -515,17 +605,19 @@ function rowsTab(m,out){const st=mState(m);out.append(readingTools(m,st,false));
     out.append(card('Rows behind it','A calculated measure has no rows of its own. It stands on the rows of every base measure under it, read for the same period and filters. Click one to see its rows.',
       listTable({id:'mrows-'+m.id,items:bs,ph:'Search',onRow:b=>openObj(b,{tab:'rows'}),
         cols:[{n:'Base measure',get:b=>b.name,cell:b=>nameCell(b)},{n:'Reads',get:b=>oname(srcObj(b.source)),cell:b=>$('span',{class:srcObj(b.source).kind==='model'?'':'mono',text:oname(srcObj(b.source))})},
-          {n:'Calculation',get:b=>b.expr,cell:b=>code(b.expr)},{n:'Value in the period',get:b=>mVal(b,st.r,st.filt),cell:b=>mf(b,mVal(b,st.r,st.filt)),num:1},
+          {n:'Calculation',get:b=>b.expr||'SQL',cell:b=>code(b.expr||'SQL')},{n:'Value in the period',get:b=>mVal(b,st.r,st.filt),cell:b=>mf(b,mVal(b,st.r,st.filt)),num:1},
           {n:'Lines read',get:b=>rowCount(b,st.r,st.filt),num:1}]})));return;}
   const c=m.c,B=c.B,o=srcObj(m.source),fl=Object.entries(st.filt).map(([d,v])=>[c.dim[d],v]);
   const show_=B.forms?[[m.time,B.day,'day'],...Object.keys(B.dims).map(d=>[MX.dim[d].on[m.source],B.dims[d],MX.dim[d].labels]),['counted',c.val]]:B.show;
-  const hit=[];rows:for(let i=c.n-1;i>=0;i--){const d=c.day[i];if(d<(c.stock?-1e9:st.r[0])||d>st.r[1])continue;if(c.pre&&!c.pre[i])continue;
+  const all=c.stock&&m.sql==null;
+  const hit=[];rows:for(let i=c.n-1;i>=0;i--){const d=c.day[i];if(d<(all?-1e9:st.r[0])||d>st.r[1])continue;if(c.pre&&!c.pre[i])continue;
     for(const[a,v]of fl)if(a[i]!==v)continue rows;if(c.pred&&!c.pred(i))continue;if(B.forms&&!c.val[i])continue;hit.push(i);}
   hit.sort((x,y)=>c.day[y]-c.day[x]);
   const cut=hit.slice(0,300),rows=cut.map(i=>({v:show_.map(([,a,l])=>l==='day'?ymd(a[i]):l?(a[i]<0||l[a[i]]==null?'':l[a[i]]):a[i])}));
-  out.append(card('Rows read',fm(hit.length)+' lines for '+rangeText(st.r)+(c.stock?' and everything before it, since a level counts every change up to the end':'')+(hit.length>300?'. The newest 300 are shown.':'.'),
+  out.append(card('Rows read',fm(hit.length)+' lines for '+rangeText(st.r)+(all?' and everything before it, since a level counts every change up to the end':'')+(hit.length>300?'. The newest 300 are shown.':'.'),
     [dataTable({cols:show_.map(([n,,l])=>({n,t:l==='day'?'date':l?'text':'number'})),rows,foot:fm(hit.length)+' in the period'}),
-     $('p',{class:'base',style:'margin:8px 0 0'},['This prototype holds '+refName(o)+' '+(B.forms?'already counted '+B.counted:B.held||'row by row')+
+     m.sql!=null?$('p',{class:'base',style:'margin:8px 0 0',text:'A SQL measure has no single set of rows behind it: these are the rows its query returns, '+B.held+'. What the query reads is under Lineage.'})
+     :$('p',{class:'base',style:'margin:8px 0 0'},['This prototype holds '+refName(o)+' '+(B.forms?'already counted '+B.counted:B.held||'row by row')+
        '. In the product these are the rows of the '+o.kind+' itself, and each opens onto the raw rows and deliveries behind it. ',link('Open '+refName(o),()=>openObj(o))])]));}
 
 function lineageTab(m,out){const ms=bk('month',CAL.end),r1=[monBack(ms,1),ms-1],lab=fmtMon(r1[0]);
@@ -548,13 +640,18 @@ function lineageTab(m,out){const ms=bk('month',CAL.end),r1=[monBack(ms,1),ms-1],
 
 function declOf(m){const L=[['name','"'+m.name+'"'],['topic',m.topic],['unit',m.unit]];
   if(m.better)L.push(['better_when',m.better]);
+  if(m.sql!=null)return'measure '+m.id+' {\n'+[...L,['reads',m.objs.join(', ')],['time_semantics',m.sem],['minimum_grain',m.grain]].map(([k,v])=>'    '+k.padEnd(16)+v).join('\n')+
+    '\n    sql\n'+m.sql.split('\n').map(l=>'        '+l).join('\n')+'\n}';
   if(m.base)L.push(['from',m.source],['expression',m.expr],['time_field',m.time],['time_semantics',m.sem],['minimum_grain',m.grain],['dimensions',m.dims.join(', ')||'none']);
   else L.push(['formula',m.formula]);
   return'measure '+m.id+' {\n'+L.map(([k,v])=>'    '+k.padEnd(16)+v).join('\n')+'\n}';}
 function defTab(m,out){const o=m.base?srcObj(m.source):null,ins=m.inputs.map(i=>MX.by[i]).filter(Boolean);
   const dims=m.dims.length?$('div',{class:'chips'},m.dims.map(d=>MX.dim[d]?dimTag(MX.dim[d]):$('span',{class:'tag s',text:d}))):'None';
   const tags=l=>$('div',{class:'chips'},l);
-  out.append(card('Definition',m.base?'A base measure: one calculation on the rows of one model or dataset.':'A calculated measure: a formula over other measures. What it behaves as, how fine it goes and what it can be split by are worked out from its inputs.',
+  if(m.sql!=null){out.append(card('Definition','A SQL measure: for what one calculation on one object, or a formula over other measures, cannot say. The query is configuration like any other definition, and is checked against the last build when it is saved.',
+      [$('pre',{class:'cfg',text:m.sql}),$('div',{style:'margin-top:10px'},[kv([['Reads',$('div',{class:'chips'},m.objs.map(i=>srcObj(i)?objTag(srcObj(i)):$('span',{class:'tag s',text:i})))],['Returns','period, value'],
+        ['Behaves as',SEM[m.sem]],['Finest grain',cap(m.grain)],['Combines as',aggText(m)],['Split by','Nothing: the query returns no dimension'],['Unit',UNIT[m.unit]],['Better when',m.better||'Not set']])])]));}
+  else out.append(card('Definition',m.base?'A base measure: one calculation on the rows of one model or dataset.':'A calculated measure: a formula over other measures. What it behaves as, how fine it goes and what it can be split by are worked out from its inputs.',
     kv(m.base?[['Calculation',code(m.expr)],['Reads',srcTag(m)],['Time field',m.time],['Behaves as',SEM[m.sem]],
         ['Finest grain',cap(m.grain)+(o&&o.kind==='dataset'&&o.grain===m.grain&&m.grain!=='day'?': '+o.id+' arrives by the '+o.grain:'')],
         ['Combines as',aggText(m)],['Split by',dims],['Unit',UNIT[m.unit]],['Better when',m.better||'Not set']]
@@ -564,13 +661,13 @@ function defTab(m,out){const o=m.base?srcObj(m.source):null,ins=m.inputs.map(i=>
   const g=$('div',{class:'two'});
   g.append($('div',{},[$('h4',{class:'lbl',text:'What others rely on'}),kv([['Name',m.name],['Unit',UNIT[m.unit]],['Behaves as',m.sem==='stock'?'Level':m.sem==='flow'?'Flow':'Flow over level'],['Finest grain',cap(m.grain)],
       ['Combines as',cap(aggShort(m))],['Split by',m.dims.map(d=>MX.dim[d]?MX.dim[d].name:d).join(', ')||'Nothing']])]),
-    $('div',{},[$('h4',{class:'lbl',text:'What can change freely'}),kv(m.base?[['Reads',m.source],['Calculation',m.expr],['Time field',m.time]]:[['Formula',m.formula]])]));
+    $('div',{},[$('h4',{class:'lbl',text:'What can change freely'}),kv(m.sql!=null?[['Reads',m.objs.join(', ')],['Query','The SQL above']]:m.base?[['Reads',m.source],['Calculation',m.expr],['Time field',m.time]]:[['Formula',m.formula]])]));
   out.append(card('Contract and implementation','Dashboards and other measures rely on the left side. A change there is checked against everything under Lineage, Used by, before it is saved. The right side can change without touching them.',g));
   out.append(cfgCard(m,declOf(m),[act('Edit definition',()=>measureEditor(m))]));}
 
 /* ---------------- manage: edit or add, checked and previewed as you type ---------------- */
 function measureEditor(m){
-  const first=O.models[0],d0=m?{name:m.name,kind:m.base?'base':'calc',source:m.source,expr:m.expr,time:m.time,sem:m.sem,grain:m.grain,dims:new Set(m.dims),formula:m.formula||''}
+  const first=O.models[0],d0=m?{name:m.name,kind:m.sql!=null?'sql':m.base?'base':'calc',sql:m.sql,source:m.source,expr:m.expr,time:m.time,sem:m.sem,grain:m.grain,dims:new Set(m.dims),formula:m.formula||''}
     :{name:'',kind:'base',source:first.id,expr:'count()',time:first.cols.find(c=>/date|_at$|^at$|started|period|seen/.test(c))||first.cols[0],sem:'flow',grain:'day',dims:new Set(),formula:''};
   if(!d0.source){d0.source=first.id;d0.expr='count()';d0.time=first.cols[0];d0.sem='flow';d0.grain='day';}
   const d=d0,form=$('div',{class:'form'}),outEl=$('div',{class:'grid',style:'gap:9px'}),res=$('div',{style:'margin-top:10px'});
@@ -598,8 +695,8 @@ function measureEditor(m){
       const add=$('select',{'aria-label':'Insert a measure'});add.append($('option',{value:'',text:'Insert a measure…'}));
       MX.list.filter(x=>!m||x.id!==m.id).forEach(x=>add.append($('option',{value:x.id,text:x.name})));
       add.addEventListener('change',()=>{if(add.value){f.value=(f.value.trim()+' '+add.value).trim();d.formula=f.value;add.value='';run();f.focus();}});
-      form.append(fld('Formula',f),fld('Measures',add),$('div',{class:'hint',text:'Measure names, numbers, + - * / and brackets.'}));}
-    else{const ta=$('textarea',{style:'min-height:150px'});ta.value='select date_trunc(\'day\', date) as period,\n       sum(revenue) as value\nfrom   invoice_line\ngroup  by 1';
+      form.append(fld('Formula',f),fld('Measures',add),$('div',{class:'hint',text:'Measure names, numbers, + - * / and brackets. The word days is '+BUILTIN.days+'.'}));}
+    else{const ta=$('textarea',{style:'min-height:150px'});ta.value=d.sql||'select date_trunc(\'day\', date) as period,\n       sum(revenue) as value\nfrom   invoice_line\ngroup  by 1';
       form.append(fld('SQL',ta),$('div',{class:'hint',text:'Must return period and value, plus one column for each dimension. It is stored as configuration like any other definition.'}));}}
   function run(){outEl.replaceChildren();res.replaceChildren();
     if(d.kind==='sql'){outEl.append($('div',{class:'callout',text:'SQL is checked by running it against the last build when it is saved: the columns it returns, the grain and the dimensions. This prototype has no database to run it on, so there is no preview.'}));return;}
@@ -673,4 +770,5 @@ PAGE.dimension={data:1,nav:()=>'dimensions',
 
 /* shown under every dashboard: what it declares it shows */
 function dashMeasures(id){const d=MX.dash.find(x=>x.id===id);if(!d||!d.measures.length)return null;
-  return card('Measures on this dashboard','Each opens its definition, its lineage and the rows behind it.',$('div',{class:'chips'},d.measures.map(m=>mTag(m))));}
+  const c=card('Measures on this dashboard','Every number above is read from one of these. Each opens its definition, its lineage and the rows behind it.',$('div',{class:'chips'},d.measures.map(m=>mTag(m))));
+  c.style.marginTop='12px';return c;}

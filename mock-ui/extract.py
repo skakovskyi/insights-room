@@ -95,7 +95,47 @@ job_cust={j["id"]:j["customerId"] for j in jobs}
 inv_of_job={}
 for i in inv: inv_of_job.setdefault(i["job.id"],i["invoiceDate"])
 
-J={k:[] for k in "dtlbcjkrxmvf"}
+# ---------------- the four engines, and the links between visits
+# The operations guide describes the business as four engines sharing one customer
+# base: service/repair, maintenance, replacement, commercial. Commercial is a
+# customer type rather than a job type, so it overrides the job-type engine.
+ctype_of={c["id"]:c["type"] for c in cust}
+def engine_of(jtn, cust_id):
+    if ctype_of.get(cust_id)=="Commercial": return 3
+    if "Maintenance" in jtn: return 1
+    if "Replacement" in jtn or "Install" in jtn or "Repipe" in jtn: return 2
+    return 0
+
+# Visits at the same address, in date order. Two links the source systems do not
+# carry and the machine needs:
+#  - a callback belongs to the job that FAILED, not to the tech who went back.
+#    Crediting it to the returning tech punishes whoever fixes other people's work.
+#  - a replacement estimate that follows a service or maintenance visit within 30
+#    days was most likely set by that visit's tech: a tech-generated lead.
+visits=defaultdict(list)
+for j in jobs:
+    d=pd(j["scheduledDate"])
+    if j["jobStatus"]=="Completed" and d:
+        visits[j["locationId"]].append((d,j["id"],jt_name.get(j["jobTypeId"],"?")))
+for v in visits.values(): v.sort()
+caused_cb=set()
+for j in jobs:
+    if j["id"] not in cb_jobs: continue
+    d=pd(j["scheduledDate"])
+    prior=[x for x in visits.get(j["locationId"],[])
+           if x[1]!=j["id"] and x[2]!="Warranty Callback" and d and 0<(d-x[0]).days<=30]
+    if prior: caused_cb.add(prior[-1][1])
+job_by_id={j["id"]:j for j in jobs}
+set_lead=set(); est_tech_set=set()
+for e in est:
+    j=job_by_id.get(e["jobId"]); d=pd(e["createdOn"])
+    if not j or not d: continue
+    prior=[x for x in visits.get(j["locationId"],[])
+           if x[1]!=j["id"] and 0<=(d-x[0]).days<=30
+           and engine_of(x[2],j["customerId"]) in (0,1) and x[2]!="Warranty Callback"]
+    if prior: set_lead.add(prior[-1][1]); est_tech_set.add(e["id"])
+
+J={k:[] for k in "dtlbcjkrxmvfeqgz"}
 for j in jobs:
     if j["jobStatus"]!="Completed": continue
     d=pd(j["scheduledDate"])
@@ -116,6 +156,10 @@ for j in jobs:
     fd0=first_job.get(j["customerId"])
     iv=pd(inv_of_job.get(j["id"],""))
     J["f"].append(1 if (fd0 and iv and iv==fd0) else 0)
+    J["e"].append(engine_of(jtn,j["customerId"]))
+    J["q"].append(1 if j["id"] in caused_cb else 0)
+    J["g"].append(1 if j["id"] in set_lead else 0)
+    J["z"].append(1 if ctype_of.get(j["customerId"])=="Commercial" else 0)
 
 # ---------------- calls, aggregated daily x channel x outcome
 src_ch={"google_paid":"Google Ads","google_lsa":"Local Services","angi":"Angi",
@@ -169,13 +213,14 @@ for m in sorted(msc,key=lambda x:x["statusChangeAsOf"]):
     M["c"].append(di(co) if co else -1)
 
 # ---------------- estimates (aging)
-E={"d":[],"dec":[],"a":[],"s":[]}
+E={"d":[],"dec":[],"a":[],"s":[],"g":[]}
 SS=["Open","Sold","Dismissed"]
 for e in est:
     d=pd(e["createdOn"])
     if not d: continue
     dd=pd(e["decidedOn"]) if e.get("decidedOn") else None
     E["d"].append(di(d)); E["dec"].append(di(dd) if dd else -1)
+    E["g"].append(1 if e["id"] in est_tech_set else 0)
     E["a"].append(round(f(e["subtotal"]))); E["s"].append(SS.index(e["status.name"]) if e["status.name"] in SS else 0)
 
 # ---------------- oddities
@@ -330,7 +375,8 @@ for g in gl:
 OUTD={
  "span":{"d0":D0.isoformat(),"d1":D1.isoformat(),"days":di(D1)+1},
  "dims":{"trade":TRADE,"line":LINE,"bu":BU,"channel":CH,"jobtype":JT,"tech":TK,
-         "mstatus":ST,"mevent":EV,"estatus":SS},
+         "mstatus":ST,"mevent":EV,"estatus":SS,
+         "engine":["Service & repair","Maintenance","Replacement","Commercial"]},
  "jobs":J,"calls":C,"spend":S,"memb":M,"est":E,"odd":ODD,
  "cohorts":COH,"cash":CASH,"ar":AR,
  "newcust":[{"m":m,"n":n} for m,n in sorted(newc.items())],

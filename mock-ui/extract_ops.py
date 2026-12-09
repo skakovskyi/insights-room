@@ -621,7 +621,38 @@ for j in jobs:
     rows.append(dict(t=pd(j["scheduledDate"]) or date.min, v=[j["id"], j["jobNumber"], j["scheduledDate"][:10], j["jobStatus"], can, rawt,
         trade_of(can), line_of(can), j["businessUnit"], CAMP.get(j["campaignId"], ""), cust_key.get(j["customerId"], ""),
         tech_name.get(a["technicianId"], "") if a else "", bool(j["invoiceId"])], lin=lin, camp=j["campaignId"]))
-C = ["job_id", "job_number", "date", "status", "job_type", "job_type_as_entered", "trade", "line", "unit", "channel", "customer_key", "lead_technician", "invoiced"]
+# Three things the source does not carry and the measures need. Worked out per address, in date order:
+#  - the kind of work: commercial is a customer type, so it overrides the job type
+#  - which visit a warranty callback belongs to: the last one at the address in the 30 days before it
+#  - which visit set a replacement lead: the last service or maintenance visit in the 30 days before an estimate
+ctype = {c["id"]: c["type"] for c in recs("servicetitan.customers")}
+def kind_of(n, cid):
+    if ctype.get(cid) == "Commercial": return "Commercial"
+    if "Maintenance" in n: return "Maintenance"
+    return "Replacement" if any(k in n for k in ("Replacement", "Install", "Repipe")) else "Service & repair"
+visits = defaultdict(list)
+for j in jobs:
+    d = pd(j["scheduledDate"])
+    if j["jobStatus"] == "Completed" and d: visits[j["locationId"]].append((d, j["id"], jt.get(j["jobTypeId"], "?")))
+for v in visits.values(): v.sort()
+caused = set(); set_lead = set(); jraw = {j["id"]: j for j in jobs}
+for j in jobs:
+    if jt.get(j["jobTypeId"]) != "Warranty Callback": continue
+    d = pd(j["scheduledDate"])
+    prior = [x for x in visits.get(j["locationId"], []) if x[1] != j["id"] and x[2] != "Warranty Callback" and d and 0 < (d - x[0]).days <= 30]
+    if prior: caused.add(prior[-1][1])
+for e in recs("servicetitan.estimates"):
+    j = jraw.get(e["jobId"]); d = pd(e["createdOn"])
+    if not j or not d: continue
+    prior = [x for x in visits.get(j["locationId"], []) if x[1] != j["id"] and 0 <= (d - x[0]).days <= 30
+             and kind_of(x[2], j["customerId"]) in ("Service & repair", "Maintenance") and x[2] != "Warranty Callback"]
+    if prior: set_lead.add(prior[-1][1])
+job_kind = {}
+for r in rows:
+    j = jraw[r["v"][0]]; job_kind[j["id"]] = kind_of(jt.get(j["jobTypeId"], "?"), j["customerId"])
+    r["v"] += [job_kind[j["id"]], j["id"] in caused, j["id"] in set_lead]
+C = ["job_id", "job_number", "date", "status", "job_type", "job_type_as_entered", "trade", "line", "unit", "channel", "customer_key", "lead_technician", "invoiced",
+     "work_kind", "caused_callback", "set_replacement_lead"]
 JT_ALIASES = sorted({(r["v"][5], r["v"][4]) for r in rows if r["v"][5] != r["v"][4]})
 mt = mapped((r["v"][5], r["v"][4]) for r in rows); mc = mapped((r["camp"], r["v"][9] or r["camp"]) for r in rows)
 model(id="job", name="Job", grain="One row per job", key=True,
@@ -635,9 +666,16 @@ model(id="job", name="Job", grain="One row per job", key=True,
              step("map", "job_type = lookup(job_types.name, job_type_aliases)", ("distinct values in", mt[0]), ("rewritten by the table", mt[1]),
                   ("passed through", mt[2]), ("rows rewritten", renamed)),
              step("map", "channel = lookup(campaignId, channel_by_campaign)", ("distinct values in", mc[0]), ("mapped", mc[0] - sum(1 for r in rows if not r["v"][9] and 0)),
-                  ("not in the table", len({r["camp"] for r in rows if not r["v"][9]}), [9, "(empty)"]))],
+                  ("not in the table", len({r["camp"] for r in rows if not r["v"][9]}), [9, "(empty)"])),
+             step("map", "work_kind = Commercial by customer type, else by job type",
+                  *[(k, sum(1 for r in rows if r["v"][13] == k), [13, k]) for k in ("Service & repair", "Maintenance", "Replacement", "Commercial")]),
+             step("link", "caused_callback = last visit at the address in the 30 days before a Warranty Callback",
+                  ("callbacks", sum(1 for r in rows if r["v"][4] == "Warranty Callback")), ("visits marked", sum(1 for r in rows if r["v"][14]), [14, "yes"])),
+             step("link", "set_replacement_lead = last service or maintenance visit in the 30 days before an estimate at the address",
+                  ("visits marked", sum(1 for r in rows if r["v"][15]), [15, "yes"]))],
       checks=checks_for(C, rows, [("unique", "job_id", "stop"), ("not_null", "channel", "warn"), ("not_null", "lead_technician", "warn"),
-                                  ("accepted", "trade", ["HVAC", "Plumbing"], "warn")]),
+                                  ("accepted", "trade", ["HVAC", "Plumbing"], "warn"),
+                                  ("accepted", "work_kind", ["Service & repair", "Maintenance", "Replacement", "Commercial"], "warn")]),
       config="""model job {
     from      servicetitan.jobs
     join      servicetitan.job_types on jobTypeId
@@ -647,11 +685,16 @@ model(id="job", name="Job", grain="One row per job", key=True,
     map       trade     = by_keyword(job_type, table: trade_keywords)
     map       line      = "Install" when job_type ~ Replacement|Install|Repipe else "Service"
     map       channel   = lookup(campaignId, table: channel_by_campaign)
+    map       work_kind = "Commercial" when customer.type = Commercial, "Maintenance" when job_type ~ Maintenance,
+                          "Replacement" when job_type ~ Replacement|Install|Repipe, else "Service & repair"
+    link      caused_callback      = last visit at locationId within 30 days before a Warranty Callback
+    link      set_replacement_lead = last Service & repair or Maintenance visit at locationId within 30 days before an estimate
     key       id
     check     unique(job_id)                       on fail stop
     check     not_null(channel)                    on fail warn
     check     not_null(lead_technician)            on fail warn
     check     accepted(trade in HVAC, Plumbing)    on fail warn
+    check     accepted(work_kind in Service & repair, Maintenance, Replacement, Commercial)  on fail warn
 }""")
 for r in rows:
     if not r["v"][9]: r["v"][9] = "Unattributed"
@@ -671,7 +714,18 @@ for it in items:
     rows.append(dict(t=inv_day.get(it["invoiceId"]) or date.min, v=[it["id"], it["invoiceId"], iv["job.id"] if iv and j else "", (iv or {}).get("invoiceDate", "")[:10],
         s, it["description"], num(it["quantity"]), num(it["total"]), num(it["totalCost"]), tech_name.get(it["technicianId"], ""),
         can, trade_of(can) if can else "", ln, CAMP.get(j["campaignId"], "Unattributed") if j else "", fl(it["total"]) < 0], lin=lin))
-C = ["line_id", "invoice_id", "job_id", "date", "sku", "description", "quantity", "revenue", "cost", "technician", "job_type", "trade", "line", "channel", "is_refund"]
+first_day = {}
+for i in inv:
+    d = pd(i["invoiceDate"]); c = i["customer.id"]
+    if d and fl(i["subTotal"]) > 0 and (c not in first_day or d < first_day[c]): first_day[c] = d
+inv_of_job = {}
+for i in inv: inv_of_job.setdefault(i["job.id"], pd(i["invoiceDate"]))
+for r in rows:
+    j = job_by_id.get(r["v"][2]) if r["v"][2] else None
+    fdy = first_day.get(j["customerId"]) if j else None
+    r["v"] += [job_kind.get(j["id"], "") if j else "", bool(j and fdy and inv_of_job.get(j["id"]) == fdy)]
+C = ["line_id", "invoice_id", "job_id", "date", "sku", "description", "quantity", "revenue", "cost", "technician", "job_type", "trade", "line", "channel", "is_refund",
+     "work_kind", "first_job"]
 model(id="invoice_line", name="Invoice line", grain="One row per invoice line", key=True,
       desc="Each line billed, with its price and cost, carrying the job, technician, trade, line and channel it belongs to. Revenue and margin are measured here.",
       inputs=["servicetitan.invoice_items", "servicetitan.invoices", "job", "technician"], cols=C, rows=rows,
@@ -679,7 +733,9 @@ model(id="invoice_line", name="Invoice line", grain="One row per invoice line", 
              step("join", "servicetitan.invoices on invoiceId", ("matched", sum(1 for r in rows if r["v"][3])), ("no match", sum(1 for r in rows if not r["v"][3]))),
              step("join", "job on invoices.job.id", ("matched", sum(1 for r in rows if r["v"][2])), ("no match", sum(1 for r in rows if not r["v"][2]), [2, "(empty)"])),
              step("join", "technician on technicianId", ("matched", sum(1 for r in rows if r["v"][9])), ("no match", sum(1 for r in rows if not r["v"][9]), [9, "(empty)"])),
-             step("map", "is_refund = total < 0", ("true", sum(1 for r in rows if r["v"][14]), [14, "yes"]), ("false", sum(1 for r in rows if not r["v"][14])))],
+             step("map", "is_refund = total < 0", ("true", sum(1 for r in rows if r["v"][14]), [14, "yes"]), ("false", sum(1 for r in rows if not r["v"][14]))),
+             step("map", "first_job = the job's invoice is the customer's first with an amount", ("true", sum(1 for r in rows if r["v"][16]), [16, "yes"]),
+                  ("false", sum(1 for r in rows if not r["v"][16])))],
       checks=checks_for(C, rows, [("unique", "line_id", "stop"), ("not_null", "job_id", "warn"), ("not_null", "technician", "warn"), ("not_null", "cost", "warn")]),
       config="""model invoice_line {
     from      servicetitan.invoice_items
@@ -689,6 +745,8 @@ model(id="invoice_line", name="Invoice line", grain="One row per invoice line", 
     map       date      = invoices.invoiceDate
     map       line      = "Membership" when sku ~ ^MEM, "Install" when sku[1] = I, else "Service"
     map       is_refund = total < 0
+    map       work_kind = job.work_kind
+    map       first_job = invoices.invoiceDate = min(invoiceDate) of the customer's invoices with subTotal > 0
     key       id
     check     unique(line_id)                      on fail stop
     check     not_null(job_id)                     on fail warn
