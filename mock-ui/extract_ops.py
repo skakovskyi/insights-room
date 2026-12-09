@@ -547,7 +547,6 @@ model(id="customer", name="Customer", grain="One row per household", key=False,
              step("collapse", "key lower(name), lower(address.street) · first by createdOn",
                   ("keys out", len(rows)), ("keys holding more than one row", len(merged), [7, ">1"]), ("rows folded into another", len(cust) - len(rows)))],
       checks=checks_for(C, rows, [("unique", "customer_key", "stop"), ("not_null", "zip", "warn"), ("accepted", "type", ["Residential", "Commercial"], "warn")]),
-      metrics=["New customers", "New vs returning customers", "Repeat customer share of revenue", "Acquisition cost"],
       config="""model customer {
     from      servicetitan.customers
     join      servicetitan.customer_contacts on customerId   # phones only
@@ -595,7 +594,6 @@ model(id="technician", name="Technician", grain="One row per field technician", 
                   ("unmatched here", sum(1 for r in rows if r["v"][5] == "unmatched"), [5, "unmatched"]),
                   ("unmatched on the other side", len(only), dict(keys=only, of="quickbooks.payroll · Employee")))],
       checks=checks_for(C, rows, [("unique", "technician_key", "stop"), ("not_null", "payroll_name", "warn")]),
-      metrics=["Revenue per technician", "Average ticket by tenure", "Callback rate", "Technician name reconciliation failures"],
       config="""model technician {
     from      servicetitan.technicians
     match     quickbooks.payroll (collapse last by Pay Period End)
@@ -640,7 +638,6 @@ model(id="job", name="Job", grain="One row per job", key=True,
                   ("not in the table", len({r["camp"] for r in rows if not r["v"][9]}), [9, "(empty)"]))],
       checks=checks_for(C, rows, [("unique", "job_id", "stop"), ("not_null", "channel", "warn"), ("not_null", "lead_technician", "warn"),
                                   ("accepted", "trade", ["HVAC", "Plumbing"], "warn")]),
-      metrics=["Completed jobs", "Callback / warranty rate", "Cost per booked job", "Unattributed job share", "Scheduling lag"],
       config="""model job {
     from      servicetitan.jobs
     join      servicetitan.job_types on jobTypeId
@@ -684,7 +681,6 @@ model(id="invoice_line", name="Invoice line", grain="One row per invoice line", 
              step("join", "technician on technicianId", ("matched", sum(1 for r in rows if r["v"][9])), ("no match", sum(1 for r in rows if not r["v"][9]), [9, "(empty)"])),
              step("map", "is_refund = total < 0", ("true", sum(1 for r in rows if r["v"][14]), [14, "yes"]), ("false", sum(1 for r in rows if not r["v"][14])))],
       checks=checks_for(C, rows, [("unique", "line_id", "stop"), ("not_null", "job_id", "warn"), ("not_null", "technician", "warn"), ("not_null", "cost", "warn")]),
-      metrics=["Revenue", "Average ticket", "Gross margin", "Revenue per technician", "Agreements sold"],
       config="""model invoice_line {
     from      servicetitan.invoice_items
     join      servicetitan.invoices on invoiceId
@@ -741,7 +737,6 @@ model(id="call", name="Call", grain="One row per inbound call", key=False,
                   ("matched", mstat["matched"], [11, "matched"]), ("unmatched", mstat["no job in window"], [11, "no job in window"]),
                   ("not attempted (no customer)", mstat["no customer"]))],
       checks=checks_for(C, rows, [("unique", "call_id", "stop"), ("not_null", "channel", "warn"), ("accepted", "answer_status", ["answered", "missed", "voicemail"], "warn")]),
-      metrics=["Booked-call rate", "Calls with no matching job", "Unattributed share", "Missed calls"],
       config="""model call {
     from      callrail.calls
     map       channel = lookup(source, table: channel_by_source)
@@ -789,7 +784,6 @@ model(id="lead", name="Lead", grain="One row per lead", key=True,
              step("union", "angi.leads · cost = cost", ("rows read", br["angi"])),
              step("key", "source + ':' + id", ("rows out", len(rows)))],
       checks=checks_for(C, rows, [("unique", "lead_key", "stop"), ("not_null", "channel", "warn"), ("not_null", "contacted", "warn")]),
-      metrics=["Leads by channel", "Cost per lead", "Purchased leads never contacted", "Booked-call rate"],
       config="""model lead {
     union
       callrail.calls             where first_call          kind "Phone call"
@@ -833,7 +827,6 @@ model(id="spend_item", name="Spend item", grain="One row per amount paid", key=T
              step("map", "channel = lookup(Channel, offline_channel_aliases)", ("distinct values in", mo[0]), ("rewritten by the table", mo[1]), ("passed through", mo[2])),
              step("key", "source + ':' + key", ("rows out", len(rows)))],
       checks=checks_for(C, rows, [("unique", "spend_key", "stop"), ("not_null", "spend", "warn"), ("accepted", "grain", ["day", "month"], "stop")]),
-      metrics=["Marketing spend", "Cost per lead", "Cost per booked job", "Acquisition cost", "Marketing % of revenue"],
       config="""model spend_item {
     union
       google_ads.campaign_daily  spend = cost_micros / 1e6      grain day
@@ -869,7 +862,6 @@ model(id="membership", name="Membership", grain="One row per agreement", key=Fal
              step("join", "customer on customerId in source_ids", ("matched", sum(1 for r in rows if r["v"][1])), ("no match", sum(1 for r in rows if not r["v"][1]), [1, "(empty)"]))],
       checks=checks_for(C, rows, [("unique", "membership_key", "stop"), ("not_null", "customer_key", "warn"),
                                   ("accepted", "status", ["Active", "Suspended", "Expired", "Canceled", "Deleted"], "stop")]),
-      metrics=["Active memberships", "Member months", "Renewal rate by cohort", "Cancellation rate"],
       config="""model membership {
     from      servicetitan.membership_status_changes
     key       membershipId
@@ -899,7 +891,6 @@ model(id="ledger_entry", name="Ledger entry", grain="One row per journal line", 
                   ("mapped", len({r["v"][2][:1] for r in rows if r["v"][4]})), ("not in the table", len({r["v"][2][:1] for r in rows if not r["v"][4]}), [4, "(empty)"])),
              step("map", "job_number = extract(Memo/Description, 'Job (\\d+)')", ("found", sum(1 for r in rows if r["v"][7])), ("not found", sum(1 for r in rows if not r["v"][7]), [7, "(empty)"]))],
       checks=checks_for(C, rows, [("unique", "entry_key", "stop"), ("not_null", "section", "warn"), ("not_null", "amount", "stop")]),
-      metrics=["QuickBooks revenue", "ServiceTitan vs QuickBooks variance", "Net margin", "Deferred membership revenue"],
       config="""model ledger_entry {
     from      quickbooks.gl_transactions
     map       account_no, account = split(Account, " ", 1)
@@ -1067,7 +1058,7 @@ out = dict(
            for s in sorted(slots, key=lambda s: s["due"])],
     datasets=datasets,
     models=[dict(id=m["id"], name=m["name"], grain=m["grain"], desc=m["desc"], inputs=m["inputs"], star=m["key"], cfg=cfg(m["id"]),
-                 cols=m["cols"], rows=m["rows"], total=m["total"], steps=m["steps"], checks=m["checks"], metrics=m["metrics"],
+                 cols=m["cols"], rows=m["rows"], total=m["total"], steps=m["steps"], checks=m["checks"],
                  config=m["config"], built=m["built"]) for m in MODELS],
 )
 OUT.write_text(json.dumps(out, separators=(",", ":"), default=str))

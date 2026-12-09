@@ -51,16 +51,17 @@ function stChip(o){if(o.kind==='source')return chip(o.status);
   if(!i)return chipX('g','●','No issues');
   return chipX(i.c,GLYPH[i.c],i.t+(o.issues.length>1?' +'+(o.issues.length-1):''));}
 const oname=o=>o.name||o.id;
-const KIND={source:'Source',dataset:'Dataset',model:'Model',table:'Lookup table'};
+const KIND={measure:'Measure',dimension:'Dimension',model:'Model',dataset:'Dataset',source:'Source',table:'Lookup table'};
 
 /* ---------------- lookups, lineage and status: all computed, nothing listed by hand ---------------- */
 function down(id){const seen=[],q=[id];
   while(q.length)(OX.readers[q.shift()]||[]).forEach(m=>{if(!seen.includes(m)){seen.push(m);q.push(m);}});return seen;}
-function impact(ids){const ms=new Set(),own=new Set(ids.filter(i=>OX.model[i]));
+function impact(ids){const ms=new Set();
   ids.forEach(id=>down(id).forEach(x=>ms.add(x)));
-  const me=new Set();[...own,...ms].forEach(m=>OX.model[m].metrics.forEach(x=>me.add(x)));
-  return{models:[...ms].filter(m=>!own.has(m)),measures:[...me]};}
+  const on=new Set([...ids,...ms]);      // a measure is reached when anything it stands on is: its own source, or a source of one of its inputs
+  return{models:[...ms].filter(m=>!ids.includes(m)),measures:MX.list.filter(m=>m.objs.some(o=>on.has(o)))};}
 const feeds=im=>im.measures.length?'feeds '+plural(im.measures.length,'measure')+(im.models.length?' through '+plural(im.models.length,'model'):''):'nothing downstream';
+const rankOf=o=>(o.issues[0]?{c:0,w:1,n:2}[o.issues[0].c]:3)*2+(o.star?0:1);
 function prepOps(){
   OX.src={};O.sources.forEach(s=>{OX.src[s.id]=s;s.kind='source';s.route='source-'+slug(s.id);});
   OX.run={};OX.dlv={};
@@ -74,6 +75,7 @@ function prepOps(){
   OX.all=[...O.sources,...O.datasets,...O.models,...O.tables];
   OX.route={};OX.all.forEach(o=>OX.route[o.route]=o);
   OX.readers={};O.models.forEach(m=>m.inputs.forEach(i=>(OX.readers[i]=OX.readers[i]||[]).push(m.id)));
+  prepMeasures();      // definitions are read and checked here, so lineage below can reach them
   // which shipped model rows are built from a given raw row
   OX.used=new Map();
   O.models.forEach(m=>m.rows.forEach((r,ri)=>r.lin.forEach(([d,k])=>{
@@ -106,8 +108,8 @@ function prepOps(){
     const up=m.inputs.filter(i=>OX.ds[i]?OX.ds[i].issues.length:OX.model[i].checks.some(c=>c.fail)).length;
     if(up)m.issues.push({c:'n',t:plural(up,'input')+' with open issues'});});
   O.tables.forEach(t=>{const im=impact(t.used);t.im={models:[...new Set([...t.used,...im.models])],measures:im.measures};});
-  const rk=o=>(o.issues[0]?{c:0,w:1,n:2}[o.issues[0].c]:3)*2+(o.star?0:1);
-  [...O.datasets,...O.models].forEach(o=>o.rank=rk(o));
+  [...O.datasets,...O.models].forEach(o=>o.rank=rankOf(o));
+  prepMeasureState();
   OX.findings=findings();
   // saving a file: the platform's capability when the page is published, a plain download when opened from disk
   OX.saver=window.claude&&window.claude.use?window.claude.use('downloads').catch(()=>null):Promise.resolve('local');
@@ -135,6 +137,9 @@ function findings(){const out=[],wk=7*864e5,now=pt(O.now);
     if(r.drift)push('n','Δ','Shape changed',s.name+': '+r.drift,[fAt(r.at)],()=>runDrawer(r.id),s.im);
     if(r.state==='duplicate')push('n','⧉','Nothing new',(r.file||s.name)+': '+fm(r.read)+' rows read, none new',
       ['received '+rel(r.at),'from '+r.by,O.how[r.how]],()=>runDrawer(r.id));});
+  MX.list.filter(m=>!m.ok).forEach(m=>{const used=m.down.length+m.dash.length;
+    push(used?'c':'n','∅','Measure cannot be calculated',m.name+': '+m.errs[0].text,
+      [m.errs.length>1?plural(m.errs.length-1,'more reason'):null,m.cfg.pack?'from pack '+m.cfg.pack:'local',used?'used by '+plural(m.down.length,'measure')+' and '+plural(m.dash.length,'dashboard'):'not on a dashboard'],()=>openObj(m,{tab:'config'}));});
   const rank={c:0,w:1,n:2};return out.sort((a,b)=>rank[a.c]-rank[b.c]||b.n-a.n);}
 
 /* ---------------- routes, rail, bar ---------------- */
@@ -153,20 +158,23 @@ function dataRail(el){el.replaceChildren();
     [$('span',{class:'nl',text:t}),dot?$('i',{class:'ndot '+dot,'aria-label':'has open issues'}):null,n!=null?$('span',{class:'ncnt',text:String(n)}):null]);
     b.addEventListener('click',()=>show(k));el.append(b);};
   const worst=OX.findings[0];
+  grp('Dashboards');
+  ORDER.forEach(k=>nav(k,V[k].t));
   grp('Monitor');
-  nav('data','Status',null,worst&&worst.c!=='n'?worst.c:null);nav('expected','Expected');nav('received','Received');
+  nav('data','Data status',null,worst&&worst.c!=='n'?worst.c:null);nav('expected','Expected');nav('received','Received');
   grp('Catalog');
-  nav('sources','Sources',O.sources.length);nav('datasets','Datasets',O.datasets.length);
-  nav('models','Models',O.models.length);nav('tables','Lookup tables',O.tables.length);nav('changes','Configuration');
-  const key=[...O.models,...O.datasets].filter(o=>o.star);
+  nav('measures','Measures',MX.list.length);nav('dimensions','Dimensions',MX.dims.length);nav('models','Models',O.models.length);
+  nav('datasets','Datasets',O.datasets.length);nav('sources','Sources',O.sources.length);nav('tables','Lookup tables',O.tables.length);nav('changes','Configuration');
+  const key=[...MX.list,...O.models,...O.datasets].filter(o=>o.star);
   if(key.length){grp('Key objects');
-    key.slice(0,12).forEach(o=>nav(o.route,oname(o),null,o.issues[0]&&o.issues[0].c!=='n'?o.issues[0].c:null,'obj'+(o.kind==='dataset'?' mono':'')));}}
+    key.slice(0,16).forEach(o=>nav(o.route,oname(o),null,o.issues[0]&&o.issues[0].c!=='n'?o.issues[0].c:null,'obj'+(o.kind==='dataset'?' mono':'')));}
+  const cur=el.querySelector('[data-k="'+S.view+'"]');if(cur)cur.setAttribute('aria-current','true');}
 function setScope(s){OS.scope=s;document.body.dataset.scope=s;
   document.querySelectorAll('#scope button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.s===s)));}
 function dataBar(){const el=document.getElementById('dctl');
   const label=o=>oname(o);
   const dl=$('datalist',{id:'jumpl'});OX.all.forEach(o=>dl.append($('option',{value:label(o),label:KIND[o.kind]})));
-  const inp=$('input',{class:'inp jump',type:'search',list:'jumpl',id:'jump',placeholder:'Jump to a source, dataset, model or table','aria-label':'Jump to an object'});
+  const inp=$('input',{class:'inp jump',type:'search',list:'jumpl',id:'jump',placeholder:'Jump to a measure, model, dataset or source','aria-label':'Jump to an object'});
   const jump=loose=>{const v=inp.value.trim().toLowerCase();if(!v)return;
     let o=OX.all.find(x=>label(x).toLowerCase()===v);
     if(!o&&loose){const c=OX.all.filter(x=>label(x).toLowerCase().includes(v));if(c.length)o=c[0];}
@@ -198,7 +206,7 @@ const byId=id=>OX.ds[id]||OX.model[id]||OX.table[id];
 function impactBlock(im){if(!im.models.length&&!im.measures.length)return note('Nothing reads this yet.');
   const w=$('div',{class:'grid',style:'gap:7px'});
   if(im.models.length)w.append($('div',{class:'chips'},[$('span',{class:'lbl',text:'Models'}),...im.models.map(m=>objTag(OX.model[m]))]));
-  if(im.measures.length)w.append($('div',{class:'chips'},[$('span',{class:'lbl',text:'Measures'}),...im.measures.map(x=>$('span',{class:'tag s',text:x}))]));
+  if(im.measures.length)w.append($('div',{class:'chips'},[$('span',{class:'lbl',text:'Measures'}),...im.measures.map(x=>mTag(x))]));
   return w;}
 function pageHead({crumb,kind,title,mono,o,sub,acts=[]}){const h=$('div',{class:'ph'});
   if(crumb)h.append($('div',{class:'crumb'},[link(crumb[0],()=>show(crumb[1])),$('span',{text:'/'}),$('span',{text:kind})]));
@@ -207,8 +215,7 @@ function pageHead({crumb,kind,title,mono,o,sub,acts=[]}){const h=$('div',{class:
     o?stChip(o):null,sub?$('span',{class:'vsub',text:sub}):null,
     acts.filter(Boolean).length?$('div',{class:'acts'},acts.filter(Boolean)):null]));
   return h;}
-const starAct=o=>act(o.star?'Unmark as key':'Mark as key',()=>{o.star=!o.star;
-  [...O.datasets,...O.models].forEach(x=>x.rank=(x.issues[0]?{c:0,w:1,n:2}[x.issues[0].c]:3)*2+(x.star?0:1));
+const starAct=o=>act(o.star?'Unmark as key':'Mark as key',()=>{o.star=!o.star;o.rank=rankOf(o);
   dataRail(rail);show(o.route);});
 function cfgCard(o,decl,acts=[]){const c=o.cfg,body=[];
   if(decl)body.push($('pre',{class:'cfg',text:decl}));
@@ -436,7 +443,7 @@ function modelRowDrawer(m,ri){const r=m.rows[ri];
       $('span',{text:d.key+' = '+k+' · '+mm[0]+' · received '+fDate(run.at)+' by '+O.how[run.how].toLowerCase()})]));});
   body.push(sec('Built from these raw rows',l.children.length?l:note('Its raw rows are outside the slice loaded in this prototype.'),
     $('p',{class:'base',style:'margin:6px 0 0',text:'Every model row records the rows it came from, and every raw row records its delivery.'})));
-  const c=$('div',{class:'chips'});m.metrics.forEach(x=>c.append($('span',{class:'tag s',text:x})));
+  const c=$('div',{class:'chips'});m.im.measures.forEach(x=>c.append(mTag(x)));
   body.push(sec('Measures that read this model',c));
   drawer(body);}
 
@@ -690,7 +697,7 @@ V.data={t:'Status',data:1,sub:asOf,build(){
     if(fl.length>shown)hl.append($('button',{class:'btn',type:'button',text:'Show all '+fl.length,onclick:()=>{shown=fl.length;draw();}}));
     if(!fl.length)hl.append(note('Nothing is open. Every expected arrival came, no row is held, and every declared check passes.'));};
   draw();
-  out.append(card('Open findings · '+fl.length,'Overdue arrivals, held rows and failing checks, as the importer and the model builds reported them. Ordered by severity, then by how many measures sit downstream.',hl));
+  out.append(card('Open findings · '+fl.length,'Overdue arrivals, held rows, failing checks and measures that cannot be calculated, as the importer, the model builds and the definition check reported them. Ordered by severity, then by how many measures sit downstream.',hl));
   const key=[...O.models,...O.datasets].filter(o=>o.star);
   if(key.length){const g=$('div',{class:'ko'});
     key.forEach(o=>g.append($('button',{class:'kob',type:'button',onclick:()=>openObj(o)},[
@@ -837,12 +844,12 @@ V.changes={t:'Configuration',data:1,head:listHead('Configuration',()=>'pack '+O.
   const out=$('div',{class:'grid'}),objs=OX.all;
   const ch=objs.flatMap(o=>o.cfg.changes.map(c=>({o,c}))).sort((a,b)=>b.c.at.localeCompare(a.c.at));
   const by=k=>objs.filter(o=>o.kind===k),loc=l=>l.filter(o=>o.cfg.changes.length||!o.cfg.pack).length;
-  out.append(card('Where the configuration comes from','A pack supplies sources, datasets, models and tables for a kind of business. Anything changed here is kept as a local change on top of it.',
-    facts([['Pack',O.pack],...['source','dataset','model','table'].map(k=>[KIND[k]+'s',by(k).length+' · '+loc(by(k))+' changed or local'])])));
+  out.append(card('Where the configuration comes from','A pack supplies measures, dimensions, models, datasets, sources and tables for a kind of business. Anything changed here is kept as a local change on top of it.',
+    facts([['Pack',O.pack],...Object.keys(KIND).map(k=>[KIND[k]+'s',by(k).length+' · '+loc(by(k))+' changed or local'])])));
   out.append(card('Change log','Every local change, newest first. Click one to open the object.',listTable({id:'changes',items:ch,ph:'Search changes',onRow:x=>openObj(x.o,{tab:'config'}),
     filters:[{id:'kind',opts:[['','Any kind of object'],...Object.entries(KIND)],test:(x,v)=>x.o.kind===v},
       {id:'by',opts:[['','Anyone'],...[...new Set(ch.map(x=>x.c.by))].map(b=>[b,b])],test:(x,v)=>x.c.by===v}],
-    cols:[{n:'When',get:x=>x.c.at,cell:x=>fAt(x.c.at)+', '+x.c.at.slice(0,4)},{n:'Object',get:x=>oname(x.o),cell:x=>nameCell(x.o,x.o.kind!=='source'&&x.o.kind!=='model')},
+    cols:[{n:'When',get:x=>x.c.at,cell:x=>fAt(x.c.at)+', '+x.c.at.slice(0,4)},{n:'Object',get:x=>oname(x.o),cell:x=>nameCell(x.o,x.o.kind==='dataset'||x.o.kind==='table')},
       {n:'Kind',get:x=>KIND[x.o.kind]},{n:'What changed',get:x=>x.c.what,wrap:1},{n:'Who',get:x=>x.c.by}]})));
   return out;}};
 
@@ -905,7 +912,7 @@ PAGE.dataset={data:1,nav:()=>'datasets',
       facts([['Rows',fm(d.total)],['Covers',span(d.lo,d.hi)],['Deliveries',fm(d.dl.length)],['Last delivery',d.last?fAt(d.last.run.at):'—'],
         ['Held rows',String(d.rejected.length)],['Feeds',d.im.models.length?plural(d.im.models.length,'model')+' · '+plural(d.im.measures.length,'measure'):'nothing yet']])]));
     out.append(tabs([['rows','Rows',d.total],['contract','Contract and checks',d.checks.length],['held','Held rows',d.rejected.length],['deliveries','Deliveries',d.dl.length],
-      ['used','Used by',d.im.models.length],['config','Configuration']],tab,k=>setTab(d,k)));
+      ['used','Used by',d.im.models.length+d.metrics.length],['config','Configuration']],tab,k=>setTab(d,k)));
     if(tab==='rows'){
       let rows=d.rows.map((v,j)=>({v,j,m:d.meta[j]}));
       if(dlv)rows=rows.filter(r=>r.m[0]===dlv);
@@ -952,12 +959,13 @@ PAGE.dataset={data:1,nav:()=>'datasets',
       out.append(card('Deliveries into this dataset',plural(d.dl.length,'delivery')+'. Each keeps its original: the file or the response as it arrived. Click a line for the arrival it was part of.',[tw,more]));
     }else if(tab==='used'){
       const direct=(OX.readers[d.id]||[]).map(m=>OX.model[m]);
-      if(!direct.length)out.append(card('Used by','',note('No model reads this dataset yet. Its rows are kept and can be browsed, and nothing is calculated from them.')));
-      else{
-        out.append(card('Read directly by','Models whose definition names this dataset, with the step that reads it.',listTable({id:'used-'+d.id,items:direct,ph:'Search these models',onRow:openObj,
+      if(!direct.length&&!d.metrics.length)out.append(card('Used by','',note('No model or measure reads this dataset yet. Its rows are kept and can be browsed, and nothing is calculated from them.')));
+      if(d.metrics.length)out.append(card('Measured directly','Measures whose definition reads this dataset, without a model in between.',listTable({id:'usedm-'+d.id,items:d.metrics,ph:'Search these measures',onRow:openObj,
+        cols:[{n:'Measure',get:m=>m.name,cell:m=>nameCell(m)},{n:'State',get:m=>m.rank,cell:stChip},{n:'Calculation',get:m=>m.expr,cell:m=>code(m.expr)},{n:'Time field',get:m=>m.time}]})));
+      if(direct.length)out.append(card('Read directly by','Models whose definition names this dataset, with the step that reads it.',listTable({id:'used-'+d.id,items:direct,ph:'Search these models',onRow:openObj,
           cols:[{n:'Model',get:m=>m.name,cell:m=>nameCell(m)},{n:'Step',get:m=>{const s=m.steps.find(x=>x.text.includes(d.id));return s?s.op+' '+s.text:'';},wrap:1},
             {n:'Rows',get:m=>m.total,num:1},{n:'Last built',get:m=>m.built,cell:m=>fAt(m.built),num:1},{n:'State',get:m=>m.rank,cell:stChip}]})));
-        out.append(card('Everything downstream','Followed through the model definitions: models that read those models, and every measure that stands on any of them.',impactBlock(d.im)));}
+      if(direct.length||d.metrics.length)out.append(card('Everything downstream','Followed through the definitions: models that read those models, and every measure that stands on any of them.',impactBlock(d.im)));
     }else{
       const decl=`dataset ${d.id} {\n    origin        delivered\n    source        ${s.name}\n    time_binding  ${d.bind}\n    time_field    ${d.tf}\n    time_grain    ${d.grain}\n    key           ${d.key}\n`+
         d.cols.map(c=>`    column        ${c.n.padEnd(Math.max(...d.cols.map(x=>x.n.length)))}  ${c.t}${c.req?'  required':''}${c.accept?'  in('+c.accept.join(', ')+')':''}`).join('\n')+'\n'+
@@ -975,7 +983,7 @@ PAGE.model={data:1,nav:()=>'models',
     m.inputs.forEach(i=>cin.append(objTag(byId(i))));
     const cm=$('div',{class:'fcol mid'},[$('div',{class:'lbl',text:'Builds'}),$('div',{class:'fbox'},[$('b',{text:m.name}),$('span',{text:fm(m.total)+' rows'}),$('span',{text:'built '+fAt(m.built)})])]);
     const co=$('div',{class:'fcol'},[$('div',{class:'lbl',text:'Measured on it'})]);
-    m.metrics.forEach(x=>co.append($('span',{class:'tag s',text:x})));
+    m.metrics.forEach(x=>co.append(mTag(x)));if(!m.metrics.length)co.append($('span',{class:'base',text:'No measure reads it directly'}));
     flow.append(cin,$('div',{class:'arr','aria-hidden':'true',text:'→'}),cm,$('div',{class:'arr','aria-hidden':'true',text:'→'}),co);
     head.append(flow);out.append(head);
     out.append(tabs([['rows','Rows',m.total],['build','Build',m.steps.length],['lineage','Lineage'],['config','Configuration']],tab,k=>setTab(m,k)));

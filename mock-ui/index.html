@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <meta charset="utf-8">
 <title>Ridgeline Insights and Data</title>
-<meta name="claude:search" content="Working prototype of an analytics product for a home services business, built on a three-year mock dataset. The Insights side shows revenue, demand, technicians, cash and customers with drill-down. The Data side shows which data is expected and when, what arrived or was missed, the raw rows as delivered with the original file or API response behind them, and the clean models that measures are calculated on, each with its own page, search and filters.">
+<meta name="claude:search" content="Working prototype of an analytics product for a home services business, built on a three-year mock dataset, as one application with one menu. Dashboards for revenue, demand, technicians, cash and customers. A catalog of measures with a page per measure: its value, formula, splits by dimension, lineage, the rows behind it and an editor that validates and previews a change. Models, datasets and sources underneath, with what is expected and what arrived, raw rows, the original files, and a review or manage scope.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
@@ -64,7 +64,8 @@ button,select{font:inherit;color:inherit}
 
 .shell{display:grid;grid-template-columns:200px minmax(0,1fr)}
 .rail{position:sticky;top:calc(env(safe-area-inset-top,0px) + 50px);padding:12px 8px 24px 0;
-  padding-left:max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:1px;align-self:start}
+  padding-left:max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:1px;align-self:start;
+  max-height:calc(100vh - 50px - env(safe-area-inset-top,0px));overflow-y:auto;scrollbar-width:thin}
 .nav{display:block;width:100%;text-align:left;background:none;border:0;border-radius:7px;padding:6px 10px;
   cursor:pointer;color:var(--ink-2);font-size:13px;font-weight:500}
 .nav:hover{background:var(--panel)}
@@ -179,9 +180,9 @@ svg{display:block;width:100%;height:auto;overflow:visible}
 .seg{display:inline-flex;background:var(--sunk);border:1px solid var(--rule);border-radius:8px;padding:2px;gap:2px}
 .seg button{border:0;background:none;border-radius:6px;padding:3px 11px;font-size:12.5px;font-weight:600;color:var(--ink-2);cursor:pointer}
 .seg button[aria-pressed="true"]{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
-.actl{display:contents}
-body[data-mode="data"] .actl{display:none}
-body[data-mode="insights"] .dctl{display:none}
+.fbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:12px;padding:8px 11px;background:var(--panel);border:1px solid var(--rule);border-radius:10px}
+.fbar[hidden]{display:none}
+.menub{display:none;background:var(--panel-2);border:1px solid var(--rule);border-radius:7px;padding:4px 10px;font-size:12.5px;font-weight:600;cursor:pointer}
 .dctl{font-size:12px;color:var(--ink-2);display:flex;align-items:center;gap:9px;flex:1 1 300px;min-width:0}
 .jump{max-width:340px;flex:1 1 180px}
 body:not([data-scope="manage"]) .mg{display:none!important}
@@ -372,25 +373,44 @@ button.cnt2::after{content:"›";color:var(--accent);font-weight:700}
 .ol.oheld .lt{color:var(--serious)}
 .ol.ohit,.ol.ohit .ln{background:var(--accent-soft)}
 .ol.ohit .ln{color:var(--accent);font-weight:600}
+/* ---- measures ---- */
+.tag.me{background:color-mix(in srgb,var(--s2) 11%,transparent);color:var(--s2);border-color:color-mix(in srgb,var(--s2) 30%,transparent);font-family:var(--sans);font-weight:600}
+.tag.me b{font-family:var(--mono);font-weight:600;color:var(--ink)}
+.tag.d{background:var(--panel-2);color:var(--ink);border-color:var(--rule);font-family:var(--sans);font-weight:600}
+.tag.dm{background:color-mix(in srgb,var(--s5) 11%,transparent);color:var(--s5);border-color:color-mix(in srgb,var(--s5) 30%,transparent);font-family:var(--sans);font-weight:600}
+code.ex{font-family:var(--mono);font-size:11.5px;background:var(--sunk);border-radius:5px;padding:1px 6px;color:var(--ink);overflow-wrap:anywhere}
+.calc{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--ink-3);margin-bottom:10px}
+.calc .opr{font-family:var(--mono);font-size:14px;color:var(--ink-2)}
+.mhead{display:flex;gap:14px 30px;flex-wrap:wrap;align-items:flex-start}
+.mnum{flex:0 0 auto;min-width:170px}
+.mbig{font-family:var(--mono);font-size:30px;font-weight:600;letter-spacing:-.035em;font-variant-numeric:tabular-nums;line-height:1.15;margin-top:2px}
+.msub{display:flex;gap:7px;align-items:baseline;flex-wrap:wrap;font-size:11.5px;color:var(--ink-3);margin-top:3px}
+.mspk{margin-top:8px}.mspk svg{width:150px!important;height:34px!important}
+.mdef{flex:1 1 340px;min-width:0}
+.pk{display:inline-flex;align-items:center;gap:5px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px 26px}
+.two h4{margin:0 0 7px}
+.form .hint,.hint{font-size:11px;color:var(--ink-3);overflow-wrap:anywhere}
+.form .fl{display:grid;gap:5px;font-size:11.5px;color:var(--ink-2);font-weight:600}
+.cks{display:flex;gap:4px 14px;flex-wrap:wrap}
+.cks label{display:inline-flex;flex-direction:row;align-items:center;gap:5px;font-weight:500;font-size:12.5px;color:var(--ink)}
+.cks input{width:auto}
 @media (max-width:860px){
   .shell{grid-template-columns:minmax(0,1fr)}
-  .rail{position:static;flex-direction:row;overflow-x:auto;gap:5px;padding:9px 0;border-bottom:1px solid var(--rule);
-    scroll-snap-type:x mandatory;padding-left:max(16px,env(safe-area-inset-left,0px));
-    padding-right:max(16px,env(safe-area-inset-right,0px))}
-  .nav{width:auto;white-space:nowrap;border:1px solid var(--rule);background:var(--panel);scroll-snap-align:start}
+  .menub{display:inline-block}
+  .rail{display:none;position:static;max-height:none;padding:8px 16px 14px;border-bottom:1px solid var(--rule);background:var(--panel)}
+  body.navopen .rail{display:flex}
   main{padding-left:max(16px,env(safe-area-inset-left,0px))}
-  .ngrp,.navd.obj{display:none}
-  .nav.navd{flex:none}
+  .jump{flex:1 1 120px}
 }
 </style>
 
 <div class="bar"><div class="bar-in">
+  <button class="menub" id="menub" type="button" aria-expanded="false" aria-controls="rail">Menu</button>
   <span class="brand">Ridgeline Insights</span>
-  <div class="seg" id="mode" role="group" aria-label="Side of the product">
-    <button type="button" data-m="insights" aria-pressed="true">Insights</button>
-    <button type="button" data-m="data" aria-pressed="false">Data</button>
-  </div>
-  <div class="actl">
+  <span class="dctl" id="dctl"></span>
+</div></div>
+<div class="fbar" id="fbar" hidden>
   <div class="grp"><span class="lbl">Period</span><select class="sel" id="per"></select></div>
   <div class="grp"><span class="lbl">vs</span><select class="sel" id="cmp"></select></div>
   <div class="grp"><span class="lbl">Grain</span><select class="sel" id="grn"></select></div>
@@ -399,10 +419,8 @@ button.cnt2::after{content:"›";color:var(--accent);font-weight:700}
   <div class="grp"><span class="lbl">Channel</span><select class="sel" id="fch"></select></div>
   <span class="sp"></span>
   <div class="fchips" id="chips"></div>
-  <button class="fresh" id="fresh" type="button" title="Open the data side"></button>
-  </div>
-  <span class="dctl" id="dctl"></span>
-</div></div>
+  <button class="fresh" id="fresh" type="button" title="Open the data status page"></button>
+</div>
 
 <div class="shell">
   <nav class="rail" id="rail" aria-label="Views"></nav>
@@ -528,7 +546,7 @@ function spark(v,c){if(!v.length)return'';const W=58,H=18,mx=Math.max(...v),mn=M
     p.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join('')}" fill="none"
     stroke="${c}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;}
 function lineC(ser,labs,o={}){
-  const W=760,H=o.h||195,P={t:10,r:14,b:24,l:o.l||46};
+  const W=760,H=o.h||195,P={t:10,r:o.r||14,b:24,l:o.l||46};
   const all=ser.flatMap(s=>s.v).filter(v=>v!=null);
   if(!all.length)return $('div',{class:'base',text:'No data in this period.'});
   let mx=Math.max(...all),mn=o.zero===false?Math.min(...all):0;
@@ -642,6 +660,9 @@ function explain({title,sub,now,was,fmt,dims,prov,extraSection}){
     const p=$('div',{class:'prov'}),dl=$('dl');
     Object.entries(prov).forEach(([k,v])=>{dl.append($('dt',{text:k}));dl.append($('dd',{html:v}));});
     p.append(dl);s.append(p);
+    const me=typeof MX!=='undefined'&&MX.list.find(x=>x.name===title);
+    if(me)s.append($('p',{style:'margin:9px 0 0'},[$('button',{class:'lnk',type:'button',
+      text:'Open the measure: definition, lineage and the rows behind it',onclick:()=>openObj(me)})]));
     if(typeof openModel==='function'&&O){const mid=prov.Spend?'spend_item':'invoice_line';
       s.append($('p',{style:'margin:9px 0 0'},[$('button',{class:'lnk',type:'button',
         text:'See the rows behind this, and the deliveries that carried them',onclick:()=>openModel(mid)})]));}
@@ -1272,26 +1293,15 @@ V.growth={t:'Growth',build(){
   return out;}};
 
 /* ---------------- shell ---------------- */
-const ORDER=['pulse','demand','delivery','money','cash','customers','growth','signals'];
-const rail=document.getElementById('rail'),main=document.getElementById('main');
-let MODE=null;
-const LASTV={insights:'pulse',data:'data'};
-function setMode(m){
-  if(MODE===m)return;MODE=m;document.body.dataset.mode=m;
-  document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===m)));
-  rail.replaceChildren();
-  if(m==='data'){dataRail(rail);return;}
-  ORDER.forEach(k=>{const b=$('button',{class:'nav','data-k':k,type:'button',text:V[k].t});
-    b.addEventListener('click',()=>show(k));rail.append(b);});
-}
+const ORDER=['pulse','demand','delivery','money','cash','customers','growth','signals'];   // the dashboards, in menu order
+const rail=document.getElementById('rail'),main=document.getElementById('main'),fbar=document.getElementById('fbar');
 function show(k){
-  // a view is either named (V.pulse, V.sources) or one page of an object, found by its route (dataset-..., model-...)
+  // every page is either named (V.pulse, V.measures) or one page of an object, found by its route (measure-..., model-...)
   let view=V[k],arg=null;
   if(!view){const r=resolveView(k);if(r){view=r.view;arg=r.arg;k=r.k||k;}}
   if(!view){k='pulse';view=V[k];}
-  const m=view.data?'data':'insights',moved=S.view!==k;
-  setMode(m);LASTV[m]=k;
-  S.view=k;tipOff();closeDr();
+  const moved=S.view!==k,dash=!view.data;
+  S.view=k;tipOff();closeDr();document.body.classList.remove('navopen');
   const navs=[...rail.querySelectorAll('.nav')],hit=navs.some(b=>b.dataset.k===k)?k:view.nav?view.nav(arg):k;
   navs.forEach(b=>b.setAttribute('aria-current',String(b.dataset.k===hit)));
   const r=range(S.per);
@@ -1301,7 +1311,8 @@ function show(k){
     h.append($('h2',{text:view.t}));
     h.append($('span',{text:view.sub?view.sub():fmtDay(r[0])+' - '+fmtDay(r[1])}));
     main.append(h);}
-  try{main.append(view.build(arg));}
+  fbar.hidden=!dash;if(dash)main.append(fbar);else fbar.remove();      // period and filters belong to the dashboards, so they travel with them
+  try{main.append(view.build(arg));if(dash){const c=dashMeasures(k);if(c)main.append(c);}}
   catch(e){main.append($('p',{class:'base',text:'Could not render this view: '+e.message}));}
   if(location.hash.slice(1)!==k)history.replaceState(null,'','#'+k);
   if(moved)scrollTo(0,0);
@@ -1312,7 +1323,7 @@ function opt(sel,items,val,on){
   sel.value=String(val);sel.addEventListener('change',()=>{on(sel.value);show(S.view);chips();});
 }
 function chips(){
-  const c=document.getElementById('chips');c.replaceChildren();
+  const c=fbar.querySelector('#chips');c.replaceChildren();
   const add=(lab,val,clear)=>{const b=$('button',{class:'fchip',type:'button'});
     b.append($('span',{text:lab+' '}),$('b',{text:val}),$('span',{text:'×'}));
     b.addEventListener('click',()=>{clear();show(S.view);chips();syncSelects();});c.append(b);};
@@ -1324,7 +1335,9 @@ let syncSelects=()=>{};
 function boot(){
   DAY0=new Date(D.span.d0+'T00:00:00');
   prepOps();
-  document.querySelectorAll('#mode button').forEach(b=>b.addEventListener('click',()=>show(LASTV[b.dataset.m])));
+  dataRail(rail);
+  const mb=document.getElementById('menub');
+  mb.addEventListener('click',()=>mb.setAttribute('aria-expanded',String(document.body.classList.toggle('navopen'))));
   const odd=O.sources.filter(s=>s.status!=='current').length;
   const fr=document.getElementById('fresh');
   fr.append($('i',{style:odd?null:'background:var(--good)'}),'Data through '+fDate(D.span.d1)+(odd?' · '+odd+' sources to look at':''));
@@ -1345,6 +1358,7 @@ function boot(){
 }
 </script>
 <script src="./ops.js"></script>
+<script src="./measures.js"></script>
 <script>
 Promise.all([fetch('./data.json').then(r=>r.json()),fetch('./ops.json').then(r=>r.json())])
   .then(([j,o])=>{D=j;O=o;boot();})
