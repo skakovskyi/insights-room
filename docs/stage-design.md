@@ -65,12 +65,19 @@ redesigned around three ideas:
 | Team | Is there enough of the team, and is the work landing well? | Revenue per technician | Technicians working · Jobs per tech per day |
 | Data health | How far to trust this picture | Ledger vs field revenue gap | Jobs never invoiced · Invoices without a tech · Likely duplicate customers |
 
-### Eight layout proposals (a choice is pending)
+### The layout: how much / how well (chosen from eight proposals)
 
-The prototype carries eight versions of the Overview behind a "Layout proposal"
-switcher (`#overview-1` … `#overview-8`). All hold the same numbers and fit roughly
-one 1360×860 screen. They differ in what organises the page and in how a part's
-health is shown. Versions 1–5 were the first round; 6–8 came from reviewing them.
+**Decided:** the Overview is proposal 6, without its 12 monthly squares. The
+prototype now carries only that layout; the other seven and the "Layout proposal"
+switcher were removed (they are in the history of `claude/sleepy-planck-nehp1g`).
+The squares were dropped because they filled the "how well" column with red for
+measures such as cost per booked job, which tend to rise as a business grows anyway.
+The change against the comparison period stays, on the number and on the bar beside
+it. The table below records what was compared.
+
+The eight proposals held the same numbers and fit roughly one 1360×860 screen. They
+differed in what organises the page and in how a part's health is shown. Versions
+1–5 were the first round; 6–8 came from reviewing them.
 
 | # | Name | What organises the page | How a part's health shows |
 |---|---|---|---|
@@ -132,7 +139,7 @@ it a machine, which reads as if the team were parts.
 - **Each number has its change** against the comparison period. Green means better
   and red means worse, using the metric's own direction: missed calls going up is red.
 - **There are no block-level verdicts in words** and no counts of slipping metrics. A
-  part's health is carried by its key number (see the proposals above).
+  part's health is carried by its two key numbers (how much, how well).
 - **Hovering any number** shows what it means, its value then and now, and the
   published range.
 - **Default period:** last 12 months against the 12 before. A whole-business view
@@ -238,8 +245,9 @@ Two readings are artefacts of the generator, not findings:
   finding (headcount outgrowing output) shows in the numbers but is not flagged.
 - Whether each part page should also get its own one-picture summary at the top, the
   same rule as the Overview. Today they open with the tiles.
-- Which of the eight Overview layouts to keep, or which elements to combine. The
-  part pages should then follow the same pattern.
-- Whether a part's health should stay "the key number's direction" or become a
-  composite of all its measures (the dots in proposal 3 are a step toward that). A
+- Whether the part pages should follow the Overview's pattern (how much / how well).
+- Whether a measure that tends to rise as the business grows, such as cost per booked
+  job, should be coloured at all on its change against last year.
+- Whether a part's health should stay "the direction of its two key numbers" or become a
+  composite of all its measures (the dots in the dropped proposal 3 were a step toward that). A
   composite needs weights, and those would be guesses today.

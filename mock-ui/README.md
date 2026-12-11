@@ -182,8 +182,9 @@ The **Overview** shows how the business runs on one screen: Revenue and Net marg
 for the whole business, then the parts in a fixed order (Demand → Booking & sales →
 The work → Cash → Profit, then Customers, Team and Data health). Each part leads with
 one key number and carries its supporting numbers, each with its change against the
-comparison period. Eight layouts are in the prototype behind a "Layout proposal"
-switcher (`#overview-1` … `#overview-8`), pending a choice. Each part has its own
+comparison period. Its layout is "how much / how well": two key numbers per part
+that mean the same in every row, then the supporting numbers. It was chosen from
+eight proposals; the comparison is in `docs/stage-design.md`. Each part has its own
 page with everything the Overview shows for that part, plus charts, monthly trends
 and an explanation of every measure. Design and rules: `docs/stage-design.md`.
 
