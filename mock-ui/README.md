@@ -17,11 +17,13 @@ data.json       18k job facts (with the kind of work, the visit a callback belon
                 series, membership events, estimates, and the detected oddities
 extract_ops.py  mock-data/ -> a delivery history, raw-row slices and clean models
 ops.json        474 arrivals, 1,514 deliveries, 26 datasets, 9 models, 5 lookup tables
-index.html      the shell, the styles and the dashboards; loads both JSON files
+index.html      the shell and the styles; loads both JSON files
 ops.js          the menu, monitoring, and the catalog pages for sources, datasets,
                 models and lookup tables
 measures.js     measure and dimension definitions, the engine that calculates them,
                 and their catalog pages
+dashboards.js   dashboard definitions, the kinds of block a dashboard is made of, the
+                engine that draws them, and their pages and editor
 ```
 
 Rebuild after regenerating the dataset: `python3 mock-ui/extract.py` and
@@ -31,7 +33,7 @@ Rebuild after regenerating the dataset: `python3 mock-ui/extract.py` and
 
 | Group | Page | Answers |
 |---|---|---|
-| Dashboards | **Overview**, **What changed**, one page per part of the business, **Data health** | The business, read through measures. Period and filters belong to the dashboards and sit on them, not in the top bar |
+| Dashboards | the dashboards marked `key`, then **All dashboards** | The business, read through measures. A dashboard is configuration, like a measure: the menu lists whichever are marked key, and the list page holds all of them. Period and filters belong to a dashboard and sit on it, not in the top bar |
 | Monitor | **Data status** | Is everything current; open findings; the key objects; sources that need a look |
 | | **Expected** | What should arrive, when, by which route, and who it depends on — as a calendar of expected against received |
 | | **Received** | Every arrival: when, how, sent by whom, what it carried, how it was checked |
@@ -45,10 +47,10 @@ name, and the scope.
 
 Three rules hold throughout.
 
-**Nothing knows the counts.** No page assumes how many measures, models, datasets or
-sources exist or what they are called. Lists page and filter; objects have their own
-address (`#measure-average-ticket`, `#model-invoice-line`,
-`#dataset-servicetitan-jobs`); a page that shows related objects shows a handful and
+**Nothing knows the counts.** No page assumes how many dashboards, measures, models,
+datasets or sources exist or what they are called. Lists page and filter; objects
+have their own address (`#dashboard-cash`, `#measure-average-ticket`,
+`#model-invoice-line`, `#dataset-servicetitan-jobs`); a page that shows related objects shows a handful and
 links to the list.
 
 **Nothing is written about the data.** Every figure and sentence comes from
@@ -65,8 +67,9 @@ what it would touch before anything happens. Nothing is applied — the prototyp
 reads a snapshot — except notes, key marks, and the things that really compute in
 the browser: uploading a CSV checks it against the dataset's contract, editing a
 contract or adding a model check tries it on the loaded rows, correcting a held row
-re-checks it as you type, and editing a measure validates and recalculates it as you
-type.
+re-checks it as you type, editing a measure validates and recalculates it as you
+type, and editing a dashboard is applied for the session, because the page is drawn
+from the declaration.
 
 Everything links both ways. Every number on a dashboard opens its measure, and a
 dashboard lists the measures it shows; a measure names
@@ -82,21 +85,14 @@ A measure is configuration: either one calculation on the rows of a model or dat
 level, a finest grain and the dimensions it can be split by), or a formula over other
 measures (`revenue / completed_jobs`), or, for what neither can say, SQL that returns
 a period and a value (days sales outstanding is the one example). `MCFG` at the top
-of `measures.js` is the whole definition of 75 measures and 7 dimensions; the rest of
+of `measures.js` is the whole definition of 83 measures and 7 dimensions; the rest of
 the file knows none of their names. Topics are the parts of the business the
 dashboards are laid out in, so the catalog and the dashboards use the same words.
 
-**Dashboards read measures.** A tile on a dashboard is a measure plus how it is shown:
-its label, who watches it, the published figures and the explanatory text the pack
-ships (`KPI` in `index.html`, joined to the catalog by `KM`). Its value is the
-measure's value for the dashboard's period and filters. Two rules apply when a
-dashboard reads a measure, and both are the dashboard's, not the measure's: a filter
-on a dimension a measure does not have is skipped for that measure (net margin does
-not move when a trade is picked), and a measure that goes no finer than a month is
-read over the whole months in the period. The test run compares every tile, read
-through the catalog, with the arithmetic the dashboards were first written with,
-across every period, every month and a set of filters: they are equal. A measure
-that has a tile shows the pack's text for it on its own page.
+**A measure carries its own presentation.** The short name, who watches it, how often
+it is reviewed, the published figures and the text the pack ships (what it is, why it
+matters, what moves it) are part of the measure's definition (`about` in `MCFG`), not
+of any page that shows it. Every dashboard that shows the measure shows the same text.
 
 **The catalog** lists them with state, last full month, change on a year, a
 thirteen-month line, what each reads, finest grain, number of dimensions and
@@ -116,8 +112,8 @@ input a link carrying its own value. Then:
   of its own, so it lists the base measures under it, each opening its rows.
 - *Lineage* — its inputs, every model and dataset between it and the systems the data
   arrives from, and every measure and dashboard a change to it would reach.
-- *About this measure* — for a measure with a tile: what it is, why it matters, what
-  moves it and what the published figures say, as the pack ships them.
+- *About this measure* — for a measure the pack ships text with: what it is, why it
+  matters, what moves it and what the published figures say.
 - *Definition* — the parts, which of them others rely on (name, unit, flow or level,
   grain, dimensions) and which can change freely (what it reads, the calculation),
   the declaration, origin and change history.
@@ -146,6 +142,79 @@ What the engine calculates is real: `data.json` holds the facts, and every value
 split, roll-up and edit preview is computed from the definitions in the browser. The
 browser holds some models already counted (calls per day and channel, the ledger per
 month), so an edit that needs a column it does not hold says so instead of previewing.
+
+## Dashboards
+
+A dashboard is configuration, held and treated like a measure. `DCFG` at the top of
+`dashboards.js` is the whole definition of the eleven dashboards; the rest of the file
+knows none of their names, and neither does anything else. Before this, the pages
+were written by hand: a list of parts, thirty tiles with their own arithmetic and
+text, one function per page, a fixed menu order and three fixed filters.
+
+**A dashboard declares** a name, the question it answers, the dimensions it can be
+filtered by, whether its blocks sit on one sheet or each on a card, and a list of
+**blocks**. A block is one of fourteen kinds and names the measures and dimensions it
+shows:
+
+| Kind | Shows |
+|---|---|
+| Headline | One sentence: how a measure moved against the comparison, and a second measure beside it |
+| Big number | One measure, large, with its last twelve whole months |
+| Parts of a whole | What each $100 of one measure goes to |
+| Scorecard | One row per part: how much goes through it, how well it is done, what else to watch, and the dashboard that has more |
+| Strip | A few measures on one line |
+| Tiles | One tile per measure: the number, its change, the published range |
+| Breakdown | One measure split by one dimension, as bars |
+| Table | Several measures side by side, one row per value of a dimension |
+| Trend | Measures over time on one axis |
+| Month by month | One small chart per measure over every whole month |
+| Statement | Measures as the lines of a statement |
+| Movers | The slices of a measure that moved far more, or far less, than the whole |
+| About the measures | The text the pack ships with each measure |
+| Query | SQL, for a chart that measures split by a dimension cannot say |
+
+Each kind declares its fields once (`BT`). That one schema is what the engine checks a
+block against, what lists the measures and dimensions a block reads, what writes the
+declaration out, and what generates the editor form. There is one drawing function
+per kind and none per dashboard. The Overview is a headline, a big number, parts of a
+whole, a scorecard and a strip; What changed is one movers block; Data health is
+tiles, a trend and seven queries.
+
+**How a block reads a measure** is the same everywhere. The period, comparison and
+grain come from the bar on the dashboard. A filter on a dimension a measure does not
+have is skipped for that measure, and the page says which measures a filter did not
+reach. A measure that goes no finer than a month is read over the whole months in
+the period, or the last whole month when the period holds none.
+
+**The Query block is the escape hatch**, as SQL is for a measure. The receivables by
+age, renewal by cohort, estimates waiting and the Data health tables are not a measure
+split by a dimension, so each is a query with its SQL, the models it reads and how to
+draw the result (bars or a table). The prototype has no database: the queries that
+ship have a result computed from the snapshot, and a new one says it has none.
+
+**State is computed**, as for measures. Each block is checked against the catalog when
+the page loads: a measure that does not exist or cannot be calculated, a measure that
+cannot be split by the block's dimension, a link to a dashboard that does not exist.
+A block that fails says why in its place and the rest of the dashboard draws; a block
+that lists several measures draws the ones that work. A dashboard also carries the
+state of what it stands on (measures on overdue or stopped data, open issues
+upstream). *Paid channels*, a local dashboard, is there to show this: two of its
+blocks cannot be drawn, and Data status lists both.
+
+**A dashboard's page** has four tabs: *View*; *Blocks*, a table of what each block is
+and reads, with the list of kinds; *Lineage*, the measures and dimensions it reads,
+the models, datasets and sources under them, and the dashboards that link to it; and
+*Definition*, the declaration with origin and change history. **All dashboards** lists
+them with state, question, counts, origin and last change, and filters by state,
+origin and filter dimension.
+
+**Editing** (Manage) adds a toolbar to every block and actions to the page: add, edit,
+move and remove a block; edit the dashboard's name, question and filters; duplicate;
+mark as key; retire. The block editor is generated from the kind's fields, offers
+only the dimensions every chosen measure can be split by, checks as you type, draws
+the block beside the form with the period and filters now on the page, and refuses to
+save a block that is not valid. Saved changes redraw the dashboard, update what each
+measure says it is shown on, and are logged as local changes on top of the pack.
 
 ## Data
 
@@ -178,7 +247,8 @@ ServiceTitan and a worse copy of their ops tool is not the offer. Three tiers:
 - **Highlights**: what moved further than the business as a whole moved (What changed)
 - **Signals**: records that do not fit the pattern, shown as evidence (Data health)
 
-The **Overview** shows how the business runs on one screen: Revenue and Net margin
+The dashboards the pack ships follow one design. The **Overview** shows how the
+business runs on one screen: Revenue and Net margin
 for the whole business, then the parts in a fixed order (Demand → Booking & sales →
 The work → Cash → Profit, then Customers, Team and Data health). Each part leads with
 one key number and carries its supporting numbers, each with its change against the
@@ -188,9 +258,9 @@ eight proposals; the comparison is in `docs/stage-design.md`. Each part has its 
 page with everything the Overview shows for that part, plus charts, monthly trends
 and an explanation of every measure. Design and rules: `docs/stage-design.md`.
 
-Cash is the only page the dimension filters do not fully reach: payments and supplier
-bills are delivered without a job key, so there is nothing to filter them on, and the
-page says so.
+Cash is where the dimension filters reach least: payments and supplier bills are
+delivered without a job key, so the measures on them have no trade or business unit,
+and the page names the measures a chosen filter did not reach.
 
 Showing is Stage 1 of that design. Its Stage 2, a page per measure with the rows
 behind it, is the Measures part of this prototype: click any number.

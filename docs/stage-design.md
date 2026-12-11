@@ -190,7 +190,41 @@ Nothing on these pages drills down, splits or re-filters an element. That is
 Stage 2, and its first part is in the prototype: every number opens the page of its
 measure in the catalog (`mock-ui/README.md`, Measures). The global period, comparison and filters at the top apply everywhere.
 
-## 4. What Stage 2 will add, and what Stage 1 does to prepare for it
+## 4. Pages are configuration
+
+The pages in sections 2 and 3 are not written into the product. Each is a dashboard
+definition in the pack, in the same sense that a measure is a definition: a name, the
+question it answers, the dimensions it can be filtered by, and a list of blocks, where
+a block is one of a fixed set of kinds (headline, big number, parts of a whole,
+scorecard, strip, tiles, breakdown, table, trend, month by month, statement, movers,
+about the measures, query) and names the measures and dimensions it shows. The
+Overview's layout is the *scorecard* kind; "More in …" is a link a scorecard row
+declares.
+
+This follows from the measures being configurable. If a client can add or change a
+measure, the pages that show measures cannot be fixed, or the new measure has nowhere
+to appear. It puts the same requirements on dashboards as on measures and models:
+
+- no page may assume which dashboards exist; there is a list, an address per
+  dashboard, and the menu holds only the ones marked key;
+- a dashboard is checked against the catalog, and a block whose measure cannot be
+  calculated or cannot be split says so in its place;
+- a dashboard has an origin (pack or local), a change history, lineage down to the
+  sources and an editor that validates before it saves;
+- what a page says about a measure (its short name, the published range, the
+  explanatory text) belongs to the measure, so every dashboard says the same thing.
+
+Three things changed in the pages as a result. Charts that are not a measure split by
+a dimension (receivables by age, renewal by cohort, the Data health tables) are
+*query* blocks with their SQL in the definition. The paragraphs that interpreted the
+Cash page are gone: nothing in configuration or the engine could have written them;
+the numbers they cited are now measures (open receivables, open payables, days payable
+outstanding, cash conversion cycle). And the filters on a page are the ones its
+definition declares, not a fixed three.
+
+The prototype's implementation is described in `mock-ui/README.md`, *Dashboards*.
+
+## 5. What Stage 2 will add, and what Stage 1 does to prepare for it
 
 | Stage 2 capability | Stage 1 preparation already in place |
 |---|---|
@@ -198,7 +232,7 @@ measure in the catalog (`mock-ui/README.md`, Measures). The global period, compa
 | A measure detail page: filters, group by, split, edit | Each metric is one declarative entry: definition, direction, format, references, explanation. A measure page is that entry plus a query editor. Built: the entry's definition now lives in the measures catalog (`mock-ui/measures.js`), the tile keeps the presentation, and the page reads its value from the measure |
 | A successful investigation becoming a Stage 1 page | Pages are composed from metric entries and charts, not hard-coded figures |
 
-## 5. Data changes made for Stage 1
+## 6. Data changes made for Stage 1
 
 New fields in `mock-ui/extract.py`:
 
@@ -215,7 +249,7 @@ Still missing, so not shown anywhere:
 - **technician end dates**: needed for turnover;
 - **clocked hours**: needed for utilisation.
 
-## 6. What the Overview says about the mock business
+## 7. What the Overview says about the mock business
 
 Last 12 months against the 12 before: revenue up 35%, net margin from 6.0% to −1.5%.
 
@@ -238,7 +272,7 @@ Two readings are artefacts of the generator, not findings:
 - **Estimates waiting over two months ($1.48M).** The generator leaves many
   estimates undecided.
 
-## 7. Open questions
+## 8. Open questions
 
 - The thresholds for green and red are guesses: 1 point for rates, 3% for amounts.
 - Revenue per tech at −2.6% stays uncoloured under the 3% threshold. So the planted
@@ -251,3 +285,8 @@ Two readings are artefacts of the generator, not findings:
 - Whether a part's health should stay "the direction of its two key numbers" or become a
   composite of all its measures (the dots in the dropped proposal 3 were a step toward that). A
   composite needs weights, and those would be guesses today.
+- Dimension attributes are not modelled, so the technician table lost its role and
+  tenure columns when it became a *table* block. They return when a dimension can
+  carry attributes.
+- A measure that goes no finer than a month, read over a period with no whole month in
+  it, shows the last whole month. The hand-written Profit page showed the last three.

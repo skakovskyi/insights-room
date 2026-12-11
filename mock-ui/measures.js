@@ -45,6 +45,11 @@ const MCFG={
       source:'lead',expr:"count() where kind = 'Purchased lead'",time:'at',sem:'flow',grain:'day',dims:['channel']},
     {id:'uncontacted_leads',name:'Purchased leads never contacted',topic:'demand',unit:'count',better:'lower',desc:'Paid leads nobody called back.',
       source:'lead',expr:"count() where kind = 'Purchased lead' and not contacted",time:'at',sem:'flow',grain:'day',dims:['channel']},
+    {id:'leads',name:'Leads',topic:'demand',unit:'count',local:1,desc:'Inbound calls and purchased leads together.',formula:'calls + purchased_leads',
+      changes:[{at:'2026-10-14T11:02',by:SUPPORT,what:'created'}]},
+    {id:'cost_per_lead',name:'Cost per lead',topic:'demand',unit:'money',better:'lower',local:1,desc:'Tracked spend for each call or purchased lead.',formula:'marketing_spend / leads',
+      changes:[{at:'2026-10-14T11:04',by:SUPPORT,what:'created'}]},
+    {id:'revenue_per_marketing_dollar',name:'Revenue per marketing dollar',topic:'demand',unit:'num',better:'higher',desc:'Invoiced revenue for each dollar of tracked spend.',formula:'revenue / marketing_spend'},
     // ---- booking and sales
     {id:'missed_call_rate',name:'Missed-call rate',topic:'booking',unit:'pct',better:'lower',desc:'Share of inbound calls nobody answered.',formula:'missed_calls / calls'},
     {id:'answer_rate',name:'Answer rate',topic:'booking',unit:'pct',better:'higher',desc:'Share of inbound calls that were answered.',formula:'answered_calls / calls'},
@@ -84,7 +89,7 @@ const MCFG={
       source:'job',expr:"count() where status = 'Completed' and job_type != 'Warranty Callback'",time:'date',sem:'flow',grain:'day',dims:['trade','line','unit','channel','job_type','technician','work_kind']},
     {id:'jobs_causing_callback',name:'Jobs that led to a callback',topic:'work',unit:'count',better:'lower',desc:'Jobs followed by a warranty callback at the same address within 30 days. Counted on the job that failed, by its date.',
       source:'job',expr:"count() where status = 'Completed' and job_type != 'Warranty Callback' and caused_callback",time:'date',sem:'flow',grain:'day',dims:['trade','line','unit','channel','job_type','technician','work_kind']},
-    {id:'callback_rate',name:'Callback rate, 30-day',topic:'work',unit:'pct',better:'lower',desc:'Share of jobs that led to a callback within 30 days.',formula:'jobs_causing_callback / non_callback_jobs',
+    {id:'callback_rate',name:'Callback rate, 30-day',topic:'work',unit:'pct',decimals:2,better:'lower',desc:'Share of jobs that led to a callback within 30 days.',formula:'jobs_causing_callback / non_callback_jobs',
       changes:[{at:'2026-11-03T09:31',by:SUPPORT,what:'formula: callbacks / completed_jobs -> jobs_causing_callback / non_callback_jobs'}]},
     {id:'drive_time',name:'Drive time',topic:'work',unit:'count',better:'lower',desc:'Minutes technicians spent driving between jobs.',
       source:'telematics.trips',expr:'sum(drive_minutes)',time:'started_at',sem:'flow',grain:'day',dims:['technician']},
@@ -99,6 +104,17 @@ const MCFG={
     {id:'days_sales_outstanding',name:'Days sales outstanding',topic:'cash',unit:'days',better:'lower',desc:'How many days of billing are still unpaid at the end of the month.',
       source:'servicetitan.invoices',reads:['servicetitan.invoices','servicetitan.payment_applications'],time:'invoiceDate',sem:'stock',grain:'month',dims:[],
       sql:"select  m.month_end                                        as period,\n        sum(i.total - coalesce(p.applied, 0))\n          / (sum(i.total) filter (where i.invoiceDate > m.month_end - 90) / 90)  as value\nfrom    month_ends m\njoin    servicetitan.invoices i on i.invoiceDate <= m.month_end\nleft join (select invoiceId, sum(amount) as applied, max(appliedOn) as last_on\n           from servicetitan.payment_applications group by 1) p\n       on p.invoiceId = i.id and p.last_on <= m.month_end\ngroup by 1"},
+    {id:'open_receivables',name:'Open receivables',topic:'cash',unit:'money',better:'lower',desc:'What customers still owe at the end of the month.',
+      source:'servicetitan.invoices',reads:['servicetitan.invoices','servicetitan.payment_applications'],time:'invoiceDate',sem:'stock',grain:'month',dims:[],
+      sql:"select  m.month_end                                as period,\n        sum(i.total - coalesce(p.applied, 0))       as value\nfrom    month_ends m\njoin    servicetitan.invoices i on i.invoiceDate <= m.month_end\nleft join (select invoiceId, sum(amount) filter (where appliedOn <= m.month_end) as applied\n           from servicetitan.payment_applications group by 1) p on p.invoiceId = i.id\ngroup by 1"},
+    {id:'open_payables',name:'Open payables',topic:'cash',unit:'money',desc:'Supplier bills not yet paid at the end of the month.',
+      source:'servicetitan.vendor_bills',reads:['servicetitan.vendor_bills'],time:'billDate',sem:'stock',grain:'month',dims:[],
+      sql:"select  m.month_end       as period,\n        sum(b.amount)     as value\nfrom    month_ends m\njoin    servicetitan.vendor_bills b\n  on    b.billDate <= m.month_end\n and    (b.paidOn is null or b.paidOn > m.month_end)\ngroup by 1"},
+    {id:'days_payable_outstanding',name:'Days payable outstanding',topic:'cash',unit:'days',desc:'How many days of supplier bills are still unpaid at the end of the month.',
+      source:'servicetitan.vendor_bills',reads:['servicetitan.vendor_bills'],time:'billDate',sem:'stock',grain:'month',dims:[],
+      sql:"select  m.month_end                                        as period,\n        sum(b.amount) filter (where b.paidOn is null or b.paidOn > m.month_end)\n          / (sum(b.amount) filter (where b.billDate > m.month_end - 90) / 90)  as value\nfrom    month_ends m\njoin    servicetitan.vendor_bills b on b.billDate <= m.month_end\ngroup by 1"},
+    {id:'cash_conversion_cycle',name:'Cash conversion cycle',topic:'cash',unit:'days',better:'lower',desc:'Days to get paid less days taken to pay suppliers. Negative means customers pay before suppliers are paid.',
+      formula:'days_sales_outstanding - days_payable_outstanding'},
     // ---- profit
     {id:'qb_revenue',name:'Revenue in the ledger',topic:'profit',unit:'money',better:'higher',desc:'Income as the books have it.',
       source:'ledger_entry',expr:"sum(amount) where section = 'Income'",time:'date',sem:'flow',grain:'month',dims:[]},
@@ -138,6 +154,8 @@ const MCFG={
     {id:'tech_lead_rate',name:'Replacement leads set by techs',topic:'customers',unit:'pct',better:'higher',desc:'Share of service and maintenance visits that set a replacement lead.',formula:'replacement_leads_set / service_visits'},
     {id:'returning_revenue',name:'Revenue from returning customers, amount',topic:'customers',unit:'money',better:'higher',desc:'Revenue on jobs other than a household’s first invoiced job.',
       source:'invoice_line',expr:'sum(revenue) where not first_job',time:'date',sem:'flow',grain:'day',dims:['trade','line','unit','channel','job_type','technician','work_kind']},
+    {id:'first_job_revenue',name:'Revenue from new customers, amount',topic:'customers',unit:'money',better:'higher',desc:'Revenue on each household’s first invoiced job.',
+      source:'invoice_line',expr:'sum(revenue) where first_job',time:'date',sem:'flow',grain:'day',dims:['trade','line','unit','channel','job_type','technician','work_kind']},
     {id:'returning_revenue_share',name:'Revenue from returning customers',topic:'customers',unit:'pct',better:'higher',desc:'Share of revenue that came from customers who had been invoiced before.',formula:'returning_revenue / revenue'},
     {id:'cancellation_rate',name:'Agreement cancellation rate',topic:'customers',unit:'pct',better:'lower',desc:'Cancellations in the period against agreements in force at its end.',formula:'membership_cancellations / active_memberships'},
     // ---- team
@@ -165,9 +183,117 @@ const MCFG={
     {id:'approved_disputes',name:'Disputes approved',topic:'demand',unit:'count',better:'higher',desc:'Disputed leads that were credited.',
       source:'google_lsa.leads',expr:"count() where dispute_status = 'approved'",time:'local_services_lead.creation_date_time',sem:'flow',grain:'day',dims:[]},
     {id:'dispute_approval_rate',name:'Dispute approval rate',topic:'demand',unit:'pct',better:'higher',desc:'Share of disputed leads that were credited.',formula:'approved_disputes / disputed_leads'}],
-  // what a dashboard shows beyond its tiles: the measures behind its other charts and tables
-  alsoOn:{demand:['marketing_spend','purchased_leads'],work:['revenue'],cash:['invoiced','collected'],profit:['qb_revenue','cost_of_goods_sold','operating_expenses','job_margin'],
-    customers:['returning_revenue','memberships_started'],changed:['revenue'],health:['books_variance','jobs_without_technician']}};
+  /* What the pack says about a measure, for the people who read it: a short name for tight places, how often it is
+     reviewed and who watches it, what it is, why it matters, what moves it, and what published figures say.
+     Published bands are in the measure's own unit as it is shown (a percentage as 42, not 0.42). */
+  about:{
+    calls:{review:'daily',owner:'CSR lead',
+      what:'Every phone call that reached the business, from any source.',why:'Most residential work starts with a phone call. Fewer calls than in the same weeks last year means less work next week.',moves:'Weather first, then marketing spend, reviews and the season. Compare against the same weeks last year, never last month: this trade is seasonal.',
+      ref:{kind:'none',text:'No useful industry figure: call volume depends on market size. Your own last year is the reference.'}},
+    marketing_share_of_revenue:{short:'Marketing % of revenue',review:'monthly',owner:'Owner',
+      what:'Tracked advertising spend (Google Ads, Local Services, Angi, print) divided by job revenue.',why:'It is the price of growth. Too low and demand dries up next season; too high and it eats the margin.',moves:'Bidding and budgets, seasonality of revenue, and how much work comes back without marketing (see Keep).',
+      ref:{kind:'mixed',text:'Average contractor spends about 6% (ACCA/Farmington 2025). Growing firms spend 8–12%, fast growth 12–15% (WebFX, Pipeline). Firms spending 12%+ netted about 9% versus 5% — a correlation, not proof.',bands:[{lo:5,hi:7,k:'typ',lab:'Average ~6%'},{lo:8,hi:12,k:'top',lab:'Growing firms 8–12%'}]},
+      note:'Only spend that arrives in an ad platform export. Sponsorships, wraps and staff time are not in it.'},
+    cost_per_booked_job:{review:'monthly',owner:'Marketing',
+      what:'Ad spend divided by completed jobs from paid channels.',why:'Cost per lead flatters channels that send junk. What matters is what it costs to put a job on the board.',moves:'Lead quality by channel, how fast the office calls back, and booking rate (next station).',
+      ref:{kind:'vendor',text:'Leads cost $30–$90 each and 25–40% of them close (Contractor Magazine, Aug 2026). Local Services Ads run about $116 per booked job. Measure by booked job, not by lead.'},
+      note:'Calls are matched to jobs by phone number within a time window; there is no shared key.'},
+    new_customers:{review:'monthly',owner:'Owner',
+      what:'Customers invoiced for the first time in the period.',why:'Growth needs new customers as well as repeat work. Fewer new customers today means a smaller base to come back later.',moves:'Marketing spend and channel mix, reviews, and how many calls the office books.',
+      ref:{kind:'none',text:'No size-free benchmark. Your own last year is the reference.'}},
+    acquisition_cost:{review:'monthly',owner:'Marketing',
+      what:'Tracked ad spend divided by new customers.',why:'Cost per booked job counts repeat work too. This is what growth actually costs: spend over customers you did not have before.',moves:'Channel mix, lead quality, booking rate, and how much work the existing base already brings in.',
+      ref:{kind:'none',text:'No reliable published figure for home services.'},
+      note:'All tracked spend is set against new customers; spend that brought repeat work is not separated out.'},
+    missed_call_rate:{short:'Missed calls',review:'daily',owner:'CSR lead',
+      what:'Share of inbound calls nobody answered, including those that went to voicemail.',why:'A missed call is a lead already paid for. Most callers with a broken system ring the next contractor.',moves:'Staffing at peak hours, after-hours cover (answering service or AI agent), and call spikes on hot or cold days.',
+      ref:{kind:'mixed',text:'Home-service businesses miss about 27% of inbound calls (Invoca, cited by ServiceTitan); 10–14% of calls come after hours. Guides set under 10% as the working target.',bands:[{lo:14,hi:27,k:'typ',lab:'Industry misses 14–27%'},{lo:0,hi:10,k:'top',lab:'Target under 10%'}]}},
+    booked_call_rate:{short:'Calls booked',review:'daily',owner:'CSR lead',
+      what:'Answered calls that ended with an appointment on the board.',why:'The single largest lever in the business. Typical shops book under half the calls they pay for; the top quarter book twice that.',moves:'CSR scripts and coaching, call recording, how fast an open slot can be offered, and whether price is quoted on the phone.',
+      ref:{kind:'measured',text:'ServiceTitan customer data, 2025–26: typical shops book about 42% (South median 35%); the top quartile median is 81%. Their stated target of 90%+ is a vendor goal, not a measured figure.',bands:[{lo:35,hi:45,k:'typ',lab:'Typical ~42%'},{lo:60,hi:81,k:'top',lab:'Top quartile 60–81%'}]},
+      note:'Counts calls tagged ‘Booked Appointment’. CSRs skip the tag on some booked calls, so this reads low.'},
+    booked_calls:{review:'daily',owner:'CSR lead',
+      what:'Calls that ended with an appointment on the board: the work that flows from the office to the technicians.',why:'This is the volume the rest of the business runs on. It falls when calls fall or when the office books fewer of them.',moves:'Inbound calls times the booked-call rate.',
+      ref:{kind:'none',text:'No size-free benchmark. Your own last year is the reference.'},
+      note:'Counts calls tagged ‘Booked Appointment’, so it undercounts booked work.'},
+    uncontacted_lead_share:{short:'Bought leads never called',review:'daily',owner:'CSR lead',
+      what:'Leads bought from Local Services and Angi that nobody called back.',why:'Each one is money spent with no chance of a return. It is the cheapest leak to close.',moves:'Whether purchased leads land in the same queue the CSRs work, and response time in the first five minutes.',
+      ref:{kind:'none',text:'No published figure. The right number is zero.'}},
+    close_rate:{review:'weekly',owner:'Sales manager',
+      what:'Replacement estimates sold, out of those decided in the period. Open estimates are left out.',why:'Replacements are few but large: one sale is worth thirty service calls.',moves:'Four or more good-better-best options (+10 points), financing on every quote (49% close versus 38% without), and leads set by technicians, which close at 75–85%.',
+      ref:{kind:'mixed',text:'About 43% on average (45% residential, 38% commercial; ACHR News survey). Top comfort advisors close 60–70% (vendor figures).',bands:[{lo:38,hi:45,k:'typ',lab:'Typical ~43%'},{lo:60,hi:70,k:'top',lab:'Top advisors 60–70%'}]}},
+    average_replacement_sale:{short:'Avg replacement sale',review:'weekly',owner:'Sales manager',
+      what:'Revenue per completed replacement or install job.',why:'With few sales, the size of each one drives install revenue as much as the count does.',moves:'Equipment tier mix, add-ons (ducts, IAQ, thermostats), and whether price books kept up with 2025–26 equipment and tariff increases.',
+      ref:{kind:'measured',text:'$17,040 national average residential replacement invoice in 2025 (ServiceTitan invoice data).',bands:[{lo:17040,hi:17040,k:'typ',lab:'National average $17,040'}]},
+      note:'Includes plumbing replacements (water heaters, repipes) unless Trade is set to HVAC, so it reads below an HVAC-only figure.'},
+    completed_jobs:{review:'daily',owner:'Operations',
+      what:'Every job marked completed, across all four engines.',why:'Volume of delivered work: the bridge between booked demand and revenue.',moves:'Bookings, technician count, cancellations and the weather.',
+      ref:{kind:'none',text:'No industry figure: depends on size. Your own last year is the reference.'}},
+    average_service_ticket:{short:'Avg service ticket',review:'weekly',owner:'Service manager',
+      what:'Revenue per paid service or repair visit. Warranty callbacks and $0 visits are left out.',why:'With volume capped by technicians, ticket size is how a service department grows revenue without more trucks.',moves:'Flat-rate price book updates, presenting options on every call, and technician training. New hires run lower tickets for months.',
+      ref:{kind:'mixed',text:'$422 national average service ticket (ACCA/Farmington 2025). ServiceTitan sets ≥$375 as a target and ≥$175 for tune-ups.',bands:[{lo:422,hi:422,k:'typ',lab:'National average $422'},{lo:375,hi:null,k:'top',lab:'Target ≥$375'}]},
+      note:'Includes plumbing service unless Trade is set to HVAC.'},
+    callback_rate:{short:'Callbacks, 30-day',review:'weekly',owner:'Service manager',
+      what:'Jobs that needed a return visit to the same address within 30 days, credited to the job that failed.',why:'A callback is unpaid work that takes a slot from paid work, and a customer who starts to doubt you.',moves:'Checklists, install quality checks, training, and rushing in peak season.',
+      ref:{kind:'vendor',text:'Typical 3–5% (Simpro, FieldEdge); one vendor puts the median at 8–12%. Under 2% is called elite; ServiceTitan targets 1%.',bands:[{lo:3,hi:5,k:'typ',lab:'Typical 3–5%'},{lo:0,hi:2,k:'top',lab:'Elite under 2%'}]},
+      note:'Derived: the source system records the return visit, not which job caused it. Linked by address and date.'},
+    revenue:{review:'daily',owner:'GM',
+      what:'Revenue on completed jobs, from the field system’s invoices.',why:'The top line. Read it against last year, because the season moves it more than anything you do.',moves:'Jobs completed times average ticket — the drawer splits any change between the two.',
+      ref:{kind:'none',text:'Your own last year is the reference.'}},
+    collection_rate:{short:'Collected / invoiced',review:'monthly',owner:'Controller',
+      what:'Cash received in whole months, against what was invoiced in them.',why:'Profit you have not collected cannot pay wages. Persistently under 100% means receivables are building.',moves:'Collecting at the door, deposits on installs, and the share of commercial work on payment terms.',
+      ref:{kind:'none',text:'No published figure; over a year it should sit close to 100%.'},
+      note:'From payments and invoices, which carry no channel key: the channel filter does not reach this number.'},
+    collected:{review:'monthly',owner:'Controller',
+      what:'Payments received against invoices, in whole months.',why:'Cash, not revenue, pays wages and suppliers.',moves:'Revenue invoiced, collection at the door, and customers on payment terms.',
+      ref:{kind:'none',text:'Your own last year is the reference.'},
+      note:'Whole months only; carries no channel key, so the channel filter does not reach it.'},
+    days_sales_outstanding:{short:'Days to get paid',review:'monthly',owner:'Controller',
+      what:'How many days of revenue are sitting unpaid, on a trailing 90-day basis, at the latest month end.',why:'Peak-season revenue has to fund the slow months. Cash stuck in receivables cannot.',moves:'Collecting on site, multiple payment methods, and commercial customers on 30–60 day terms.',
+      ref:{kind:'vendor',text:'30–45 days is typical for service-heavy shops; project-heavy shops run 75–95 and trades average about 56 (vendor blogs, unverified).',bands:[{lo:30,hi:45,k:'typ',lab:'Service-heavy 30–45 days'}]},
+      note:'Residential customers pay at the door, which is why this runs far below the published range.'},
+    gross_margin:{review:'monthly',owner:'GM / controller',
+      what:'Revenue less the direct cost of the work: materials, equipment and field labour.',why:'It pays for everything else: office, vans, marketing, the owner. Each point lost goes straight off the bottom line.',moves:'Price book updates against rising equipment costs, technician productivity, and the mix between service (higher margin) and install.',
+      ref:{kind:'none',text:'Published targets of 50–55% blended (service 50–65%, install 40–55%) leave field labour out of cost of sales. This figure includes it, so it reads 15–20 points lower and should not be compared with them.'},
+      note:'From the ledger, whole months only.'},
+    overhead_share:{short:'Overhead % of revenue',review:'monthly',owner:'Owner',
+      what:'Office wages, rent, vehicles, insurance, software, marketing and fees, as a share of revenue.',why:'Overhead grows in steps (a new manager, a new van) while revenue grows smoothly. Watch it when hiring.',moves:'Hiring ahead of revenue, fleet size, and marketing spend.',
+      ref:{kind:'vendor',text:'30–45% of revenue is typical (ServiceTitan); 25–35% is the target (Simpro).',bands:[{lo:30,hi:45,k:'typ',lab:'Typical 30–45%'},{lo:25,hi:35,k:'top',lab:'Target 25–35%'}]}},
+    net_margin:{review:'monthly',owner:'Owner',
+      what:'What is left of each revenue dollar after every cost.',why:'It funds trucks, hires and a cash reserve, and sets what the business is worth to a buyer.',moves:'Pricing (flat-rate shops net 7% vs 4%), revenue per technician, and overhead added faster than revenue.',
+      ref:{kind:'measured',text:'The average contractor nets about 6% (ACCA/Farmington 2025, 1,000+ contractors). 10% is what sustainable growth needs; vendors call 10–20% healthy.',bands:[{lo:5,hi:12,k:'typ',lab:'Most firms 5–12%; average 6%'},{lo:10,hi:20,k:'top',lab:'Top performers 10–20%'}]},
+      note:'From the ledger, whole months only.'},
+    net_profit:{review:'monthly',owner:'Owner',
+      what:'Revenue less every cost, in dollars, for the whole months in the period.',why:'Net margin says how efficient the business is; net profit says how much money that actually is.',moves:'Revenue, gross margin and overhead together.',
+      ref:{kind:'none',text:'Your own last year is the reference.'},
+      note:'From the ledger, whole months only.'},
+    active_memberships:{review:'monthly',owner:'Operations',
+      what:'Maintenance agreements in force at the end of the period.',why:'Recurring revenue that fills the shoulder seasons, and the customers most likely to call you rather than a competitor. Buyers pay 0.5–2.5 turns more for it.',moves:'Agreements sold on visits (below), renewals, and cancellations.',
+      ref:{kind:'vendor',text:'No size-free benchmark. A rule of thumb is 40–80 agreements per service technician.'},
+      note:'A level, not a flow: it is read at the period end and never added up.'},
+    agreement_attach_rate:{review:'weekly',owner:'Service manager',
+      what:'Share of service and maintenance visits where the customer signed an agreement.',why:'Every visit is a chance to turn a one-off customer into a recurring one.',moves:'Offering it on every call, technician spiffs, and the price of the plan.',
+      ref:{kind:'vendor',text:'ServiceTitan sets ≥30% of service calls as the target. No measured average is published.',bands:[{lo:30,hi:null,k:'top',lab:'Target ≥30% of calls'}]}},
+    renewal_rate:{short:'Agreement renewals',review:'monthly',owner:'Operations',
+      what:'Agreements that came due in the period and were renewed.',why:'Renewals are cheaper than new sales. Low renewal means members do not feel the value between visits.',moves:'Whether both tune-ups were actually done, reminders before expiry, and auto-renewal.',
+      ref:{kind:'vendor',text:'70–75% median, 85%+ for top performers (Oxmaint, ACHR News; secondary sources, unverified).',bands:[{lo:70,hi:75,k:'typ',lab:'Median 70–75%'},{lo:85,hi:null,k:'top',lab:'Top 85%+'}]}},
+    tech_lead_rate:{review:'weekly',owner:'Service manager',
+      what:'Service and maintenance visits followed within 30 days by a replacement estimate at the same address.',why:'Technicians see aging systems first. Leads they set close at 75–85%, against 25–35% for marketing leads.',moves:'Training technicians to flag systems 10+ years old, a lead spiff, and a fast hand-off to the comfort advisor.',
+      ref:{kind:'vendor',text:'ServiceTitan targets a lead on at least 1 in 10 service calls and 1 in 18 maintenance calls; other guides say ≥20%. No measured average.',bands:[{lo:20,hi:null,k:'top',lab:'Target: leads on ≥20% of calls'}]},
+      note:'Derived: no field links an estimate to the visit that found it. Linked by address within 30 days.'},
+    returning_revenue_share:{short:'Returning-customer revenue',review:'monthly',owner:'Owner',
+      what:'Share of job revenue from customers who had been invoiced before.',why:'Work that comes back without marketing is the cheapest revenue the business has.',moves:'Agreements, service quality, and staying in touch between visits.',
+      ref:{kind:'none',text:'No published figure.'}},
+    technicians_working:{review:'monthly',owner:'GM',
+      what:'Technicians who completed at least one job in the period.',why:'The ceiling on everything upstream: booked work with nobody to do it becomes a backlog, then a lost customer.',moves:'Hiring, turnover (about 16% a year in the trade) and seasonal overtime.',
+      ref:{kind:'measured',text:'Industry tech turnover is about 16% a year; about 30% of techs are over 55.'}},
+    revenue_per_technician:{review:'monthly',owner:'GM',
+      what:'Job revenue per working technician, annualised.',why:'The truest productivity number. When headcount grows faster than revenue per head, margin falls even as revenue rises.',moves:'Ticket size, jobs per day, drive time, and how long new hires take to ramp.',
+      ref:{kind:'vendor',text:'$130–250k a year typical; $180–280k for strong service technicians (Simpro, Oxmaint). A rule of thumb is billing about 5× total compensation.',bands:[{lo:130000,hi:250000,k:'typ',lab:'Typical $130–250k'},{lo:180000,hi:280000,k:'top',lab:'Service top $180–280k'}]},
+      note:'Short periods carry the season with them: a summer quarter annualises high, a spring quarter low.'},
+    jobs_per_technician_day:{short:'Jobs per tech per day',review:'weekly',owner:'Dispatch',
+      what:'Completed jobs per day a technician worked.',why:'Too few and the truck is idle; too many and callbacks and resignations follow.',moves:'Dispatch routing, drive time, job mix (installs take a day; tune-ups an hour) and emergencies.',
+      ref:{kind:'vendor',text:'Demand service technicians typically run 3–5 calls a day; maintenance technicians 6–8 (vendor ranges). One shop pushed from 4 to 6 and six techs quit the same week (ACHR News).',bands:[{lo:3,hi:5,k:'typ',lab:'Demand techs 3–5/day'}]}}}};
 
 /* ---------------- calendar: day index -> the start of its week, month, quarter, year ---------------- */
 const GORD=['second','minute','hour','day','week','month','quarter','year'],GRAINS=['day','week','month','quarter','year'];
@@ -230,6 +356,7 @@ function protoBind(){const J=D.jobs,T=D.dims,C=D.calls,S=D.spend,M=D.memb,E=D.es
   const jd={trade:J.t,line:J.l,unit:J.b,channel:J.c,job_type:J.j,technician:J.k,work_kind:J.e},jn=seq(J.d.length);
   const mend=m=>{const x=new Date(m+'-01T00:00:00');return dix(new Date(x.getFullYear(),x.getMonth()+1,0));},dso=D.cash.map(r=>r.dso||0);
   const pl=D.pl.map(r=>mday(r.m)),ca=D.cash.map(r=>mday(r.m));
+  const lvl=v=>({day:D.cash.map(r=>mend(r.m)),dims:{},held:'one value per month end',val:v.map((x,i)=>+(x-(i?v[i-1]:0)).toFixed(1)),show:[['period',D.cash.map(r=>mend(r.m)),'day'],['value',v]]});
   return{
     invoice_line:{day:J.d,dims:jd,held:'summed per job',cols:{date:{day:1},revenue:{num:J.r},cost:{num:J.x},job_id:{num:jn},technician:{dict:J.k,of:techs},
       trade:{dict:J.t,of:T.trade},line:{dict:J.l,of:T.line},channel:{dict:J.c,of:T.channel},job_type:{dict:J.j,of:T.jobtype},sku:{eq:{'MEM-AGR':J.m}},
@@ -257,7 +384,8 @@ function protoBind(){const J=D.jobs,T=D.dims,C=D.calls,S=D.spend,M=D.memb,E=D.es
     'servicetitan.payments':{day:ca,dims:{},counted:'per month',forms:{'sum(total)':D.cash.map(r=>r.collected)}},
     // what a SQL measure returns, held as the change from one month end to the next so that a level reads like any other level
     sql:{days_sales_outstanding:{day:D.cash.map(r=>mend(r.m)),dims:{},held:'one value per month end',val:dso.map((v,i)=>+(v-(i?dso[i-1]:0)).toFixed(1)),
-      show:[['period',D.cash.map(r=>mend(r.m)),'day'],['value',dso]]}}};}
+      show:[['period',D.cash.map(r=>mend(r.m)),'day'],['value',dso]]},
+      open_receivables:lvl(D.cash.map(r=>r.ar||0)),open_payables:lvl(D.cash.map(r=>r.ap||0)),days_payable_outstanding:lvl(D.cash.map(r=>r.dpo||0))}};}
 const YN=['no','yes'];
 function term(B,t,notes){const s=B.cols[t.c],bad=m=>{throw new Error(m);};
   if(!s)bad('This prototype does not hold the column '+t.c+', so it cannot preview a condition on it.');
@@ -376,8 +504,8 @@ function mMap(m,q){const reg=m.reg||MX.by,key=m.id+'|'+q.a+'|'+q.b+'|'+(q.g||'')
   if(!m.draft)MX.memo.set(key,out);return out;}
 const Q=(r,filt,loose)=>({a:r[0],b:r[1],filt:filt||{},loose:!!loose});
 function mVal(m,r,filt,loose){const v=mMap(m,Q(r,filt,loose)).get(0);return v===undefined?(m.base?0:null):v;}
-function mSeries(m,r,g,filt){const x=mMap(m,Object.assign(Q(r,filt),{g}));return buckets(r[0],r[1],g).map(k=>{const v=x.get(k);return{k,v:v===undefined?(m.base?0:null):v};});}
-function mBy(m,r,dim,filt){return mMap(m,Object.assign(Q(r,filt),{by:dim}));}
+function mSeries(m,r,g,filt,loose){const x=mMap(m,Object.assign(Q(r,filt,loose),{g}));return buckets(r[0],r[1],g).map(k=>{const v=x.get(k);return{k,v:v===undefined?(m.base?0:null):v};});}
+function mBy(m,r,dim,filt,loose){return mMap(m,Object.assign(Q(r,filt,loose),{by:dim}));}
 function rowCount(m,r,filt){const c=m.c;let n=0;const fl=[];for(const d in filt||{})fl.push([c.dim[d],filt[d]]);
   rows:for(let i=0;i<c.n;i++){const d=c.day[i];if(d<(c.stock?-1e9:r[0])||d>r[1])continue;if(c.pre&&!c.pre[i])continue;
     for(const[a,v]of fl)if(a[i]!==v)continue rows;if(c.pred&&!c.pred(i))continue;n++;}return n;}
@@ -385,9 +513,9 @@ function rowCount(m,r,filt){const c=m.c;let n=0;const fl=[];for(const d in filt|
 /* ---------------- formats ---------------- */
 const UNIT={money:'Money',count:'Count',pct:'Percentage',num:'Number',days:'Days'};
 function mf(m,v){if(v==null)return'—';
-  return m.unit==='money'?(Math.abs(v)>=1e5?fk(v):Math.abs(v)<100?'$'+v.toFixed(2):fd(v)):m.unit==='pct'?(v*100).toFixed(1)+'%':m.unit==='num'?v.toFixed(2):m.unit==='days'?v.toFixed(1)+' days':fm(v);}
+  return m.unit==='money'?(Math.abs(v)>=1e5?fk(v):Math.abs(v)<100?'$'+v.toFixed(2):fd(v)):m.unit==='pct'?(v*100).toFixed(m.decimals||1)+'%':m.unit==='num'?v.toFixed(2):m.unit==='days'?v.toFixed(1)+' days':fm(v);}
 function mDelta(m,now,was){if(now==null||was==null)return null;
-  let t,d=now-was;if(m.unit==='pct')t=(d>=0?'+':'')+(d*100).toFixed(1)+' pts';else if(!was)return null;else t=pc(d/Math.abs(was)*100);
+  let t,d=now-was;if(m.unit==='pct')t=(d>=0?'+':'')+(d*100).toFixed(m.decimals||1)+' pts';else if(m.unit==='days')t=(d>=0?'+':'')+d.toFixed(1)+' days';else if(!was)return null;else t=pc(d/Math.abs(was)*100);
   const good=!m.better||Math.abs(d)<1e-12?'flat':(d>0)===(m.better==='higher')?'up':'dn';
   return{t,cls:good};}
 const deltaEl=x=>x?$('span',{class:'dl '+x.cls,text:x.t}):$('span',{class:'flat',text:'—'});
@@ -411,12 +539,9 @@ function prepMeasures(){calInit();MX.bind=protoBind();
   MX.list=MCFG.measures.map(c=>Object.assign({},c,{kind:'measure',route:'measure-'+slug(c.id),star:!!c.star,cfg:cfg(c),issues:[]}));
   MX.by={};MX.list.forEach(m=>MX.by[m.id]=m);
   MX.list.forEach(m=>resolve(m,MX.by,[]));
-  // a dashboard declares what it shows through its tiles; the overview shows the tiles of every part
-  const page={};STATIONS.forEach(s=>page[s.id]=s.page);
-  MX.dash=ORDER.map(id=>{const ids=KPI.filter(k=>id==='overview'?k.ov!==false:page[k.st]===id).map(k=>k.measure);
-    return{id,name:V[id].t,measures:[...new Set([...ids,...(MCFG.alsoOn[id]||[])])].map(i=>MX.by[i]).filter(Boolean)};});
-  MX.list.forEach(m=>{m.tile=KPI.find(k=>k.measure===m.id)||null;});
-  MX.list.forEach(m=>{m.usedBy=MX.list.filter(x=>x.inputs.includes(m.id));m.dash=MX.dash.filter(d=>d.measures.includes(m));});
+  MX.list.forEach(m=>{m.about=MCFG.about[m.id]||null;m.short=m.about&&m.about.short||m.name;});
+  MX.list.forEach(m=>{m.usedBy=MX.list.filter(x=>x.inputs.includes(m.id));});
+  prepDashboards();      // what each dashboard declares, checked against the measures and dimensions above
   MX.dims.forEach(d=>d.measures=MX.list.filter(m=>m.dims.includes(d.id)));
   O.models.forEach(m=>m.metrics=MX.list.filter(x=>x.base&&x.source===m.id));
   O.datasets.forEach(d=>d.metrics=MX.list.filter(x=>x.base&&x.objs.includes(d.id)));}
@@ -441,8 +566,9 @@ function prepMeasureState(){
     if(m.live){const ms=bk('month',CAL.end),r=[monBack(ms,13),ms-1],s=mSeries(m,r,GI(m.grain)>GI('month')?m.grain:'month');
       const cur=mVal(m,[monBack(ms,1),ms-1]),was=mVal(m,[monBack(ms,13),monBack(ms,12)-1]);
       m.cat={ser:s.map(x=>x.v),cur,was};}});
-  OX.all=[...MX.list,...MX.dims,...OX.all];
-  [...MX.list,...MX.dims].forEach(o=>OX.route[o.route]=o);}
+  prepDashState();
+  OX.all=[...DX.list,...MX.list,...MX.dims,...OX.all];
+  [...DX.list,...MX.list,...MX.dims].forEach(o=>OX.route[o.route]=o);}
 
 /* ---------------- small builders ---------------- */
 const MS={per:'m12',grain:'',cmp:'year',by:'',filt:{}};      // one reading state for every measure page, so a period carries from a measure to its inputs
@@ -450,7 +576,7 @@ const ymd=k=>{const d=dayOf(k);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'
 const monLong=k=>{const d=dayOf(k);return['January','February','March','April','May','June','July','August','September','October','November','December'][d.getMonth()]+' '+d.getFullYear();};
 const code=t=>$('code',{class:'ex',text:t});
 const mTag=(m,v)=>$('button',{class:'tag me',type:'button',title:'Open the measure',onclick:()=>openObj(m)},[m.name,v!=null?$('b',{text:' '+v}):null]);
-const dashTag=d=>$('button',{class:'tag d',type:'button',title:'Open the dashboard',text:d.name,onclick:()=>show(d.id)});
+const dashTag=d=>$('button',{class:'tag d',type:'button',title:'Open the dashboard',text:d.name,onclick:()=>openObj(d,{tab:'view'})});
 const dimTag=d=>$('button',{class:'tag dm',type:'button',title:'Open the dimension',text:d.name,onclick:()=>openObj(d)});
 const srcTag=m=>{const o=srcObj(m.source);return o?objTag(o):$('span',{class:'tag s',text:m.source+' (not set up here)'});};
 const sparkOf=(v,c)=>{const x=v.filter(y=>y!=null);return x.length>1?spark(x,c||'var(--s1)'):'';};
@@ -537,15 +663,18 @@ PAGE.measure={data:1,nav:()=>'measures',
     else defTab(m,out);
     return out;}};
 
-/* what the pack says about a measure that has a tile: shipped text, shown as shipped */
-function aboutMeasure(m){const k=m.tile;if(!k)return null;
-  const t=$('div',{class:'teach',style:'max-width:78ch'}),p=(h,x)=>t.append($('p',{},[$('b',{text:h+' '}),x]));
+/* what the pack says about a measure: shipped text, shown as shipped */
+function aboutBody(m,withName){const k=m.about,t=$('div',{class:'teach'}),p=(h,x)=>t.append($('p',{},[$('b',{text:h+' '}),x]));
+  if(withName)t.append($('h4',{},[link(m.name,()=>openObj(m))]));
   p('What it is.',k.what);p('Why it matters.',k.why);p('What moves it.',k.moves);
   t.append($('p',{},[$('b',{text:'What good looks like. '}),$('span',{class:'kind '+(k.ref.kind==='mixed'?'vendor':k.ref.kind),text:KINDLAB[k.ref.kind]}),k.ref.text]));
   if(k.note)p('How it is computed here.',k.note);
-  const on=MX.dash.filter(d=>d.measures.includes(m));
-  t.append($('div',{class:'chips',style:'margin-top:8px'},[$('span',{class:'lbl',text:'Reviewed '+k.cad.toLowerCase()+' · watched by '+k.owner+' · shown as “'+k.label+'” on'}),...on.map(dashTag)]));
-  return card('About this measure','The text the pack ships with the tile for this measure. Colours on the dashboards follow this business’s own history, not the published figures.',t);}
+  return t;}
+function aboutMeasure(m){const k=m.about;if(!k)return null;
+  const t=aboutBody(m);t.style.maxWidth='78ch';
+  t.append($('div',{class:'chips',style:'margin-top:8px'},[$('span',{class:'lbl',text:'Reviewed '+k.review+' · watched by '+k.owner+(m.dash.length?' · shown on':'')}),...m.dash.slice(0,8).map(dashTag),
+    m.dash.length>8?link('and '+(m.dash.length-8)+' more, under Lineage',()=>setTab(m,'lineage')):null]));
+  return card('About this measure','The text the pack ships with this measure. Colours on the dashboards follow this business’s own history, not the published figures.',t);}
 function readingTools(m,st,withSplit){const re=()=>show(m.route),coarse=GI(m.grain)>GI('day'),t=$('div',{class:'tools'});
   t.append(pick('Period',PERIODS.map(([k,l])=>[k,l,coarse&&k[0]==='d'?'finer than this measure goes':null]),st.per,v=>{MS.per=v;MS.grain='';re();}));
   if(withSplit){t.append(pick('Every',GRAINS.map(g=>[g,cap(g),GI(g)<GI(m.grain)?'finer than this measure goes':null]),st.g,v=>{MS.grain=v;re();}),
@@ -639,6 +768,8 @@ function lineageTab(m,out){const ms=bk('month',CAL.end),r1=[monBack(ms,1),ms-1],
      $('div',{class:'chips',style:'margin-top:10px'},[$('span',{class:'lbl',text:'Dashboards'}),...(dash.length?dash.map(dashTag):[$('span',{class:'base',text:'None'})])])]));}
 
 function declOf(m){const L=[['name','"'+m.name+'"'],['topic',m.topic],['unit',m.unit]];
+  if(m.about&&m.about.short)L.push(['short_name','"'+m.about.short+'"']);if(m.decimals)L.push(['decimals',m.decimals]);
+  if(m.about)L.push(['reviewed',m.about.review],['watched_by','"'+m.about.owner+'"']);
   if(m.better)L.push(['better_when',m.better]);
   if(m.sql!=null)return'measure '+m.id+' {\n'+[...L,['reads',m.objs.join(', ')],['time_semantics',m.sem],['minimum_grain',m.grain]].map(([k,v])=>'    '+k.padEnd(16)+v).join('\n')+
     '\n    sql\n'+m.sql.split('\n').map(l=>'        '+l).join('\n')+'\n}';
@@ -769,6 +900,3 @@ PAGE.dimension={data:1,nav:()=>'dimensions',
     return out;}};
 
 /* shown under every dashboard: what it declares it shows */
-function dashMeasures(id){const d=MX.dash.find(x=>x.id===id);if(!d||!d.measures.length)return null;
-  const c=card('Measures on this dashboard','Every number above is read from one of these. Each opens its definition, its lineage and the rows behind it.',$('div',{class:'chips'},d.measures.map(m=>mTag(m))));
-  c.style.marginTop='12px';return c;}

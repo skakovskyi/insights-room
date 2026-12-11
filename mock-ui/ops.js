@@ -51,7 +51,7 @@ function stChip(o){if(o.kind==='source')return chip(o.status);
   if(!i)return chipX('g','●','No issues');
   return chipX(i.c,GLYPH[i.c],i.t+(o.issues.length>1?' +'+(o.issues.length-1):''));}
 const oname=o=>o.name||o.id;
-const KIND={measure:'Measure',dimension:'Dimension',model:'Model',dataset:'Dataset',source:'Source',table:'Lookup table'};
+const KIND={dashboard:'Dashboard',measure:'Measure',dimension:'Dimension',model:'Model',dataset:'Dataset',source:'Source',table:'Lookup table'};
 
 /* ---------------- lookups, lineage and status: all computed, nothing listed by hand ---------------- */
 function down(id){const seen=[],q=[id];
@@ -140,6 +140,8 @@ function findings(){const out=[],wk=7*864e5,now=pt(O.now);
   MX.list.filter(m=>!m.ok).forEach(m=>{const used=m.down.length+m.dash.length;
     push(used?'c':'n','∅','Measure cannot be calculated',m.name+': '+m.errs[0].text,
       [m.errs.length>1?plural(m.errs.length-1,'more reason'):null,m.cfg.pack?'from pack '+m.cfg.pack:'local',used?'used by '+plural(m.down.length,'measure')+' and '+plural(m.dash.length,'dashboard'):'not on a dashboard'],()=>openObj(m,{tab:'config'}));});
+  DX.list.forEach(d=>d.blocks.filter(b=>b.errs.length).forEach(b=>push(d.star?'c':'n','▦',drawable(b)?'Block drawn without a measure':'Block cannot be drawn',d.name+', '+btitle(b)+': '+b.errs[0].text,
+    [b.errs.length>1?plural(b.errs.length-1,'more reason'):null,d.cfg.pack?'from pack '+d.cfg.pack:'local',d.star?'key: listed in the menu':'not in the menu'],()=>openObj(d,{tab:'blocks'}))));
   const rank={c:0,w:1,n:2};return out.sort((a,b)=>rank[a.c]-rank[b.c]||b.n-a.n);}
 
 /* ---------------- routes, rail, bar ---------------- */
@@ -158,8 +160,10 @@ function dataRail(el){el.replaceChildren();
     [$('span',{class:'nl',text:t}),dot?$('i',{class:'ndot '+dot,'aria-label':'has open issues'}):null,n!=null?$('span',{class:'ncnt',text:String(n)}):null]);
     b.addEventListener('click',()=>show(k));el.append(b);};
   const worst=OX.findings[0];
+  // the menu lists the dashboards marked as key in configuration; every other one is reached from the list
   grp('Dashboards');
-  ORDER.forEach(k=>nav(k,V[k].t));
+  DX.list.filter(d=>d.star).slice(0,14).forEach(d=>nav(d.route,d.name,null,d.issues[0]&&d.issues[0].c==='c'?'c':null));
+  nav('dashboards','All dashboards',DX.list.length);
   grp('Monitor');
   nav('data','Data status',null,worst&&worst.c!=='n'?worst.c:null);nav('expected','Expected');nav('received','Received');
   grp('Catalog');
@@ -174,7 +178,7 @@ function setScope(s){OS.scope=s;document.body.dataset.scope=s;
 function dataBar(){const el=document.getElementById('dctl');
   const label=o=>oname(o);
   const dl=$('datalist',{id:'jumpl'});OX.all.forEach(o=>dl.append($('option',{value:label(o),label:KIND[o.kind]})));
-  const inp=$('input',{class:'inp jump',type:'search',list:'jumpl',id:'jump',placeholder:'Jump to a measure, model, dataset or source','aria-label':'Jump to an object'});
+  const inp=$('input',{class:'inp jump',type:'search',list:'jumpl',id:'jump',placeholder:'Jump to a dashboard, measure, model, dataset or source','aria-label':'Jump to an object'});
   const jump=loose=>{const v=inp.value.trim().toLowerCase();if(!v)return;
     let o=OX.all.find(x=>label(x).toLowerCase()===v);
     if(!o&&loose){const c=OX.all.filter(x=>label(x).toLowerCase().includes(v));if(c.length)o=c[0];}
